@@ -1,3 +1,4 @@
+import { normalizeUnicodeInput } from '../shared/inputLimits';
 import { TAROT_DECK_MAP } from '../shared/deck';
 import { renderStructured4ToPlainText } from '../shared/readingResponse4';
 import type {
@@ -431,8 +432,8 @@ export async function executeAdaptedReading(
       );
     } else {
       const normalizedQuestion =
-        params.session.question.trim().length >= 4
-          ? params.session.question.trim()
+        normalizeUnicodeInput(params.session.question).trim().length >= 4
+          ? normalizeUnicodeInput(params.session.question).trim()
           : 'Thông điệp dành cho tôi hôm nay';
 
       response = await callReading(

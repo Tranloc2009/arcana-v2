@@ -181,6 +181,25 @@ export function validateAndSanitizeReading(
         }.`
       );
     }
+    if (
+      item.positionLabel &&
+      drawn.positionLabel &&
+      item.positionLabel.trim().toLowerCase() !== drawn.positionLabel.trim().toLowerCase()
+    ) {
+      issues.push(
+        `Đã chuẩn hóa vị trí trải bài của lá ${cardDef?.nameVi ?? drawn.cardId} từ "${item.positionLabel}" về "${drawn.positionLabel}".`
+      );
+    }
+    if (
+      item.cardNameVi &&
+      cardDef?.nameVi &&
+      item.cardNameVi.trim().toLowerCase() !== cardDef.nameVi.trim().toLowerCase() &&
+      item.cardNameVi.trim().toLowerCase() !== cardDef.nameEn.trim().toLowerCase()
+    ) {
+      issues.push(
+        `Đã chuẩn hóa tên lá bài từ "${item.cardNameVi}" về "${cardDef.nameVi}".`
+      );
+    }
     coveredIds.add(drawn.cardId);
     sanitizedInterpretations.push({
       cardId: drawn.cardId,
@@ -246,6 +265,16 @@ export function validateAndSanitizeReading(
           v4: {
             ...raw.v4,
             cardInterpretations: orderedInterpretations,
+            completeness: {
+              ...raw.v4.completeness,
+              ...(issues.length > 0
+                ? {
+                    integrityIssues: Array.from(
+                      new Set([...(raw.v4.completeness.integrityIssues ?? []), ...issues])
+                    ),
+                  }
+                : {}),
+            },
           },
         }
       : {}),

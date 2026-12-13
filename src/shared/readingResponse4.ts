@@ -1,4 +1,4 @@
-import { TAROT_DECK_MAP } from './deck';
+import { TAROT_DECK, TAROT_DECK_MAP } from './deck';
 import type {
   CardInterpretationItem,
   DrawnCard,
@@ -133,7 +133,98 @@ export function stripInlineMarkdown(input: string): string {
 }
 
 /**
- * Detects whether a model output was truncated mid-thought or by `finish_reason === 'length'`.
+ * Verifies card integrity across prose and cardInterpretations:
+ * - Wrong / undrawn card names (English & Vietnamese)
+ * - Wrong orientation attributed to a drawn card (Xuôi vs Ngược)
+ * - Wrong spread position label compared to drawnCards
+ */
+export function verifyResponseCardIntegrity(params: {
+  rawText: string;
+  cardInterpretations?: CardInterpretationItem[];
+  drawnCards: DrawnCard[];
+}): string[] {
+  const issues: string[] = [];
+  if (!params.drawnCards || params.drawnCards.length === 0) return issues;
+
+  const drawnById = new Map(params.drawnCards.map((c) => [c.cardId, c]));
+  const normText = normalizeForDedupe(params.rawText || '');
+
+  // 1. Check undrawn cards mentioned in prose
+  if (normText.length > 0) {
+    for (const card of TAROT_DECK) {
+      if (drawnById.has(card.id)) continue;
+      const enNorm = normalizeForDedupe(card.nameEn);
+      const viNorm = normalizeForDedupe(card.nameVi);
+      const candidates = Array.from(new Set([enNorm, viNorm])).filter((n) => n.length >= 7);
+      for (const name of candidates) {
+        const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        if (new RegExp(`\\b${escaped}\\b`).test(normText)) {
+          issues.push(
+            `Nhắc tới lá bài không có trong trải bài: ${card.nameVi} / ${card.nameEn} (${card.id}).`
+          );
+          break;
+        }
+      }
+    }
+
+    // 2. Check orientation drift for drawn cards in prose
+    for (const drawn of params.drawnCards) {
+      const card = TAROT_DECK_MAP[drawn.cardId];
+      if (!card) continue;
+      const names = Array.from(
+        new Set([normalizeForDedupe(card.nameEn), normalizeForDedupe(card.nameVi)])
+      ).filter((n) => n.length >= 5);
+      const wrongOrient = drawn.orientation === 'upright' ? 'nguoc' : 'xuoi';
+      const rightOrient = drawn.orientation === 'upright' ? 'xuoi' : 'nguoc';
+      for (const name of names) {
+        const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const wrongRx = new RegExp(
+          `\\b${escaped}\\s*(?:\\(|la\\s+|chieu\\s+)?${wrongOrient}\\b`
+        );
+        const rightRx = new RegExp(
+          `\\b${escaped}\\s*(?:\\(|la\\s+|chieu\\s+)?${rightOrient}\\b`
+        );
+        if (wrongRx.test(normText) && !rightRx.test(normText)) {
+          issues.push(
+            `Sai chiều lá bài "${card.nameVi}": đã rút chiều ${drawn.orientation === 'upright' ? 'Xuôi' : 'Ngược'} nhưng nội dung ghi ${drawn.orientation === 'upright' ? 'Ngược' : 'Xuôi'}.`
+          );
+          break;
+        }
+      }
+    }
+  }
+
+  // 3. Check cardInterpretations for unauthorized cards, wrong orientation, or wrong spread position
+  for (const item of params.cardInterpretations ?? []) {
+    const drawn = drawnById.get(item.cardId);
+    if (!drawn) {
+      issues.push(`Diễn giải chứa lá ngoài trải bài: ${item.cardId}.`);
+      continue;
+    }
+    const card = TAROT_DECK_MAP[drawn.cardId];
+    if (item.orientation !== drawn.orientation) {
+      issues.push(
+        `Sai chiều lá bài ở mục chi tiết (${card?.nameVi ?? drawn.cardId}): mong đợi ${drawn.orientation}, nhận ${item.orientation}.`
+      );
+    }
+    if (
+      item.positionLabel &&
+      drawn.positionLabel &&
+      normalizeForDedupe(item.positionLabel) !== normalizeForDedupe(drawn.positionLabel)
+    ) {
+      issues.push(
+        `Sai vị trí trải bài cho lá ${card?.nameVi ?? drawn.cardId}: mong đợi "${drawn.positionLabel}", nhận "${item.positionLabel}".`
+      );
+    }
+  }
+
+  return Array.from(new Set(issues));
+}
+
+/**
+ * Detects whether a model output was truncated mid-thought, had parser errors,
+ * or ended abnormally (`finish_reason === 'length' | 'max_tokens' | 'content_filter'`).
+ * Never claims `isComplete: true` on unfinished or malformed responses.
  */
 export function detectResponseTruncation(
   rawText: string,
@@ -141,46 +232,99 @@ export function detectResponseTruncation(
 ): ResponseCompleteness {
   const trimmed = (rawText ?? '').trim();
   const normalizedReason = finishReason ? finishReason.toLowerCase() : null;
+  const parserErrors: string[] = [];
 
-  if (normalizedReason === 'length' || normalizedReason === 'max_tokens') {
+  if (
+    normalizedReason === 'length' ||
+    normalizedReason === 'max_tokens' ||
+    normalizedReason === 'content_filter' ||
+    normalizedReason === 'error' ||
+    normalizedReason === 'aborted'
+  ) {
     return {
       isComplete: false,
       finishReason,
       truncated: true,
+      parserErrors:
+        normalizedReason === 'length' || normalizedReason === 'max_tokens'
+          ? []
+          : [`finish_reason bất thường: ${finishReason}`],
       warningVi:
-        'Phản hồi có dấu hiệu bị cắt ngắn do chạm giới hạn độ dài đầu ra (finish_reason: length). Hệ thống không tự động gọi thêm API để bảo vệ ngân sách.',
+        normalizedReason === 'length' || normalizedReason === 'max_tokens'
+          ? 'Phản hồi có dấu hiệu bị cắt ngắn do chạm giới hạn độ dài đầu ra (finish_reason: length). Hệ thống không tự động gọi thêm API để bảo vệ ngân sách.'
+          : `Phản hồi kết thúc chưa trọn vẹn (finish_reason: ${finishReason}). Bạn có thể thử lại hoặc chuyển sang chế độ Offline.`,
     };
   }
 
-  if (!trimmed) {
+  if (!trimmed || trimmed.length < 36) {
+    parserErrors.push(
+      !trimmed ? 'Phản hồi rỗng từ bộ máy.' : 'Phản hồi quá ngắn, không đủ cấu trúc luận giải.'
+    );
     return {
       isComplete: false,
       finishReason,
       truncated: true,
-      warningVi: 'Phản hồi trống hoặc không hoàn chỉnh.',
+      parserErrors,
+      warningVi: 'Phản hồi trống hoặc quá ngắn, chưa thể xem là lời giải hoàn chỉnh.',
     };
   }
 
+  // Detect truncated / malformed JSON output
+  if (trimmed.startsWith('{') && !tryExtractJsonObject(trimmed)) {
+    parserErrors.push('Phát hiện khối JSON bị cắt dở hoặc sai cú pháp.');
+    return {
+      isComplete: false,
+      finishReason,
+      truncated: true,
+      parserErrors,
+      warningVi:
+        'Dữ liệu phản hồi JSON bị cắt dở hoặc sai cú pháp, chưa hoàn chỉnh.',
+    };
+  }
+
+  // Detect unclosed fenced code block
+  const fenceCount = (trimmed.match(/```/g) ?? []).length;
+  if (fenceCount % 2 === 1) {
+    parserErrors.push('Phát hiện khối mã/Markdown chưa đóng (```).');
+    return {
+      isComplete: false,
+      finishReason,
+      truncated: true,
+      parserErrors,
+      warningVi:
+        'Phản hồi có dấu hiệu bị cắt giữa chừng (khối Markdown chưa đóng).',
+    };
+  }
+
+  const lines = trimmed.split('\n').map((l) => l.trim()).filter(Boolean);
+  const lastLine = lines[lines.length - 1] ?? '';
   const tail = trimmed.slice(-60);
-  const danglingBold = ((trimmed.split('\n').pop() ?? '').match(/\*\*/g) ?? []).length % 2 === 1;
+  const danglingBold = (lastLine.match(/\*\*/g) ?? []).length % 2 === 1;
+  const danglingHeading = /^#{1,4}\s+\S+/.test(lastLine);
+  const danglingEmptyBullet = /^[-•*]\s*(?:\*\*[^*]+\*\*|[^:]{2,40})[:：]\s*$/.test(lastLine);
   const endsWithDanglingConnector =
     /(?:,\s*|\s+(?:và|nhưng|hoặc|nên|vì|tuy|khi|để|của|là|với|trong|tại|cho|hay|nếu|mà)|:\s*|-)$/i.test(
       trimmed
     );
   const endsCleanly = /[.!?…”"')»\]]$/.test(trimmed);
   const looksCutMidWord =
-    !endsCleanly &&
-    trimmed.length > 160 &&
-    (danglingBold ||
-      endsWithDanglingConnector ||
-      // Ends with a short fragment after the last sentence punctuation without finishing
-      (/[a-zà-ỹ]{1,4}$/i.test(tail) && !/[.!?]$/.test(tail) && trimmed.length > 600));
+    danglingHeading ||
+    danglingEmptyBullet ||
+    (!endsCleanly &&
+      trimmed.length > 120 &&
+      (danglingBold ||
+        endsWithDanglingConnector ||
+        (/[a-zà-ỹ]{1,4}$/i.test(tail) && !/[.!?]$/.test(tail) && trimmed.length > 500)));
 
   if (looksCutMidWord) {
+    if (danglingHeading) parserErrors.push('Tiêu đề cuối cùng bị bỏ dở không có nội dung.');
+    if (danglingEmptyBullet) parserErrors.push('Gạch đầu dòng cuối cùng bị cắt trước phần giải thích.');
+    if (danglingBold) parserErrors.push('Cặp dấu in đậm (**) cuối phản hồi chưa được đóng.');
     return {
       isComplete: false,
       finishReason,
       truncated: true,
+      parserErrors,
       warningVi:
         'Câu cuối có dấu hiệu kết thúc đột ngột hoặc chưa hoàn chỉnh. Bạn có thể đặt câu hỏi tiếp nối ngắn gọn để đào sâu thêm mà không cần rút bài lại.',
     };
@@ -190,6 +334,7 @@ export function detectResponseTruncation(
     isComplete: true,
     finishReason,
     truncated: false,
+    parserErrors: [],
   };
 }
 
@@ -561,10 +706,20 @@ export function parseMarkdownOrJsonToStructured4(params: {
   intentAnalysis?: IntentAnalysis4;
   promptVersion?: string;
   goldenCandidate?: GoldenInsightItem | null;
+  tokenUsage?: ResponseCompleteness['tokenUsage'];
 }): TarotReadingStructured {
-  const completeness = detectResponseTruncation(params.rawContent, params.finishReason ?? null);
+  const baseCompleteness = detectResponseTruncation(params.rawContent, params.finishReason ?? null);
   const sanitized = sanitizeMarkdownArtifacts(params.rawContent);
   const cleaned = sanitized.text;
+  const proseIntegrityIssues = verifyResponseCardIntegrity({
+    rawText: cleaned,
+    drawnCards: params.drawnCards,
+  });
+  const completeness: ResponseCompleteness = {
+    ...baseCompleteness,
+    ...(params.tokenUsage ? { tokenUsage: params.tokenUsage } : {}),
+    ...(proseIntegrityIssues.length > 0 ? { integrityIssues: proseIntegrityIssues } : {}),
+  };
 
   // Path A: Structured JSON (from Gemini, Mock, or JSON-mode response)
   const asJson = tryExtractJsonObject(cleaned);
@@ -662,6 +817,7 @@ export function parseMarkdownOrJsonToStructured4(params: {
   let guidanceText = '';
 
   const seenSectionKinds = new Set<string>();
+  const seenNormalizedTitles = new Map<string, ReadingSection4>();
 
   for (let idx = 0; idx < blocks.length; idx++) {
     const blk = blocks[idx];
@@ -720,18 +876,21 @@ export function parseMarkdownOrJsonToStructured4(params: {
       continue;
     }
 
-    // Prevent repeating the exact same specialized section title (e.g. two "Góc nhìn tâm lý" or three "Gợi ý thực tế")
-    if ((blk.kind === 'psychology' || blk.kind === 'guidance') && seenSectionKinds.has(blk.kind)) {
+    // Prevent repeating the exact same specialized section title OR any duplicate heading title
+    const normTitle = normalizeForDedupe(blk.title);
+    const duplicateTarget =
+      (blk.kind === 'psychology' || blk.kind === 'guidance') && seenSectionKinds.has(blk.kind)
+        ? sections.find((s) => s.id === blk.kind)
+        : seenNormalizedTitles.get(normTitle);
+
+    if (duplicateTarget) {
       const parsedExtra = buildSectionBlocks(body, seenBlocks);
-      duplicateRemovedCount += parsedExtra.removed;
-      const existing = sections.find((s) => s.id === blk.kind);
-      if (existing) {
-        if (parsedExtra.items.length > 0) existing.items.push(...parsedExtra.items);
-        else if (parsedExtra.summary) {
-          existing.summary = existing.summary
-            ? `${existing.summary}\n\n${parsedExtra.summary}`
-            : parsedExtra.summary;
-        }
+      duplicateRemovedCount += parsedExtra.removed + 1;
+      if (parsedExtra.items.length > 0) duplicateTarget.items.push(...parsedExtra.items);
+      else if (parsedExtra.summary) {
+        duplicateTarget.summary = duplicateTarget.summary
+          ? `${duplicateTarget.summary}\n\n${parsedExtra.summary}`
+          : parsedExtra.summary;
       }
       continue;
     }
@@ -749,12 +908,14 @@ export function parseMarkdownOrJsonToStructured4(params: {
       seenSectionKinds.add(blk.kind);
     }
 
-    sections.push({
+    const newSection: ReadingSection4 = {
       id: sectionId,
       title: blk.title,
       ...(parsedSec.summary ? { summary: parsedSec.summary } : {}),
       items: parsedSec.items,
-    });
+    };
+    sections.push(newSection);
+    if (normTitle) seenNormalizedTitles.set(normTitle, newSection);
 
     const flatText = [
       parsedSec.summary ?? '',

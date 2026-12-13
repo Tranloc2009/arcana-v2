@@ -6,8 +6,115 @@ import type {
   DrawnCard,
   IntentAnalysis4,
   IntentCategory4,
+  RelationshipEntityState,
   StructuredContextAnalysis,
 } from './types';
+
+const RELATIONSHIP_STATE_LABELS_VI: Record<RelationshipEntityState, string> = {
+  unmet_future_partner: 'Người yêu tương lai chưa xuất hiện',
+  new_person_present: 'Người mới đã xuất hiện',
+  new_person_talking: 'Người mới đang trò chuyện',
+  getting_to_know: 'Người đang tìm hiểu / mối quan hệ chưa chính thức',
+  current_crush: 'Crush hiện tại',
+  past_unrequited_crush: 'Người từng thích nhưng chưa chính thức yêu',
+  actual_ex_partner: 'Người yêu cũ thực sự',
+  current_partner: 'Người yêu hiện tại',
+  none: 'Không thuộc ngữ cảnh tình cảm đôi lứa cụ thể',
+};
+
+/**
+ * Expands Vietnamese teen code, Southern colloquialisms, and common abbreviations
+ * AFTER diacritic normalization so downstream intent & entity matching handles
+ * real Vietnamese user input reliably without mutating the original text.
+ */
+export function expandVietnameseColloquialForIntent(raw: string): string {
+  const base = normalizeVietnameseText(raw);
+  const replacements: Array<[RegExp, string]> = [
+    [/\b(?:nyc|nycu|nycuu|ngyeucu)\b/g, 'nguoi yeu cu'],
+    [/\b(?:ny|ngiu|ngyeu)\b/g, 'nguoi yeu'],
+    [/\b(?:mqh)\b/g, 'moi quan he'],
+    [/\b(?:nt|ntin|ib|inbox)\b/g, 'nhan tin'],
+    [/\b(?:nc|nch)\b/g, 'noi chuyen'],
+    [/\b(?:qlai)\b/g, 'quay lai'],
+    [/\b(?:ctay)\b/g, 'chia tay'],
+    [/\b(?:cr)\b/g, 'crush'],
+    [/\b(?:ngta|ng ta)\b/g, 'nguoi ta'],
+    [/\b(?:thik|thick|thichh)\b/g, 'thich'],
+    [/\b(?:hok|hong|khum|k0|khg|ko|k)\b/g, 'khong'],
+    [/\b(?:dc|dk)\b/g, 'duoc'],
+    [/\b(?:tui|mik|mk|mnh)\b/g, 'minh'],
+    [/\b(?:bth|bt)\b/g, 'binh thuong'],
+    [/\b(?:qtam)\b/g, 'quan tam'],
+    [/\b(?:tl|rep)\b/g, 'tra loi'],
+    [/\b(?:cty)\b/g, 'cong ty'],
+    [/\b(?:cviec|cv)\b/g, 'cong viec'],
+    [/\b(?:gd)\b/g, 'gia dinh'],
+    [/\b(?:dh)\b/g, 'dai hoc'],
+    [/\b(?:ng)\b/g, 'nguoi'],
+    [/\b(?:vs)\b/g, 'voi'],
+    [/\b(?:iu)\b/g, 'yeu'],
+    [/\b(?:thui)\b/g, 'thoi'],
+  ];
+  let expanded = base;
+  for (const [rx, rep] of replacements) {
+    expanded = expanded.replace(rx, rep);
+  }
+  return expanded.replace(/\s+/g, ' ').trim();
+}
+
+interface IntentClause {
+  raw: string;
+  norm: string;
+  isActiveQuestion: boolean;
+  isPastBackground: boolean;
+  isNegatedPastTarget: boolean;
+  weight: number;
+}
+
+function splitIntentClauses(rawText: string): IntentClause[] {
+  const roughParts = rawText
+    .split(/(?<=[.!?;\n])|\b(?=(?:nhưng mà|nhưng|tuy nhiên|còn hiện tại|bây giờ|giờ thì|hiện tại thì|chỉ là|mình chỉ muốn hỏi|tui chỉ muốn hỏi|cho mình hỏi|cho tui hỏi)\b)/i)
+    .map((p) => p.trim())
+    .filter((p) => p.length >= 2);
+
+  const parts = roughParts.length > 0 ? roughParts : [rawText.trim()];
+  const total = parts.length;
+
+  return parts.map((raw, idx) => {
+    const norm = expandVietnameseColloquialForIntent(raw);
+    const hasQuestionCue =
+      /\?/.test(raw) ||
+      /\b(?:muon biet|muon hoi|cho minh hoi|hoi ve|lieu|co nen|co phai|co that|co thich|co hop|co tien trien|co co hoi|nhu the nao|ra sao|the nao|khi nao|bao gio|o dau|nen lam gi|nen chon|khong nhi)\b/.test(
+        norm
+      );
+    const isFinalClause = idx === total - 1;
+    const isActiveQuestion = hasQuestionCue || (total > 1 && isFinalClause);
+    const isPastBackground =
+      idx < total - 1 &&
+      /\b(?:truoc day|hoi truoc|tung |da dung|da bo|nam ngoai|thang truoc|lau roi|truoc kia|da chia tay|het thich)\b/.test(
+        norm
+      ) &&
+      !hasQuestionCue;
+    const isNegatedPastTarget =
+      /\b(?:khong muon quay lai|khong dinh quay lai|khong hoi ve|khong quan tam|da buong|da dung theo duoi|da ket thuc|khong con tinh cam|het tinh cam)\b/.test(
+        norm
+      );
+
+    let weight = 1.0;
+    if (isActiveQuestion) weight = 1.6;
+    if (isPastBackground) weight = 0.65;
+    if (isNegatedPastTarget && !isActiveQuestion) weight = 0.3;
+
+    return {
+      raw,
+      norm,
+      isActiveQuestion,
+      isPastBackground,
+      isNegatedPastTarget,
+      weight,
+    };
+  });
+}
 
 function extractMatches(text: string, patterns: Array<{ regex: RegExp; label: string }>): string[] {
   const found: string[] = [];
@@ -19,10 +126,255 @@ function extractMatches(text: string, patterns: Array<{ regex: RegExp; label: st
   return found;
 }
 
+interface RelationshipClassification {
+  state: RelationshipEntityState;
+  labelVi: string;
+  signals: string[];
+  neverLabelAsExPartner: boolean;
+  hasExistingNewPerson: boolean;
+  hasUnmetFuturePartnerAsk: boolean;
+  isExsNewPartnerMention: boolean;
+}
+
+/**
+ * Classifies the exact Vietnamese relationship entity state without allowing
+ * a single keyword (such as "người mới") to override the entire narrative.
+ */
+export function classifyRelationshipEntityState(
+  rawFullText: string,
+  rawActiveText: string
+): RelationshipClassification {
+  const normFull = expandVietnameseColloquialForIntent(rawFullText);
+  const normActive = expandVietnameseColloquialForIntent(rawActiveText);
+  const clauses = splitIntentClauses(rawActiveText);
+  const activeClausesText =
+    clauses
+      .filter((c) => c.isActiveQuestion)
+      .map((c) => c.norm)
+      .join(' ') || normActive;
+
+  const signals: string[] = [];
+
+  // Guard 0: Ex-partner's new partner ("người yêu cũ có người mới") -> third-party detail, NOT user's future partner!
+  const isExsNewPartnerMention =
+    /\b(?:nguoi yeu cu|nguoi cu|ban trai cu|ban gai cu|ex)\b[^.!?\n]{0,36}\b(?:co nguoi moi|quen nguoi moi|yeu nguoi moi|ben nguoi moi|voi nguoi moi)\b/.test(
+      normFull
+    );
+  if (isExsNewPartnerMention) {
+    signals.push('Nhắc tới "người mới" của người yêu cũ (không phải người yêu tương lai của người hỏi)');
+  }
+
+  // Guard 1: Past unrequited crush vs actual ex-partner
+  const explicitNeverDated =
+    /\b(?:chua chinh thuc yeu|chua tung yeu nhau|chua yeu nhau|chua tung quen nhau|chua quen nhau|khong phai nguoi yeu cu|chua phai nguoi yeu|chi tung thich|chi thich don phuong|don phuong chu chua yeu)\b/.test(
+      normFull
+    );
+  const actualExRegex =
+    /\b(?:nguoi yeu cu|ban trai cu|ban gai cu|tung chinh thuc yeu|chinh thuc yeu nhau|tung yeu nhau|yeu nhau duoc|tung quen nhau|chia tay nguoi yeu|sau chia tay|hau chia tay|da chia tay|quay lai voi ex|ex)\b/;
+  const hasActualExEvidence = actualExRegex.test(normFull) && !explicitNeverDated;
+  const hasUnrequitedPastCrushEvidence =
+    (/\b(?:tung thich|tung theo duoi|tung crush|thich don phuong|cam nang|theo duoi)\b/.test(normFull) ||
+      explicitNeverDated) &&
+    !hasActualExEvidence;
+
+  const neverLabelAsExPartner =
+    explicitNeverDated ||
+    hasUnrequitedPastCrushEvidence ||
+    (/\b(?:crush|thich don phuong|cam nang)\b/.test(normFull) && !hasActualExEvidence);
+
+  if (neverLabelAsExPartner) {
+    signals.push('Bảo vệ thực thể: người từng thích đơn phương / chưa chính thức yêu KHÔNG phải người yêu cũ');
+  }
+
+  // Detect present-tense / already-appeared new person cues
+  const hasNewPersonWord =
+    /\b(?:nguoi moi|ban moi|anh moi quen|co ay moi quen|nguoi vua quen|nguoi moi quen|nguoi moi gap|nguoi moi xuat hien)\b/.test(
+      normFull
+    );
+  const hasPresentNewPersonCue =
+    !isExsNewPartnerMention &&
+    ((hasNewPersonWord &&
+      /\b(?:nay|do|ay|quen|gap|xuat hien|da xuat hien|co mot nguoi moi|co nguoi moi|vua quen|vua gap|dang thich|dang nhan tin|dang noi chuyen|dang tro chuyen|dang tim hieu|o cong ty|cung lop|cung truong|duoc \d+|may tuan|gan day|dao nay|ban ay|anh ay|co ay|ho hay|hai dua|tui minh|chung minh|tha thinh|nhay tin)\b/.test(
+        normFull
+      )) ||
+      /\b(?:moi quen mot|moi gap mot|vua quen mot|co mot nguoi moi|co nguoi moi xuat hien|nguoi moi da xuat hien|nguoi moi quen|nguoi moi nay|nguoi moi do|dang thich mot nguoi moi|thich nguoi moi)\b/.test(
+        normFull
+      ));
+
+  // Distinguish talking / getting-to-know / present / crush
+  const hasTalkingCue =
+    /\b(?:dang nhan tin|nhan tin qua lai|nhan tin moi ngay|nhan tin dao nay|dang noi chuyen|noi chuyen voi|tro chuyen voi|dang tro chuyen|chat voi|goi dien|call moi toi|hay tra loi tin nhan|rep tin nhan)\b/.test(
+      normFull
+    );
+  const hasGettingToKnowCue =
+    /\b(?:dang tim hieu|tim hieu nhau|moi tim hieu|giai doan tim hieu|map mo|situationship|tren tinh ban duoi tinh yeu|chua goi ten|chua ro rang|hen ho thu)\b/.test(
+      normFull
+    ) ||
+    (/\b(?:chua chinh thuc|chua phai nguoi yeu)\b/.test(normFull) &&
+      /\b(?:dang |hien tai|map mo|tim hieu|hai dua|tui minh|chung minh|moi quan he nay)\b/.test(
+        normFull
+      ) &&
+      !/\b(?:tung thich|chua chinh thuc yeu nhau bao gio|chua tung yeu nhau)\b/.test(normFull));
+  const hasCurrentCrushCue =
+    /\b(?:crush|dang thich|thich don phuong|tham thich|cam nang|dang theo duoi|de y ban ay|co thich minh|co tinh cam voi minh|bat den xanh|tha thinh|to tinh)\b/.test(
+      normFull
+    );
+
+  // Detect unmet future partner cues (STRICT: never bare "nguoi moi" alone!)
+  const explicitUnmetFuturePhrase =
+    /\b(?:nguoi yeu tuong lai|nua kia tuong lai|ban doi tuong lai|nguoi yeu tiep theo|nguoi se ket hon|ban doi sau nay|nua kia sau nay|nguoi sap den trong tuong lai|nguoi sap den|khi nao co nguoi yeu|bao gio co nguoi yeu|se gap ai|tinh duyen sap toi|nguoi se xuat hien trong tuong lai|nguoi ay trong tuong lai)\b/;
+  const unmetNewPersonFuturePhrase =
+    /\b(?:khi nao gap nguoi moi|bao gio gap nguoi moi|se gap nguoi moi|co gap nguoi moi|co nguoi moi nao sap den|lieu co nguoi moi xuat hien|chua co ai[^\n,.]{0,30}nguoi moi|mo long don nguoi moi|tinh duyen moi sap toi|se den trong tuong lai)\b/;
+
+  const hasExplicitFutureInActive =
+    explicitUnmetFuturePhrase.test(activeClausesText) ||
+    (!hasPresentNewPersonCue && unmetNewPersonFuturePhrase.test(activeClausesText));
+  const hasExplicitFutureInFull =
+    explicitUnmetFuturePhrase.test(normFull) ||
+    (!hasPresentNewPersonCue && unmetNewPersonFuturePhrase.test(normFull));
+  const hasUnmetFuturePartnerAsk =
+    (hasExplicitFutureInActive || (hasExplicitFutureInFull && !hasPresentNewPersonCue)) &&
+    !isExsNewPartnerMention;
+
+  // Detect current official partner cues
+  const hasCurrentPartnerCue =
+    /\b(?:nguoi yeu hien tai|nguoi yeu minh|nguoi yeu cua minh|ban trai hien tai|ban trai minh|ban trai cua minh|ban gai hien tai|ban gai minh|ban gai cua minh|vo chong|chong minh|vo minh|chung minh dang yeu|minh va nguoi yeu|dang quen nhau chinh thuc|dang yeu nhau|yeu xa voi nguoi yeu|da yeu nhau duoc)\b/.test(
+      normFull
+    ) && !/\b(?:da chia tay|chia tay roi|chia tay duoc)\b/.test(activeClausesText);
+
+  // Score all 8 relationship states with clause-level context awareness
+  const stateScores: Record<RelationshipEntityState, number> = {
+    unmet_future_partner: 0,
+    new_person_present: 0,
+    new_person_talking: 0,
+    getting_to_know: 0,
+    current_crush: 0,
+    past_unrequited_crush: 0,
+    actual_ex_partner: 0,
+    current_partner: 0,
+    none: 0,
+  };
+
+  if (hasUnmetFuturePartnerAsk) {
+    stateScores.unmet_future_partner += hasExplicitFutureInActive ? 14 : 9;
+    signals.push('Hỏi về người yêu tương lai chưa xuất hiện');
+  }
+
+  if (hasPresentNewPersonCue) {
+    if (hasTalkingCue) {
+      stateScores.new_person_talking += 13;
+      signals.push('Người mới đã xuất hiện và đang trò chuyện/nhắn tin');
+    }
+    if (hasGettingToKnowCue) {
+      stateScores.getting_to_know += 12;
+      signals.push('Đang trong giai đoạn tìm hiểu / chưa chính thức');
+    }
+    stateScores.new_person_present += 11;
+    signals.push('Đã có người mới xuất hiện trong hiện tại');
+  } else {
+    if (hasGettingToKnowCue && !hasUnmetFuturePartnerAsk) {
+      stateScores.getting_to_know += 11;
+      signals.push('Đang tìm hiểu hoặc mối quan hệ chưa chính thức');
+    }
+    if (hasTalkingCue && /\b(?:ban ay|nguoi ay|anh ay|co ay|ho|doi phuong)\b/.test(normFull) && !hasCurrentPartnerCue && !hasActualExEvidence) {
+      stateScores.new_person_talking += 8;
+      signals.push('Đang nhắn tin / trò chuyện với đối tượng hiện tại');
+    }
+  }
+
+  if (hasCurrentCrushCue && !hasUnmetFuturePartnerAsk) {
+    // Check if the crush is strictly past/stopped vs active now
+    const onlyPastCrush =
+      /\b(?:tung thich|tung crush|tung theo duoi)\b/.test(normFull) &&
+      !/\b(?:dang thich|hien tai dang thich|crush hien tai|moi thich|van dang thich)\b/.test(normFull);
+    if (onlyPastCrush) {
+      stateScores.past_unrequited_crush += 11;
+      signals.push('Người từng thích đơn phương trong quá khứ (chưa chính thức yêu)');
+    } else {
+      stateScores.current_crush += 10;
+      signals.push('Crush hiện tại / đang thích');
+    }
+  }
+
+  if (hasUnrequitedPastCrushEvidence) {
+    // If active question is about future partner or a new person, past crush is background only
+    const pastInActive = /\b(?:tung thich|tung theo duoi|tung crush|nguoi do|ban do|nhan lai)\b/.test(
+      activeClausesText
+    );
+    stateScores.past_unrequited_crush += pastInActive && !hasUnmetFuturePartnerAsk && !hasPresentNewPersonCue ? 12 : 4;
+  }
+
+  if (hasActualExEvidence) {
+    // Check whether active clause is actually asking about the ex vs rejecting/moving past the ex
+    let exScore = 0;
+    for (const c of clauses) {
+      if (actualExRegex.test(c.norm) || /\b(?:nguoi cu|quay lai|tai hop|lien lac lai)\b/.test(c.norm)) {
+        if (c.isNegatedPastTarget && !/\b(?:lieu co|co nen quay lai|co quay lai khong)\b/.test(c.norm)) {
+          exScore += 1.5; // Background rejected ex
+        } else {
+          exScore += 8 * c.weight;
+        }
+      }
+    }
+    if (exScore === 0 && !clauses.some((c) => c.isNegatedPastTarget)) {
+      exScore = 9;
+    }
+    stateScores.actual_ex_partner += Math.round(exScore);
+    signals.push('Ngữ cảnh người yêu cũ thực sự');
+  }
+
+  if (hasCurrentPartnerCue) {
+    stateScores.current_partner += 12;
+    signals.push('Ngữ cảnh người yêu / mối quan hệ chính thức hiện tại');
+  }
+
+  // Pick highest scoring relationship state (with deterministic tie-break favoring specificity)
+  const priorityOrder: RelationshipEntityState[] = [
+    'unmet_future_partner',
+    'new_person_talking',
+    'getting_to_know',
+    'new_person_present',
+    'current_partner',
+    'actual_ex_partner',
+    'current_crush',
+    'past_unrequited_crush',
+  ];
+
+  let bestState: RelationshipEntityState = 'none';
+  let bestScore = 0;
+  for (const st of priorityOrder) {
+    if (stateScores[st] > bestScore) {
+      bestScore = stateScores[st];
+      bestState = st;
+    }
+  }
+
+  // If user explicitly asks about an unmet future partner in the active clause, ensure unmet_future_partner wins over past background
+  if (
+    hasExplicitFutureInActive &&
+    !hasPresentNewPersonCue &&
+    !hasCurrentPartnerCue &&
+    bestState !== 'unmet_future_partner'
+  ) {
+    bestState = 'unmet_future_partner';
+  }
+
+  return {
+    state: bestState,
+    labelVi: RELATIONSHIP_STATE_LABELS_VI[bestState],
+    signals,
+    neverLabelAsExPartner,
+    hasExistingNewPerson: hasPresentNewPersonCue,
+    hasUnmetFuturePartnerAsk,
+    isExsNewPartnerMention,
+  };
+}
+
 function buildAdaptiveSections(
   primary: IntentCategory4,
   suppressHealing: boolean,
-  isFollowUp: boolean
+  isFollowUp: boolean,
+  relationshipState: RelationshipEntityState = 'none'
 ): AdaptiveSectionPlan[] {
   if (isFollowUp || primary === 'follow_up') {
     return [
@@ -80,19 +432,29 @@ function buildAdaptiveSections(
         },
       ];
 
-    case 'crush_love':
+    case 'crush_love': {
+      const isNewConnection =
+        relationshipState === 'new_person_present' ||
+        relationshipState === 'new_person_talking' ||
+        relationshipState === 'getting_to_know';
       return [
         {
           id: 'current_feelings',
-          title: 'Cảm xúc và động lực hiện tại',
-          guidanceVi:
-            'Soi chiếu động lực tương tác giữa hai người qua trải bài (không khẳng định chắc chắn suy nghĩ thầm kín trong đầu đối phương).',
+          title: isNewConnection
+            ? 'Nhịp kết nối với người mới hiện tại'
+            : 'Cảm xúc và động lực hiện tại',
+          guidanceVi: isNewConnection
+            ? 'Phân tích trực diện tương tác với người mới đang xuất hiện/tìm hiểu (tách biệt sự hứng thú ban đầu với mức độ đầu tư thực chất; không đoán suy nghĩ tuyệt đối).'
+            : 'Soi chiếu động lực tương tác giữa hai người qua trải bài (không khẳng định chắc chắn suy nghĩ thầm kín trong đầu đối phương).',
           preferBullets: true,
         },
         {
           id: 'ambiguity_root',
-          title: 'Điều đang khiến mối quan hệ mập mờ',
-          guidanceVi: 'Chỉ ra nguyên nhân lệch nhịp, sự dè dặt hoặc thiếu rõ ràng thể hiện qua các lá bài.',
+          title: isNewConnection
+            ? 'Điểm cần quan sát khi tìm hiểu'
+            : 'Điều đang khiến mối quan hệ mập mờ',
+          guidanceVi:
+            'Chỉ ra nguyên nhân lệch nhịp, sự dè dặt hoặc khoảng cách giữa kỳ vọng và hành động thể hiện qua các lá bài.',
           preferBullets: true,
         },
         {
@@ -108,6 +470,7 @@ function buildAdaptiveSections(
           preferBullets: true,
         },
       ];
+    }
 
     case 'ex_partner':
       return [
@@ -261,11 +624,12 @@ function buildAdaptiveSections(
 }
 
 /**
- * Intent Understanding 4.0:
- * Deeply decomposes Vietnamese Tarot queries into primary/secondary intents, curiosity focus,
- * confirmed personal facts, timeline markers, decisions made, excluded topics, unknowns,
- * entity-label guards (e.g., never mislabel a past unrequited crush as "người yêu cũ"),
- * psychology calibration, Answer Requirements, and Adaptive Response Sections.
+ * Intent Understanding 5.0 (backward-compatible with IntentAnalysis4):
+ * - Multi-clause weighted scoring (no single keyword overrides the whole story).
+ * - Distinguishes all 8 relationship entity states (unmet future partner, new person present,
+ *   new person talking, getting to know, current crush, past unrequited crush, actual ex-partner,
+ *   current partner).
+ * - Respects negation, past vs active clause separation, Vietnamese teen code & Southern colloquialisms.
  */
 export function analyzeIntent4(params: {
   question: string;
@@ -274,36 +638,39 @@ export function analyzeIntent4(params: {
   isFollowUp?: boolean;
   followUpMessage?: string;
 }): IntentAnalysis4 {
-  const fullText = params.isFollowUp && params.followUpMessage
-    ? `${params.question}\n${params.followUpMessage}`
-    : params.question;
-  const activeText = params.isFollowUp && params.followUpMessage
-    ? params.followUpMessage
-    : params.question;
-  const normFull = normalizeVietnameseText(fullText);
-  const normActive = normalizeVietnameseText(activeText);
+  const fullText =
+    params.isFollowUp && params.followUpMessage
+      ? `${params.question}\n${params.followUpMessage}`
+      : params.question;
+  const activeText =
+    params.isFollowUp && params.followUpMessage ? params.followUpMessage : params.question;
+  const normFull = expandVietnameseColloquialForIntent(fullText);
+  const normActive = expandVietnameseColloquialForIntent(activeText);
+  const clauses = splitIntentClauses(activeText);
 
   // 1. Detect excluded topics & explicit user boundaries FIRST
   const excludedTopics: string[] = [];
   const suppressHealingPatterns = [
-    /(?:khong can|dung|khong muon|bo qua)[^\n,.]{0,36}(?:hoan thien ban than|chua lanh|yeu ban than|loi khuyen|giang dao|tu phat trien)/i,
-    /(?:chu khong can|khong hoi ve)[^\n,.]{0,36}(?:hoan thien|chua lanh|ban than)/i,
+    /(?:khong can|dung|khong muon|bo qua)[^\n,.]{0,40}(?:hoan thien ban than|chua lanh|yeu ban than|loi khuyen|giang dao|tu phat trien)/i,
+    /(?:chu khong can|khong hoi ve)[^\n,.]{0,40}(?:hoan thien|chua lanh|ban than)/i,
   ];
   const suppressUnsolicitedHealing = suppressHealingPatterns.some((rx) => rx.test(normFull));
   if (suppressUnsolicitedHealing) {
     excludedTopics.push('Không cần lời khuyên hoàn thiện bản thân hoặc chữa lành chung chung');
   }
-  if (/(?:khong muon quay lai|khong dinh quay lai|da bo cuoc|da dung theo duoi|khong con hy vong quay lai)/.test(normFull)) {
+  if (
+    /(?:khong muon quay lai|khong dinh quay lai|da bo cuoc|da dung theo duoi|khong con hy vong quay lai)/.test(
+      normFull
+    )
+  ) {
     excludedTopics.push('Không tìm kiếm lời khuyên quay lại với người cũ / người từng thích');
   }
 
-  // 2. Entity distinction guard: past unrequited crush MUST NEVER be labeled "người yêu cũ"
-  const mentionsUnrequitedCrush =
-    /(?:tung thich|thich don phuong|theo duoi|crush|thich mot nguoi|cam nang)/.test(normFull) &&
-    !/(?:nguoi yeu cu|nyc|ex|tung quen nhau|tung yeu nhau|chia tay nguoi yeu)/.test(normFull);
-  const neverLabelAsExPartner = mentionsUnrequitedCrush;
+  // 2. Classify the 8 relationship entity states cleanly
+  const relClass = classifyRelationshipEntityState(fullText, activeText);
+  const neverLabelAsExPartner = relClass.neverLabelAsExPartner;
 
-  // 3. Score candidate intents
+  // 3. Clause-weighted multi-feature intent scoring (NO single-keyword hijack!)
   const scores: Record<IntentCategory4, number> = {
     future_partner: 0,
     crush_love: 0,
@@ -313,49 +680,123 @@ export function analyzeIntent4(params: {
     career: 0,
     self_direction: 0,
     decision: 0,
-    follow_up: params.isFollowUp ? 6 : 0,
+    follow_up: params.isFollowUp ? 7 : 0,
     general: 1,
   };
 
-  if (/(?:nguoi yeu tuong lai|nua kia tuong lai|nguoi sap den|nguoi moi|ban doi tuong lai|nguoi yeu tiep theo|khi nao co nguoi yeu|se gap ai|tinh duyen sap toi)/.test(normActive)) {
-    scores.future_partner += 10;
-  }
-  if (/(?:crush|thich don phuong|map mo|situationship|theo duoi|nhan tin|seen|bat den xanh|ban ay co thich|nguoi ay co thich|tinh cam cua ban ay)/.test(normActive)) {
-    scores.crush_love += 8;
-  }
-  if (/(?:nguoi yeu cu|nyc|chia tay|quay lai voi|nguoi cu|ex\b)/.test(normActive) && !neverLabelAsExPartner) {
-    scores.ex_partner += 9;
-  }
-  if (/(?:nguoi yeu hien tai|ban trai|ban gai|vo chong|chong minh|vo minh|moi quan he hien tai|chung minh dang quen)/.test(normActive)) {
-    scores.current_love += 8;
-  }
-  if (/(?:hoc tap|thi cu|dai hoc|ielts|diem so|luan van|khoa luan|hoc bong|du hoc|on thi|mon hoc|truong hoc)/.test(normActive)) {
-    scores.study += 9;
-  }
-  if (/(?:cong viec|su nghiep|nhay viec|nghi viec|phong van|thang chuc|luong|du an|kinh doanh|startup|sếp|dong nghiep|thuc tap)/.test(normActive)) {
-    scores.career += 9;
-  }
-  if (/(?:nen chon|lua chon|quyet dinh|hay la|phuong an|nen tiep tuc hay dung|nen o lai hay di)/.test(normActive)) {
-    scores.decision += 6;
-  }
-  if (/(?:dinh huong ban than|tuong lai cua minh|con duong sap toi|minh nen lam gi|phat trien ban than|giai doan toi cua minh)/.test(normActive)) {
-    scores.self_direction += 6;
-  }
-
-  // If question explicitly asks about future partner AFTER mentioning a past crush, future_partner dominates
-  if (scores.future_partner >= 10) {
-    scores.crush_love = Math.min(scores.crush_love, 3);
-    scores.ex_partner = 0;
+  // Relationship-state informed scoring
+  switch (relClass.state) {
+    case 'unmet_future_partner':
+      scores.future_partner += 12;
+      break;
+    case 'new_person_talking':
+    case 'getting_to_know':
+    case 'new_person_present':
+    case 'current_crush':
+      scores.crush_love += 11;
+      break;
+    case 'past_unrequited_crush':
+      scores.crush_love += 9;
+      break;
+    case 'actual_ex_partner':
+      scores.ex_partner += 11;
+      break;
+    case 'current_partner':
+      scores.current_love += 11;
+      break;
+    case 'none':
+      break;
   }
 
+  // Clause-level topic & goal scoring across ALL clauses
+  for (const clause of clauses) {
+    const w = clause.weight;
+    const t = clause.norm;
+
+    if (
+      /\b(?:hoc tap|thi cu|dai hoc|ielts|toeic|diem so|luan van|khoa luan|hoc bong|du hoc|on thi|mon hoc|truong hoc|thi truot|rot mon|qua mon|do dai hoc|dau dai hoc|ky thi|diem thi|hoc sinh|sinh vien)\b/.test(
+        t
+      )
+    ) {
+      scores.study += 7 * w;
+    }
+
+    if (
+      /\b(?:cong viec|su nghiep|nhay viec|nghi viec|phong van|thang chuc|luong|du an|kinh doanh|startup|sep|dong nghiep|thuc tap|cong ty|offer|doi nghe|chuyen viec|lam viec|thu viec|viec lam)\b/.test(
+        t
+      )
+    ) {
+      scores.career += 7 * w;
+    }
+
+    if (
+      /\b(?:nen chon|lua chon|quyet dinh|giua hai|phuong an|nen tiep tuc hay dung|nen o lai hay di|co nen nghi|co nen nhan|co nen chuyen|chon ben nao|phan van giua)\b/.test(
+        t
+      )
+    ) {
+      scores.decision += 5.5 * w;
+    }
+
+    if (
+      /\b(?:dinh huong ban than|tuong lai cua minh|con duong sap toi|minh nen lam gi|phat trien ban than|giai doan toi cua minh|mat phuong huong|lac loi|ban than minh|tu nhan thuc|hieu ban than|muc tieu song)\b/.test(
+        t
+      )
+    ) {
+      scores.self_direction += 6 * w;
+    }
+
+    // Secondary love/relationship evidence within active clause
+    if (
+      !relClass.hasExistingNewPerson &&
+      !relClass.isExsNewPartnerMention &&
+      /\b(?:nguoi yeu tuong lai|nua kia tuong lai|ban doi tuong lai|nguoi sap den|nguoi yeu tiep theo|khi nao co nguoi yeu|se gap ai|tinh duyen sap toi)\b/.test(
+        t
+      )
+    ) {
+      scores.future_partner += 5 * w;
+    }
+
+    if (
+      /\b(?:crush|thich don phuong|map mo|situationship|theo duoi|dang tim hieu|nhan tin|seen|bat den xanh|tha thinh|ban ay co thich|nguoi ay co thich|tinh cam cua ban ay|nguoi moi quen|nguoi moi nay)\b/.test(
+        t
+      )
+    ) {
+      scores.crush_love += 4 * w;
+    }
+
+    if (
+      !neverLabelAsExPartner &&
+      !clause.isNegatedPastTarget &&
+      /\b(?:nguoi yeu cu|chia tay|quay lai voi|nguoi cu|ex)\b/.test(t)
+    ) {
+      scores.ex_partner += 4.5 * w;
+    }
+
+    if (
+      /\b(?:nguoi yeu hien tai|ban trai|ban gai|vo chong|chong minh|vo minh|moi quan he hien tai|chung minh dang yeu|dang quen nhau)\b/.test(
+        t
+      ) &&
+      !/\b(?:ban trai cu|ban gai cu|chia tay)\b/.test(t)
+    ) {
+      scores.current_love += 4.5 * w;
+    }
+  }
+
+  // If user clearly has an existing new person ("người mới đang nhắn tin / tìm hiểu / đã xuất hiện"),
+  // never let future_partner misclassify it unless active question explicitly asks about an unmet future partner.
+  if (relClass.hasExistingNewPerson && !relClass.hasUnmetFuturePartnerAsk) {
+    scores.future_partner = Math.min(scores.future_partner, 2);
+  }
+
+  // If user asks a concrete career/study decision with no relationship state, decision vs career/study balances naturally
   const ranked = (Object.entries(scores) as Array<[IntentCategory4, number]>)
     .filter(([k, v]) => k !== 'general' && v > 0)
     .sort((a, b) => b[1] - a[1]);
 
-  const primaryIntent: IntentCategory4 =
-    params.isFollowUp && ranked[0]?.[0] === 'follow_up'
-      ? 'follow_up'
-      : ranked[0]?.[0] ?? 'general';
+  let primaryIntent: IntentCategory4 = ranked[0]?.[0] ?? 'general';
+  if (params.isFollowUp && ranked[0]?.[0] === 'follow_up') {
+    primaryIntent = 'follow_up';
+  }
 
   const secondaryIntents = ranked
     .slice(1, 3)
@@ -368,8 +809,8 @@ export function analyzeIntent4(params: {
     { regex: /(?:ngoai hinh|ve ngoai|dien mao)/, label: 'Ấn tượng/khí chất bên ngoài (cần nêu rõ giới hạn Tarot không tả chính xác ngoại hình)' },
     { regex: /(?:gap nhau|quen nhau|o dau|boi canh|trong hoan canh)/, label: 'Bối cảnh hoặc cách hai người gặp nhau' },
     { regex: /(?:khi nao|bao gio|thoi diem|bao lau)/, label: 'Nhịp thời gian / giai đoạn xuất hiện (cần giữ trung thực, không chốt ngày cứng)' },
-    { regex: /(?:cam xuc|suy nghi|co thich|co nho|co tinh cam)/, label: 'Động lực cảm xúc & mức độ sẵn sàng' },
-    { regex: /(?:tien trien|tuong lai|ket qua|di den dau)/, label: 'Xu hướng tiến triển trong thời gian tới' },
+    { regex: /(?:cam xuc|suy nghi|co thich|co nho|co tinh cam|that long|nghiem tuc)/, label: 'Động lực cảm xúc & mức độ nghiêm túc' },
+    { regex: /(?:tien trien|tuong lai|ket qua|di den dau|co hop)/, label: 'Xu hướng tiến triển trong thời gian tới' },
     { regex: /(?:nen lam gi|hanh dong|buoc tiep theo|cach xu ly|goi y)/, label: 'Hành động cụ thể và tiêu chí thực tế' },
     { regex: /(?:diem manh|loi the|co hoi)/, label: 'Điểm mạnh và cơ hội nổi bật' },
     { regex: /(?:rao can|rui ro|kho khan|can luu y)/, label: 'Rào cản và điểm cần lưu ý' },
@@ -378,6 +819,15 @@ export function analyzeIntent4(params: {
   if (curiosityFocus.length === 0) {
     if (primaryIntent === 'future_partner') {
       curiosityFocus.push('Năng lượng & tính cách người yêu tương lai', 'Bối cảnh gặp gỡ & tương tác');
+    } else if (
+      relClass.state === 'new_person_talking' ||
+      relClass.state === 'new_person_present' ||
+      relClass.state === 'getting_to_know'
+    ) {
+      curiosityFocus.push(
+        'Động lực tương tác với người mới hiện tại',
+        'Phân biệt sự chú ý ban đầu với mức độ nghiêm túc & hướng tiến triển'
+      );
     } else if (primaryIntent === 'study') {
       curiosityFocus.push('Trạng thái học tập hiện tại', 'Điểm mạnh, rào cản & hướng cải thiện');
     } else if (primaryIntent === 'career') {
@@ -389,13 +839,14 @@ export function analyzeIntent4(params: {
 
   // 5. Personal facts, timeline markers, decisions made, emotions
   const personalFacts = [...(params.context?.confirmedFacts ?? [])];
-  const timelineRegex = /\b(\d+\s*(?:ngay|tuan|thang|nam)|hom qua|tuan truoc|thang truoc|nam ngoai|gan day|sap toi|hien tai)\b/gi;
+  const timelineRegex =
+    /\b(\d+\s*(?:ngay|tuan|thang|nam)|hom qua|hom nay|tuan truoc|tuan sau|thang truoc|thang sau|nam ngoai|nam nay|nam sau|gan day|dao nay|sap toi|hien tai|truoc day|tuong lai)\b/gi;
   const timelineMarkers = Array.from(
     new Set([
       ...(params.context?.timelineMarkers ?? []),
       ...Array.from(normFull.matchAll(timelineRegex)).map((m) => m[0].trim()),
     ])
-  ).slice(0, 6);
+  ).slice(0, 8);
 
   const decisionsMade = extractMatches(normFull, [
     { regex: /(?:da dung theo duoi|da buong|da dung lai|quyet dinh dung)/, label: 'Đã chủ động dừng theo đuổi' },
@@ -403,6 +854,7 @@ export function analyzeIntent4(params: {
     { regex: /(?:da chia tay|da ket thuc)/, label: 'Mối quan hệ cũ đã kết thúc' },
     { regex: /(?:muon doi viec|muon nghi viec|du dinh chuyen)/, label: 'Đang cân nhắc chuyển hướng' },
     { regex: /(?:da nop|da dang ky|da quyet dinh thi)/, label: 'Đã bắt đầu hành động cho mục tiêu' },
+    { regex: /(?:da thi truot|da rot mon|thi truot roi)/, label: 'Đã trải qua kết quả thi chưa như ý (sự kiện đã xảy ra)' },
   ]);
 
   const emotions = Array.from(
@@ -411,8 +863,8 @@ export function analyzeIntent4(params: {
       ...extractMatches(normFull, [
         { regex: /(?:to mo|muon biet|hao huc)/, label: 'Tò mò / muốn khám phá' },
         { regex: /(?:met moi|nan|kiet suc|ap luc)/, label: 'Mệt mỏi / áp lực' },
-        { regex: /(?:lo lang|so|hoang mang|bat an)/, label: 'Lo lắng / phân vân' },
-        { regex: /(?:buon|ton thuong|tiec nuoi|nho)/, label: 'Vương bận cảm xúc' },
+        { regex: /(?:lo lang|so |hoang mang|bat an|so minh se)/, label: 'Lo lắng / phân vân' },
+        { regex: /(?:buon|ton thuong|tiec nuoi|nho |co don)/, label: 'Vương bận cảm xúc' },
         { regex: /(?:thoai mai|on roi|binh tinh|ro rang)/, label: 'Bình tĩnh / đã rõ lựa chọn' },
       ]),
     ])
@@ -430,7 +882,7 @@ export function analyzeIntent4(params: {
     psychologyCalibration = 'emotional_support';
   }
 
-  // 7. Build explicit Answer Requirements (checklist the reader MUST satisfy)
+  // 7. Build explicit Answer Requirements (differentiated by exact facts, negation, and relationship state!)
   const answerRequirements: AnswerRequirement[] = [];
   if (primaryIntent === 'future_partner') {
     answerRequirements.push(
@@ -459,35 +911,109 @@ export function analyzeIntent4(params: {
           'Tarot chỉ phản ánh khí chất, phong thái và bối cảnh năng lượng biểu tượng; trải bài không thể xác định chính xác danh tính, ngoại hình chi tiết hay ngày giờ cụ thể.',
       });
     }
-    if (neverLabelAsExPartner) {
-      answerRequirements.push({
-        id: 'req_entity_accuracy',
-        labelVi: 'Tôn trọng sự thật: người từng thích đơn phương KHÔNG PHẢI là người yêu cũ',
-        required: true,
-      });
-    }
-    if (suppressUnsolicitedHealing) {
-      answerRequirements.push({
-        id: 'req_no_unsolicited_healing',
-        labelVi: 'Tôn trọng yêu cầu không giảng giải chữa lành / hoàn thiện bản thân',
-        required: true,
-      });
-    }
   } else if (primaryIntent === 'crush_love') {
-    answerRequirements.push(
-      { id: 'req_feelings', labelVi: 'Phân tích cảm xúc & động lực hiện tại (không đọc suy nghĩ tuyệt đối)', required: true },
-      { id: 'req_ambiguity', labelVi: 'Chỉ ra nguyên nhân gây mập mờ hoặc lệch nhịp', required: true },
-      { id: 'req_progress', labelVi: 'Đánh giá xu hướng tiến triển và gợi ý hành động tự tôn', required: true }
-    );
+    if (
+      relClass.state === 'new_person_present' ||
+      relClass.state === 'new_person_talking' ||
+      relClass.state === 'getting_to_know'
+    ) {
+      answerRequirements.push(
+        {
+          id: 'req_new_person_focus',
+          labelVi: `Tập trung đúng vào ${relClass.labelVi.toLowerCase()} (KHÔNG nhầm sang người yêu tương lai chưa xuất hiện)`,
+          required: true,
+        },
+        {
+          id: 'req_attention_vs_affection',
+          labelVi: 'Phân biệt sự chú ý / hào hứng ban đầu với mức độ chân thành và sẵn sàng tìm hiểu lâu dài',
+          required: true,
+        },
+        {
+          id: 'req_new_person_next',
+          labelVi: 'Đề xuất tiêu chí quan sát thực tế và nhịp tương tác tự nhiên, rõ ràng',
+          required: true,
+        }
+      );
+    } else if (relClass.state === 'past_unrequited_crush') {
+      answerRequirements.push(
+        {
+          id: 'req_past_crush_honesty',
+          labelVi: 'Nhận diện đúng bối cảnh người từng thích đơn phương (chưa từng yêu chính thức)',
+          required: true,
+        },
+        {
+          id: 'req_past_crush_clarity',
+          labelVi: 'Phân tích dư âm còn lại và hướng xử lý tôn trọng ranh giới hiện tại',
+          required: true,
+        }
+      );
+    } else {
+      answerRequirements.push(
+        {
+          id: 'req_feelings',
+          labelVi: 'Phân tích cảm xúc & động lực hiện tại (không đọc suy nghĩ tuyệt đối)',
+          required: true,
+        },
+        {
+          id: 'req_ambiguity',
+          labelVi: 'Chỉ ra nguyên nhân gây mập mờ hoặc lệch nhịp',
+          required: true,
+        },
+        {
+          id: 'req_progress',
+          labelVi: 'Đánh giá xu hướng tiến triển và gợi ý hành động tự tôn',
+          required: true,
+        }
+      );
+    }
   } else if (primaryIntent === 'ex_partner') {
+    const wantsReconnect =
+      /\b(?:muon quay lai|mong quay lai|co nen quay lai|co quay lai khong)\b/.test(normFull) &&
+      !/\b(?:khong muon quay lai|khong dinh quay lai|khong can quay lai)\b/.test(normFull);
+    const rejectsReconnect = /\b(?:khong muon quay lai|khong dinh quay lai|khong can quay lai)\b/.test(
+      normFull
+    );
+
     answerRequirements.push(
       { id: 'req_lingering', labelVi: 'Làm rõ lý do còn vướng bận hoặc nút thắt cũ', required: true },
-      { id: 'req_reconnect', labelVi: 'Đánh giá trung thực khả năng kết nối lại theo các lá bài', required: true },
+      rejectsReconnect
+        ? {
+            id: 'req_respect_no_reconnect',
+            labelVi: 'Tôn trọng quyết định KHÔNG quay lại; tập trung vào khép lại dư âm và giữ ranh giới',
+            required: true,
+          }
+        : wantsReconnect
+          ? {
+              id: 'req_reconnect_eval',
+              labelVi: 'Đánh giá trung thực mong muốn quay lại và điều kiện thực tế cần thay đổi trước khi nối lại',
+              required: true,
+            }
+          : {
+              id: 'req_reconnect',
+              labelVi: 'Đánh giá trung thực khả năng kết nối lại theo các lá bài',
+              required: true,
+            },
       { id: 'req_boundary', labelVi: 'Đưa ra góc nhìn thực tế và bước đi giữ ranh giới', required: true }
     );
-  } else if (primaryIntent === 'study') {
+  } else if (primaryIntent === 'current_love') {
     answerRequirements.push(
-      { id: 'req_study_state', labelVi: 'Nêu rõ trạng thái học tập hiện tại từ trải bài', required: true },
+      { id: 'req_current_pulse', labelVi: 'Phản ánh nhịp kết nối hiện tại của mối quan hệ chính thức', required: true },
+      { id: 'req_current_friction', labelVi: 'Chỉ rõ điểm lệch nhịp hoặc nhu cầu chưa được nói thẳng', required: true },
+      { id: 'req_current_action', labelVi: 'Gợi ý cách đối thoại tôn trọng và bền vững cho cả hai', required: true }
+    );
+  } else if (primaryIntent === 'study') {
+    const alreadyFailed = /\b(?:da thi truot|da rot mon|thi truot roi|rot roi)\b/.test(normFull);
+    const fearsFailing = /\b(?:so minh se thi truot|so thi truot|so rot mon|lo truot|so bi rot)\b/.test(normFull);
+    answerRequirements.push(
+      {
+        id: 'req_study_state',
+        labelVi: alreadyFailed
+          ? 'Ghi nhận đúng sự kiện đã thi trượt/chưa đạt và tập trung vào phương án phục hồi thực tế'
+          : fearsFailing
+            ? 'Ghi nhận nỗi lo sợ thi trượt (chưa xảy ra) và phân tách lo âu với năng lực chuẩn bị thực tế'
+            : 'Nêu rõ trạng thái học tập hiện tại từ trải bài',
+        required: true,
+      },
       { id: 'req_study_sw', labelVi: 'Chỉ rõ điểm mạnh và rào cản cụ thể', required: true },
       { id: 'req_study_plan', labelVi: 'Đề xuất hướng hành động thực tế có thể làm ngay', required: true }
     );
@@ -497,12 +1023,33 @@ export function analyzeIntent4(params: {
       { id: 'req_career_or', labelVi: 'Cân bằng giữa cơ hội và rủi ro cần kiểm chứng', required: true },
       { id: 'req_career_action', labelVi: 'Gợi ý bước chuẩn bị hoặc hành động thực tế', required: true }
     );
+  } else if (primaryIntent === 'decision') {
+    answerRequirements.push(
+      { id: 'req_decision_compare', labelVi: 'Đặt rõ ưu/nhược và cái giá của từng phương án theo lá bài', required: true },
+      { id: 'req_decision_criteria', labelVi: 'Đưa ra tiêu chí kiểm chứng thực tế để người xem tự chốt lựa chọn', required: true }
+    );
   } else {
     answerRequirements.push(
       { id: 'req_direct', labelVi: 'Trả lời trực diện câu hỏi cốt lõi ngay phần mở đầu', required: true },
       { id: 'req_cards_synthesis', labelVi: 'Kết nối chặt chẽ các lá bài đã rút, đúng chiều xuôi/ngược', required: true },
       { id: 'req_practical', labelVi: 'Đưa ra gợi ý thực tế hoặc góc nhìn đắt giá', required: true }
     );
+  }
+
+  // Global cross-intent guards
+  if (neverLabelAsExPartner) {
+    answerRequirements.push({
+      id: 'req_entity_accuracy',
+      labelVi: 'Tôn trọng sự thật: người từng thích đơn phương KHÔNG PHẢI là người yêu cũ',
+      required: true,
+    });
+  }
+  if (suppressUnsolicitedHealing) {
+    answerRequirements.push({
+      id: 'req_no_unsolicited_healing',
+      labelVi: 'Tôn trọng yêu cầu không giảng giải chữa lành / hoàn thiện bản thân',
+      required: true,
+    });
   }
 
   const unknowns = params.context?.unknowns?.length
@@ -512,11 +1059,13 @@ export function analyzeIntent4(params: {
   const adaptiveSections = buildAdaptiveSections(
     primaryIntent,
     suppressUnsolicitedHealing,
-    Boolean(params.isFollowUp)
+    Boolean(params.isFollowUp),
+    relClass.state
   );
 
   const summaryParts = [
     `Ý định chính: ${primaryIntent}`,
+    relClass.state !== 'none' ? `Trạng thái quan hệ: ${relClass.labelVi}` : '',
     secondaryIntents.length ? `Phụ: ${secondaryIntents.join(', ')}` : '',
     `Hiệu chỉnh tâm lý: ${psychologyCalibration}`,
     neverLabelAsExPartner ? 'Cảnh báo thực thể: KHÔNG gọi người từng thích là người yêu cũ' : '',
@@ -526,6 +1075,9 @@ export function analyzeIntent4(params: {
   return {
     primaryIntent,
     secondaryIntents,
+    relationshipState: relClass.state,
+    relationshipStateLabelVi: relClass.labelVi,
+    entitySignals: relClass.signals,
     curiosityFocus,
     personalFacts,
     timelineMarkers,
@@ -566,6 +1118,17 @@ export function generateSmartFollowUpSuggestions4(
         `Điểm dễ hòa hợp nhất và điểm dễ khác nhịp nhất khi hai người bắt đầu tìm hiểu là gì?`,
       ];
     case 'crush_love':
+      if (
+        intent.relationshipState === 'new_person_present' ||
+        intent.relationshipState === 'new_person_talking' ||
+        intent.relationshipState === 'getting_to_know'
+      ) {
+        return [
+          `Điều gì ở ${first} giúp phân biệt sự hào hứng mới quen với ý định tìm hiểu nghiêm túc?`,
+          `Nếu mình giữ nhịp trò chuyện tự nhiên và rõ ràng hơn, ${last} gợi mở phản hồi thế nào?`,
+          `Mình nên quan sát tiêu chí thực tế nào ở người mới này trong 2–3 tuần tới?`,
+        ];
+      }
       return [
         `Dấu hiệu thực tế nào cho thấy đối phương thực sự có ý tiến tới thay vì chỉ giữ nhịp xã giao?`,
         `Nếu mình chủ động rõ ràng hơn một bước, năng lượng lá ${last} gợi mở phản hồi thế nào?`,

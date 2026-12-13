@@ -60,8 +60,8 @@
 | Phase | Scope | Status | Verification Summary |
 |---|---|---|---|
 | **PHASE 0** | Repository audit, branch `feature/arcana-commercial-v5`, baseline test & progress doc | `DONE` | Base SHA `18ed5f6da1a89c28a3f915add3669840fd7ce3a7`; `tsc` 0 errors; 76/76 baseline tests pass |
-| **PHASE 1** | Fix P0 input truncation (2,500 chars), P0 intent misclassification (`nguoi moi` & 8 states), P0 response integrity | `IN_PROGRESS` | Pending implementation & boundary tests |
-| **PHASE 2** | Import Corpus 10K V3.1 RC2-HOTFIX, build `knowledge/` pipeline (`corpus:validate/compile/verify`), add V5 derived expansion (up to 1,500 records) | `PENDING` | Pending |
+| **PHASE 1** | Fix P0 input truncation (2,500 chars), P0 intent misclassification (`nguoi moi` & 8 states), P0 response integrity | `DONE` | 80/80 tests pass (`phase1P0.test.ts`: 399..2501 boundary, NFC Unicode, 8 relationship states, card/orientation/position & truncation guards) |
+| **PHASE 2** | Import Corpus 10K V3.1 RC2-HOTFIX, build `knowledge/` pipeline (`corpus:validate/compile/verify`), add V5 derived expansion (up to 1,500 records) | `IN_PROGRESS` | Importing source ZIP & building immutable V5 pipeline |
 | **PHASE 3** | Intelligence V5: Multi-channel Retrieval + RRF + MMR, Vietnamese Context Snapshot V5, Tarot Expert V5, Emotional Resonance V5, Master Prompt V5, Token Budget Manager | `PENDING` | Pending |
 | **PHASE 4** | Mega Training Dataset (1,200 cases 720/240/240), 240 Preference Pairs, Contrastive Training + fast-check (5,000 property cases), Dynamic Few-Shot V5, Automated QA Suite | `PENDING` | Pending |
 | **PHASE 5** | Commercial Consumer UI (Trang chủ, Xem Tarot, Nhật ký, Gói dịch vụ, Tài khoản, Legal pages), Adaptive 3D mobile quality, Privacy/Memory V1 controls, Admin Lab gated | `PENDING` | Pending |

@@ -317,6 +317,12 @@ export function parseDeepSeekTarotContent(
     intentAnalysis?: IntentAnalysis4;
     promptVersion?: string;
     goldenCandidate?: GoldenInsightItem | null;
+    tokenUsage?: {
+      inputTokens?: number;
+      outputTokens?: number;
+      totalTokens?: number;
+      usageReportedByApi?: boolean;
+    };
   }
 ): TarotReadingStructured {
   const cleaned = content.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
@@ -337,6 +343,7 @@ export function parseDeepSeekTarotContent(
     intentAnalysis: options?.intentAnalysis,
     promptVersion: options?.promptVersion,
     goldenCandidate: options?.goldenCandidate ?? null,
+    tokenUsage: options?.tokenUsage,
   });
 }
 
@@ -702,6 +709,12 @@ export class DeepSeekTarotProvider implements TarotAIProvider {
         intentAnalysis: req.intentAnalysis4,
         promptVersion: req.promptVersion,
         goldenCandidate: req.goldenCandidate,
+        tokenUsage: {
+          inputTokens: extracted.inputTokens,
+          outputTokens: extracted.outputTokens,
+          totalTokens: extracted.totalTokens,
+          usageReportedByApi: extracted.usageReported,
+        },
       }
     );
 
@@ -765,6 +778,12 @@ export class DeepSeekTarotProvider implements TarotAIProvider {
         intentAnalysis: req.intentAnalysis4,
         promptVersion: req.promptVersion,
         goldenCandidate: req.goldenCandidate,
+        tokenUsage: {
+          inputTokens: extracted.inputTokens,
+          outputTokens: extracted.outputTokens,
+          totalTokens: extracted.totalTokens,
+          usageReportedByApi: extracted.usageReported,
+        },
       }
     );
 

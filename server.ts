@@ -3,6 +3,10 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  validateFollowUpInput,
+  validateQuestionInput,
+} from './src/shared/inputLimits';
 import { resolveCardByIdOrSlug, TAROT_DECK_MAP } from './src/shared/deck';
 import { SPREAD_CONFIGS } from './src/shared/spreads';
 import { assessSafety } from './src/shared/tarotEngine';
@@ -453,7 +457,7 @@ async function createApp() {
 
   // 7. Generate initial Tarot reading (supports AI_ONLY baseline & HYBRID_AI V2.0)
   app.post('/api/reading', async (req, res) => {
-    const question = typeof req.body?.question === 'string' ? req.body.question.trim() : '';
+    const rawQuestion = typeof req.body?.question === 'string' ? req.body.question : '';
     const spreadType = req.body?.spreadType as SpreadType;
     const style = (VALID_STYLES.has(req.body?.style) ? req.body.style : 'gentle') as ReadingStyle;
     const providerMode = (
@@ -481,12 +485,19 @@ async function createApp() {
       }
     }
 
-    if (question.length < 4 || question.length > 2500) {
+    const questionCheck = validateQuestionInput(
+      typeof req.body?.question === 'string' ? req.body.question : ''
+    );
+    if (!questionCheck.valid) {
       res.status(400).json({
-        error: 'Câu hỏi cần có độ dài từ 4 đến 2.500 ký tự.',
+        error: questionCheck.errorVi ?? 'Câu hỏi cần có độ dài từ 4 đến 2.500 ký tự.',
+        errorCode: questionCheck.errorCode,
+        length: questionCheck.length,
+        maxLength: questionCheck.maxLength,
       });
       return;
     }
+    const question = questionCheck.normalized;
 
     const cardsValidation = validateDrawnCardsPayload(req.body?.drawnCards, spreadType);
     if (!cardsValidation.ok) {
@@ -568,8 +579,8 @@ async function createApp() {
   app.post('/api/followup', async (req, res) => {
     const originalQuestion =
       typeof req.body?.originalQuestion === 'string' ? req.body.originalQuestion.trim() : '';
-    const followUpMessage =
-      typeof req.body?.followUpMessage === 'string' ? req.body.followUpMessage.trim() : '';
+    const rawFollowUp =
+      typeof req.body?.followUpMessage === 'string' ? req.body.followUpMessage : '';
     const spreadType = req.body?.spreadType as SpreadType;
     const style = (VALID_STYLES.has(req.body?.style) ? req.body.style : 'gentle') as ReadingStyle;
     const providerMode = (
@@ -600,12 +611,17 @@ async function createApp() {
       }
     }
 
-    if (followUpMessage.length < 2 || followUpMessage.length > 2000) {
+    const followUpCheck = validateFollowUpInput(rawFollowUp);
+    if (!followUpCheck.valid) {
       res.status(400).json({
-        error: 'Tin nhắn tiếp nối cần có độ dài từ 2 đến 2.000 ký tự.',
+        error: followUpCheck.errorVi ?? 'Tin nhắn tiếp nối cần có độ dài từ 2 đến 2.500 ký tự.',
+        errorCode: followUpCheck.errorCode,
+        length: followUpCheck.length,
+        maxLength: followUpCheck.maxLength,
       });
       return;
     }
+    const followUpMessage = followUpCheck.normalized;
 
     const cardsValidation = validateDrawnCardsPayload(req.body?.drawnCards, spreadType);
     if (!cardsValidation.ok) {
@@ -689,7 +705,7 @@ async function createApp() {
   app.post('/api/benchmark/abc', async (req, res) => {
     const scenarioId =
       typeof req.body?.scenarioId === 'string' ? req.body.scenarioId : 'custom';
-    const question = typeof req.body?.question === 'string' ? req.body.question.trim() : '';
+    const rawQuestion = typeof req.body?.question === 'string' ? req.body.question : '';
     const spreadType = req.body?.spreadType as SpreadType;
     const style = (VALID_STYLES.has(req.body?.style) ? req.body.style : 'gentle') as ReadingStyle;
     const providerMode = (
@@ -713,10 +729,12 @@ async function createApp() {
         ? (req.body.hybridDepth as HybridDepth)
         : 'fast';
 
-    if (question.length < 4 || question.length > 2500) {
-      res.status(400).json({ error: 'Câu hỏi kiểm thử không hợp lệ.' });
+    const questionCheck = validateQuestionInput(rawQuestion);
+    if (!questionCheck.valid) {
+      res.status(400).json({ error: questionCheck.errorVi ?? 'Câu hỏi kiểm thử không hợp lệ.' });
       return;
     }
+    const question = questionCheck.normalized;
 
     const cardsValidation = validateDrawnCardsPayload(req.body?.drawnCards, spreadType);
     if (!cardsValidation.ok) {

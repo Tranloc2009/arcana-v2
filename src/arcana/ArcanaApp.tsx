@@ -76,6 +76,14 @@ import {
   type EngineMode,
   type HybridEngineSettings,
 } from "../hybrid/readingEngineAdapter";
+import {
+  countUnicodeChars,
+  MAX_FOLLOWUP_LENGTH,
+  MAX_QUESTION_LENGTH,
+  normalizeUnicodeInput,
+  validateFollowUpInput,
+  validateQuestionInput,
+} from "../shared/inputLimits";
 import type {
   CkeyProviderConfigSnapshot,
   ConnectionTelemetry,
@@ -587,13 +595,19 @@ export function ArcanaApp() {
     if (mode) park();
     let daily = mode === "daily",
       relax = mode === "asmr",
+      normalizedQ = normalizeUnicodeInput(q).trim(),
       question = daily
         ? "Thông điệp hôm nay"
-        : q.trim() ||
+        : normalizedQ ||
           (topicNames.includes(spread)
             ? spread
             : "Thông điệp dành cho tôi hôm nay");
-    if (!relax && !daily && q.trim()) {
+    if (!relax && !daily && normalizedQ) {
+      const inputCheck = validateQuestionInput(normalizedQ);
+      if (!inputCheck.valid) {
+        return tell(inputCheck.errorVi || "Câu hỏi vượt giới hạn cho phép.");
+      }
+      question = inputCheck.normalized;
       const a = analyze(question);
       if (a.boundary) return tell(a.boundary);
       if (!topic && !a.topic && !topicNames.includes(spread))
@@ -924,13 +938,17 @@ export function ArcanaApp() {
   }
   function ask(text: string) {
     if (!text.trim() || busy || !session) return;
+    const check = validateFollowUpInput(text);
+    if (!check.valid) {
+      return tell(check.errorVi || "Tin nhắn tiếp nối chưa hợp lệ.");
+    }
     if (
-      analyze(text).intent === "AddClarifierCard" &&
-      !analyze(text).boundary &&
+      analyze(check.normalized).intent === "AddClarifierCard" &&
+      !analyze(check.normalized).boundary &&
       !daily
     )
       return extra();
-    interpret(text.trim());
+    interpret(check.normalized);
   }
   function popup(title: string, content: React.ReactNode) {
     return (
@@ -1046,12 +1064,11 @@ export function ArcanaApp() {
               <div className="field">
                 <Feather />
                 <textarea
-                  rows={2}
+                  rows={3}
                   aria-label="Câu hỏi"
-                  maxLength={400}
                   value={q}
                   onChange={(e) => Q(e.target.value)}
-                  placeholder="Viết điều bạn đang trăn trở…"
+                  placeholder="Viết điều bạn đang trăn trở… (hỗ trợ chi tiết tối đa 2.500 ký tự)"
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
@@ -1059,7 +1076,20 @@ export function ArcanaApp() {
                     }
                   }}
                 />
-                <small>{q.length}/400</small>
+                <small
+                  style={
+                    countUnicodeChars(q) > MAX_QUESTION_LENGTH
+                      ? { color: "#f87171", fontWeight: 600 }
+                      : undefined
+                  }
+                  data-testid="question-char-counter"
+                >
+                  {countUnicodeChars(q).toLocaleString("vi-VN")}/
+                  {MAX_QUESTION_LENGTH.toLocaleString("vi-VN")}
+                  {countUnicodeChars(q) > MAX_QUESTION_LENGTH
+                    ? ` (vượt ${(countUnicodeChars(q) - MAX_QUESTION_LENGTH).toLocaleString("vi-VN")})`
+                    : ""}
+                </small>
               </div>
               <div className="controls">
                 <button
@@ -1340,8 +1370,30 @@ export function ArcanaApp() {
                     placeholder="Hỏi thêm về trải bài…"
                     value={follow}
                     onChange={(e) => F(e.target.value)}
+                    aria-label="Hỏi thêm về trải bài"
                   />
-                  <button disabled={busy} aria-label="Gửi">
+                  {follow.length > 0 && (
+                    <small
+                      style={{
+                        fontSize: "11px",
+                        opacity: 0.8,
+                        marginRight: "6px",
+                        color:
+                          countUnicodeChars(follow) > MAX_FOLLOWUP_LENGTH
+                            ? "#f87171"
+                            : undefined,
+                      }}
+                      data-testid="followup-char-counter"
+                    >
+                      {countUnicodeChars(follow)}/{MAX_FOLLOWUP_LENGTH}
+                    </small>
+                  )}
+                  <button
+                    disabled={
+                      busy || countUnicodeChars(follow) > MAX_FOLLOWUP_LENGTH
+                    }
+                    aria-label="Gửi"
+                  >
                     <Send />
                   </button>
                 </form>

@@ -101,7 +101,26 @@ export interface ResponseCompleteness {
   finishReason: string | null;
   truncated: boolean;
   warningVi?: string;
+  parserErrors?: string[];
+  integrityIssues?: string[];
+  tokenUsage?: {
+    inputTokens?: number;
+    outputTokens?: number;
+    totalTokens?: number;
+    usageReportedByApi?: boolean;
+  };
 }
+
+export type RelationshipEntityState =
+  | 'unmet_future_partner'
+  | 'new_person_present'
+  | 'new_person_talking'
+  | 'getting_to_know'
+  | 'current_crush'
+  | 'past_unrequited_crush'
+  | 'actual_ex_partner'
+  | 'current_partner'
+  | 'none';
 
 export type IntentCategory4 =
   | 'future_partner'
@@ -133,6 +152,9 @@ export interface AdaptiveSectionPlan {
 export interface IntentAnalysis4 {
   primaryIntent: IntentCategory4;
   secondaryIntents: IntentCategory4[];
+  relationshipState?: RelationshipEntityState;
+  relationshipStateLabelVi?: string;
+  entitySignals?: string[];
   curiosityFocus: string[];
   personalFacts: string[];
   timelineMarkers: string[];
