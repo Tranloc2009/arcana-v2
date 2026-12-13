@@ -1,20 +1,31 @@
 import React, { useEffect } from 'react';
 import { FlaskConical, X } from 'lucide-react';
+import { CkeySettingsSection } from '../components/CkeySettingsSection';
 import { ConnectionStatusPanel } from '../components/ConnectionStatusPanel';
 import { DeveloperLab } from '../components/DeveloperLab';
 import type {
   AIProviderMode,
+  CkeyProviderConfigSnapshot,
   ConnectionTelemetry,
   CorpusImportReport,
   HybridDepth,
   IntelligenceMode,
   ModelOption,
 } from '../shared/types';
-import type { EngineMode } from './readingEngineAdapter';
+import type { EngineMode, HybridEngineSettings } from './readingEngineAdapter';
 
 interface HybridDeveloperLabModalProps {
   open: boolean;
   onClose: () => void;
+  privateMode?: boolean;
+  hybridSettings?: HybridEngineSettings;
+  ckeyConfig?: CkeyProviderConfigSnapshot | null;
+  adminToken?: string | null;
+  adminAuthenticated?: boolean;
+  onAdminTokenChange?: (token: string | null) => void;
+  onUpdateHybridSettings?: (patch: Partial<HybridEngineSettings>) => void;
+  onCkeyConfigChange?: (config: CkeyProviderConfigSnapshot) => void;
+  onNotify?: (msg: string) => void;
   engineMode: EngineMode;
   provider: AIProviderMode;
   model: string;
@@ -36,6 +47,15 @@ interface HybridDeveloperLabModalProps {
 export function HybridDeveloperLabModal({
   open,
   onClose,
+  privateMode = false,
+  hybridSettings,
+  ckeyConfig = null,
+  adminToken = null,
+  adminAuthenticated = true,
+  onAdminTokenChange,
+  onUpdateHybridSettings,
+  onCkeyConfigChange,
+  onNotify,
   engineMode,
   provider,
   model,
@@ -104,6 +124,24 @@ export function HybridDeveloperLabModal({
 
       <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-6">
         <div className="mx-auto flex max-w-6xl flex-col gap-6">
+          {hybridSettings && onUpdateHybridSettings && onCkeyConfigChange && onAdminTokenChange && (
+            <div className="rounded-2xl border border-[#D9BD83]/25 bg-[#120D1E] p-4 sm:p-5">
+              <CkeySettingsSection
+                privateMode={privateMode}
+                hybridSettings={hybridSettings}
+                telemetry={telemetry}
+                ckeyConfig={ckeyConfig}
+                adminToken={adminToken}
+                adminAuthenticated={adminAuthenticated}
+                onAdminTokenChange={onAdminTokenChange}
+                onUpdateHybridSettings={onUpdateHybridSettings}
+                onCkeyConfigChange={onCkeyConfigChange}
+                onTelemetryChange={onTelemetryUpdate}
+                onNotify={onNotify ?? (() => {})}
+              />
+            </div>
+          )}
+
           <ConnectionStatusPanel
             telemetry={telemetry}
             provider={provider}

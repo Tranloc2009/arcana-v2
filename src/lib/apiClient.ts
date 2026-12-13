@@ -70,6 +70,7 @@ export interface AdminStatusResponse {
   source: 'env' | 'claimed' | 'unclaimed';
   authenticated: boolean;
   adminOnlyCloudAi: boolean;
+  publicClaimAllowed?: boolean;
 }
 
 export interface AdminAuthResponse {
@@ -178,7 +179,7 @@ export async function fetchApiStatus(): Promise<StatusResponse> {
 }
 
 export async function fetchCorpusReport(): Promise<CorpusReportResponse> {
-  const res = await fetch('/api/corpus/report');
+  const res = await fetch('/api/corpus/report', { credentials: 'include' });
   const data = await parseJsonSafe<CorpusReportResponse>(res);
   if (!res.ok) {
     throw new Error('Không thể tải báo cáo Corpus 10K.');
@@ -187,7 +188,7 @@ export async function fetchCorpusReport(): Promise<CorpusReportResponse> {
 }
 
 export async function reloadCorpusFromDisk(): Promise<{ report: CorpusImportReport }> {
-  const res = await fetch('/api/corpus/reload', { method: 'POST' });
+  const res = await fetch('/api/corpus/reload', { method: 'POST', credentials: 'include' });
   const data = await parseJsonSafe<{ report: CorpusImportReport }>(res);
   if (!res.ok) {
     throw new Error('Không thể nạp lại dữ liệu Corpus 10K.');
@@ -199,6 +200,7 @@ export async function uploadCorpusZipFile(file: File): Promise<CorpusZipImportRe
   const buffer = await file.arrayBuffer();
   const res = await fetch('/api/corpus/import-zip', {
     method: 'POST',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/zip' },
     body: buffer,
   });
@@ -210,7 +212,7 @@ export async function uploadCorpusZipFile(file: File): Promise<CorpusZipImportRe
 }
 
 export async function fetchAvailableModels(): Promise<ModelsResponse> {
-  const res = await fetch('/api/models');
+  const res = await fetch('/api/models', { credentials: 'include' });
   const data = await parseJsonSafe<ModelsResponse>(res);
   if (!res.ok) {
     throw new Error(data.error || 'Không thể kiểm tra danh sách model khả dụng.');
@@ -221,6 +223,7 @@ export async function fetchAvailableModels(): Promise<ModelsResponse> {
 export async function verifyGeminiApi(model: string): Promise<VerifyGeminiResponse> {
   const res = await fetch('/api/verify-gemini', {
     method: 'POST',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ model }),
   });
@@ -231,6 +234,7 @@ export async function fetchAdminStatus(
   adminToken?: string | null
 ): Promise<AdminStatusResponse> {
   const res = await fetch('/api/admin/status', {
+    credentials: 'include',
     headers: buildHeaders(adminToken),
   });
   const data = await parseJsonSafe<AdminStatusResponse>(res);
@@ -240,9 +244,27 @@ export async function fetchAdminStatus(
   return data;
 }
 
+export async function loginAdminEmailApi(input: {
+  email: string;
+  password: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  const res = await fetch('/api/auth/login', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  const data = await parseJsonSafe<{ ok: boolean; error?: string }>(res);
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || 'Đăng nhập quản trị viên không thành công.');
+  }
+  return data;
+}
+
 export async function claimAdminPasscodeApi(passcode: string): Promise<AdminAuthResponse> {
   const res = await fetch('/api/admin/claim', {
     method: 'POST',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ passcode }),
   });
@@ -256,6 +278,7 @@ export async function claimAdminPasscodeApi(passcode: string): Promise<AdminAuth
 export async function unlockAdminApi(passcode: string): Promise<AdminAuthResponse> {
   const res = await fetch('/api/admin/unlock', {
     method: 'POST',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ passcode }),
   });
@@ -269,6 +292,7 @@ export async function unlockAdminApi(passcode: string): Promise<AdminAuthRespons
 export async function logoutAdminApi(adminToken?: string | null): Promise<void> {
   await fetch('/api/admin/logout', {
     method: 'POST',
+    credentials: 'include',
     headers: buildHeaders(adminToken),
   });
 }
@@ -277,6 +301,7 @@ export async function fetchCkeyConfig(
   adminToken?: string | null
 ): Promise<CkeyConfigResponse> {
   const res = await fetch('/api/provider/ckey/config', {
+    credentials: 'include',
     headers: buildHeaders(adminToken),
   });
   const data = await parseJsonSafe<CkeyConfigResponse>(res);
@@ -301,6 +326,7 @@ export async function saveCkeyConfig(
 ): Promise<CkeyConfigResponse> {
   const res = await fetch('/api/provider/ckey/config', {
     method: 'POST',
+    credentials: 'include',
     headers: buildHeaders(adminToken, { 'Content-Type': 'application/json' }),
     body: JSON.stringify(patch),
   });
@@ -320,6 +346,7 @@ export async function clearCkeyApiKey(
 ): Promise<CkeyConfigResponse> {
   const res = await fetch('/api/provider/ckey/key', {
     method: 'DELETE',
+    credentials: 'include',
     headers: buildHeaders(adminToken),
   });
   const data = await parseJsonSafe<CkeyConfigResponse>(res);
@@ -339,6 +366,7 @@ export async function testCkeyConnection(options?: {
 }): Promise<CkeyTestResponse> {
   const res = await fetch('/api/provider/ckey/test', {
     method: 'POST',
+    credentials: 'include',
     headers: buildHeaders(options?.adminToken, { 'Content-Type': 'application/json' }),
     body: JSON.stringify({ model: options?.model }),
   });

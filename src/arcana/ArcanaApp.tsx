@@ -66,7 +66,8 @@ import {
   download,
   share,
 } from "./services";
-import { fetchApiStatus } from "../lib/apiClient";
+import { fetchApiStatus, fetchCkeyConfig } from "../lib/apiClient";
+import { AdminPortalModal } from "../components/AdminPortalModal";
 import {
   fetchConsumerPublicConfig,
   fetchCurrentAuth,
@@ -374,6 +375,48 @@ export function ArcanaApp() {
   );
   const [geminiConsent, setGeminiConsent] = S(true);
   const [labOpen, setLabOpen] = S(false);
+  const [adminToken, setAdminToken] = S<string | null>(null);
+  const [ckeyConfig, setCkeyConfig] = S<CkeyProviderConfigSnapshot | null>(null);
+  const [adminRouteOpen, setAdminRouteOpen] = S<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return window.location.pathname === "/admin" || window.location.hash === "#admin";
+  });
+  const isEffectiveAdmin = auth.isAdmin || Boolean(adminToken);
+
+  E(() => {
+    const syncAdminRoute = () => {
+      const hit =
+        window.location.pathname === "/admin" || window.location.hash === "#admin";
+      if (hit) setAdminRouteOpen(true);
+    };
+    window.addEventListener("popstate", syncAdminRoute);
+    window.addEventListener("hashchange", syncAdminRoute);
+    return () => {
+      window.removeEventListener("popstate", syncAdminRoute);
+      window.removeEventListener("hashchange", syncAdminRoute);
+    };
+  }, []);
+
+  E(() => {
+    if (!isEffectiveAdmin || !(labOpen || adminRouteOpen)) return;
+    fetchCkeyConfig(adminToken)
+      .then((res) => {
+        setCkeyConfig(res.config);
+        if (res.telemetry) setTelemetry(res.telemetry);
+      })
+      .catch(() => {});
+  }, [isEffectiveAdmin, labOpen, adminRouteOpen, adminToken]);
+
+  function closeAdminConsole() {
+    setLabOpen(false);
+    setAdminRouteOpen(false);
+    if (
+      typeof window !== "undefined" &&
+      (window.location.pathname === "/admin" || window.location.hash === "#admin")
+    ) {
+      window.history.replaceState(null, "", "/");
+    }
+  }
   const [turnMetaMap, setTurnMetaMap] = S<Record<number, AdaptedTurnMetadata>>({});
   const [readingError, setReadingError] = S<{
     message: string;
@@ -856,7 +899,7 @@ export function ArcanaApp() {
 
     const isGuestWelcomeFlow =
       !auth.authenticated &&
-      !auth.isAdmin &&
+      !isEffectiveAdmin &&
       !privacy.current &&
       !privateMode &&
       !text &&
@@ -973,6 +1016,7 @@ export function ArcanaApp() {
         isClarifierUpdate,
         privateMode: privacy.current || privateMode,
         engineSettings: effectiveEngineSettings,
+        adminToken,
         csrfToken: auth.csrfToken,
         idempotencyKey,
         signal: controller.signal,
@@ -2159,10 +2203,38 @@ export function ArcanaApp() {
       )}
       {notice && <div role="status">{notice}</div>}
     </main>
-    {auth.isAdmin && labOpen && (
+    <AdminPortalModal
+      open={adminRouteOpen && !isEffectiveAdmin}
+      adminToken={adminToken}
+      onClose={closeAdminConsole}
+      onAdminTokenChange={(tok) => setAdminToken(tok)}
+      onAuthRefreshed={(nextAuth) => setAuth(nextAuth)}
+      onCkeyConfigLoaded={(cfg) => {
+        setCkeyConfig(cfg);
+        fetchConsumerPublicConfig().then((c) => setPublicConfig(c)).catch(() => {});
+      }}
+      onTelemetryLoaded={(t) => setTelemetry(t)}
+      onNotify={tell}
+    />
+    {isEffectiveAdmin && (labOpen || adminRouteOpen) && (
       <HybridDeveloperLabModal
-        open={labOpen}
-        onClose={() => setLabOpen(false)}
+        open
+        onClose={closeAdminConsole}
+        privateMode={privateMode}
+        hybridSettings={hybridSettings}
+        ckeyConfig={ckeyConfig}
+        adminToken={adminToken}
+        adminAuthenticated={isEffectiveAdmin}
+        onAdminTokenChange={(tok) => {
+          setAdminToken(tok);
+          if (!tok && !auth.isAdmin) setLabOpen(false);
+        }}
+        onUpdateHybridSettings={updateHybridSettings}
+        onCkeyConfigChange={(cfg) => {
+          setCkeyConfig(cfg);
+          fetchConsumerPublicConfig().then((c) => setPublicConfig(c)).catch(() => {});
+        }}
+        onNotify={tell}
         engineMode={hybridSettings.engineMode}
         provider={hybridSettings.provider}
         model={hybridSettings.model}

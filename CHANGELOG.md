@@ -1,5 +1,20 @@
 # CHANGELOG — THE ARCANA COMMERCIAL EDITION
 
+## [5.2.0] — THE ARCANA V5 One-Tap Google Authentication & Server-Verified `/admin` CKEY Portal
+- **Official Google Identity Services (GIS) & RS256 Server Verification (`server/auth/googleIdTokenVerifier.ts`, `src/lib/googleIdentity.ts`, `migrations/003_google_one_tap_auth.sql`)**:
+  - Replaced consumer email/password/OTP registration friction completely with **Google One-Tap & Continue with Google** (`POST /api/auth/google/verify`), verifying RS256 signatures against Google's official JWKS (`https://www.googleapis.com/oauth2/v3/certs`) with minimal identity claims only (never requesting Gmail/Drive/Contacts).
+  - Enforced **Google Subject ID (`google_sub`)** as the sole authoritative identity key (`migrations/003_google_one_tap_auth.sql` drops legacy `users_email_key` so two distinct Google subjects never auto-merge on email).
+  - Permanently disabled public unverified email registration (`POST /api/auth/register` -> `403 PUBLIC_EMAIL_REGISTRATION_DISABLED`) and restricted `POST /api/auth/login` strictly to server-bootstrapped Admin accounts to block Free quota farming.
+  - Upgraded server sessions to **30-day rotatable `HttpOnly` cookies** (`SameSite=Lax`, `Secure` on HTTPS, CSRF header protection), automatic session rotation on re-login, and multi-device session revocation (`POST /api/auth/sessions/revoke-all`) — zero Google or session tokens in `localStorage`.
+  - Updated OWASP headers (`Cross-Origin-Opener-Policy: same-origin-allow-popups` and CSP directives for `https://accounts.google.com/gsi/*` and Google avatars).
+- **Luxury Minimal One-Tap UI & Zero-Cost Welcome Unlock (`src/components/OneTapLoginModal.tsx`, `src/components/GoogleSignInButton.tsx`, `src/components/WelcomePreviewCard.tsx`, `src/components/CommercialPanels.tsx`, `src/arcana/ArcanaApp.tsx`)**:
+  - Updated `LoginUnlockCard` with exact One-Tap unlock copy (`"✦ Trải bài của bạn đã sẵn sàng"`, `"Đăng nhập miễn phí để đọc toàn bộ lời giải."`, `"Tiếp tục với Google"`, `"Không cần mật khẩu. Không cần xác minh email với ARCANA. Không cần thanh toán."`), preserving cards, question, 3D scene, and scroll position in-place with **0 extra DeepSeek calls** and **0 Free quota deducted**.
+  - Added luxury obsidian-purple frosted glass `OneTapLoginModal` for Account sign-in, Google avatar display, and `"Đăng xuất mọi thiết bị"` in `AccountPanel`.
+- **Dedicated Server-Verified `/admin` Portal (`src/components/AdminPortalModal.tsx`, `src/hybrid/HybridDeveloperLabModal.tsx`)**:
+  - Mounted `CkeySettingsSection` (encrypted AES-256-GCM server-side CKEY API Key entry, Base URL, Model ID, connection test) inside the `/admin` Admin Console — completely hidden from regular customers on `/`.
+- **Acceptance Suite & Setup Guide (`server/oneTapAuth.test.ts`, `docs/GOOGLE_AUTH_SETUP_V5.md`, `.env.example`)**:
+  - Verified **100 / 100** automated tests across 13 suites (covering all 12 §9 scenarios with real RS256-signed test JWTs offline) and clean `npm run build`.
+
 ## [5.1.0] — THE ARCANA 5.0 Smart Usage Economy (Token-Based Quota × 5-Hour & Weekly ICT Limits × Guest Welcome Preview & Zero-Cost Unlock)
 - **Product Catalog V2 (`src/shared/productCatalog.ts`, `migrations/002_smart_usage_economy.sql`)**:
   - Replaced fixed-turn packs completely with transparent 30-day non-recurring AI Usage Point plans (`FREE 0đ · 150/200`, `MINI 19.000đ · 400/1.000`, `PLUS 39.000đ · 800/2.500` recommended, `PREMIUM 69.000đ · 1.500/6.000`), all editable dynamically from Admin Dashboard without retroactively cutting active 30-day entitlements.
