@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import http from 'node:http';
 import test from 'node:test';
+import { GoogleIdTokenVerifier } from './auth/googleIdTokenVerifier';
 import {
   calculateUsagePoints,
   DEFAULT_USAGE_FORMULA_CONFIG,
@@ -377,8 +379,34 @@ test('§7–§10 Welcome Reading Security: Server-Trimmed Preview (zero full lea
   }
 });
 
-test('§17 E2E HTTP Flow: Guest Welcome Preview -> Free Register -> Zero-Cost Unlock -> Upgrade -> Admin Economy RBAC & Zero Secret Leak', async () => {
-  const app = await createExpressApp({ enableViteDev: false });
+test('§17 E2E HTTP Flow: Guest Welcome Preview -> Google One-Tap Login -> Zero-Cost Unlock -> Upgrade -> Admin Economy RBAC & Zero Secret Leak', async () => {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const testClientId = 'econ-e2e-client.apps.googleusercontent.com';
+  const verifier = new GoogleIdTokenVerifier({
+    staticPublicKeys: new Map([['econ-kid', publicKey]]),
+  });
+  const signGoogleJwt = (sub: string, email: string, name: string) => {
+    const b64 = (v: unknown) => Buffer.from(JSON.stringify(v), 'utf8').toString('base64url');
+    const now = Math.floor(Date.now() / 1000);
+    const body = `${b64({ alg: 'RS256', typ: 'JWT', kid: 'econ-kid' })}.${b64({
+      iss: 'https://accounts.google.com',
+      aud: testClientId,
+      sub,
+      email,
+      email_verified: true,
+      name,
+      iat: now,
+      exp: now + 3600,
+    })}`;
+    const sig = crypto.sign('RSA-SHA256', Buffer.from(body, 'utf8'), privateKey).toString('base64url');
+    return `${body}.${sig}`;
+  };
+
+  const app = await createExpressApp({
+    enableViteDev: false,
+    googleVerifier: verifier,
+    googleClientId: testClientId,
+  });
   const server = http.createServer(app);
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const addr = server.address() as { port: number };
@@ -422,17 +450,19 @@ test('§17 E2E HTTP Flow: Guest Welcome Preview -> Free Register -> Zero-Cost Un
     const otherPreview = await fetch(`${baseUrl}/api/welcome/${wBody.preview.welcomeId}/preview`);
     assert.equal(otherPreview.status, 403);
 
-    // 4. Guest registers FREE account -> immediately unlocks Welcome Reading at ZERO API cost & ZERO quota used!
-    const regRes = await fetch(`${baseUrl}/api/auth/register`, {
+    // 4. Guest signs in via Google One-Tap -> immediately unlocks Welcome Reading at ZERO API cost & ZERO quota used!
+    const regRes = await fetch(`${baseUrl}/api/auth/google/verify`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Cookie: guestCookie },
       body: JSON.stringify({
-        email: `welcome_${Date.now()}@arcana.vn`,
-        password: 'FreeUserPass2026!',
-        displayName: 'Khách Mới',
+        credential: signGoogleJwt(
+          `sub_welcome_${Date.now()}`,
+          `welcome_${Date.now()}@arcana.vn`,
+          'Khách Mới'
+        ),
       }),
     });
-    assert.equal(regRes.status, 201);
+    assert.equal(regRes.status, 200);
     const authCookie = (regRes.headers.get('set-cookie') ?? '').split(';')[0];
     const regBody = (await regRes.json()) as {
       csrfToken: string;

@@ -4,11 +4,16 @@ import path from 'node:path';
 import { Pool, type PoolClient } from 'pg';
 import type { ProductPackageId } from '../../src/shared/productCatalog';
 
+export type UserAuthProvider = 'google' | 'admin_local';
+
 export interface CommercialUserRecord {
   id: string;
   email: string;
   displayName: string;
-  passwordHash: string;
+  passwordHash: string | null;
+  authProvider: UserAuthProvider;
+  googleSub: string | null;
+  avatarUrl: string | null;
   role: 'user' | 'admin';
   memoryOptIn: boolean;
   preferredStyle: 'gentle' | 'direct' | 'deep';
@@ -23,6 +28,8 @@ export interface AuthSessionRecord {
   csrfToken: string;
   expiresAt: string;
   createdAt: string;
+  revokedAt?: string | null;
+  deviceLabel?: string | null;
 }
 
 export interface SavedReadingRecord {
@@ -145,7 +152,8 @@ export class CommercialDatabaseStore {
 
   // In-memory transactional tables (dev & automated tests only — NEVER used for live prod payments)
   private users = new Map<string, CommercialUserRecord>();
-  private usersByEmail = new Map<string, string>();
+  private usersByAdminEmail = new Map<string, string>();
+  private usersByGoogleSub = new Map<string, string>();
   private sessions = new Map<string, AuthSessionRecord>();
   private readings = new Map<string, SavedReadingRecord>();
   private entitlements = new Map<string, EntitlementRecord>();
@@ -173,10 +181,17 @@ export class CommercialDatabaseStore {
 
   async runMigrations(): Promise<void> {
     if (!this.pool) return;
-    const sqlPath = path.resolve(process.cwd(), 'migrations', '001_commercial_v5_init.sql');
-    if (fs.existsSync(sqlPath)) {
-      const sql = fs.readFileSync(sqlPath, 'utf8');
-      await this.pool.query(sql);
+    const files = [
+      '001_commercial_v5_init.sql',
+      '002_smart_usage_economy.sql',
+      '003_google_one_tap_auth.sql',
+    ];
+    for (const file of files) {
+      const sqlPath = path.resolve(process.cwd(), 'migrations', file);
+      if (fs.existsSync(sqlPath)) {
+        const sql = fs.readFileSync(sqlPath, 'utf8');
+        await this.pool.query(sql);
+      }
     }
   }
 
@@ -219,8 +234,30 @@ export class CommercialDatabaseStore {
   }
 
   // =========================================================================
-  // USERS & SESSIONS
+  // USERS & SESSIONS (Google Subject ID Authoritative Identity + Admin Local)
   // =========================================================================
+  private mapUserRow(row: Record<string, unknown>): CommercialUserRecord {
+    return {
+      id: String(row.id),
+      email: String(row.email ?? ''),
+      displayName: String(row.display_name ?? ''),
+      passwordHash: row.password_hash ? String(row.password_hash) : null,
+      authProvider: row.auth_provider === 'admin_local' ? 'admin_local' : 'google',
+      googleSub: row.google_sub ? String(row.google_sub) : null,
+      avatarUrl: row.avatar_url ? String(row.avatar_url) : null,
+      role: row.role === 'admin' ? 'admin' : 'user',
+      memoryOptIn: Boolean(row.memory_opt_in),
+      preferredStyle: (row.preferred_style as 'gentle' | 'direct' | 'deep') ?? 'gentle',
+      createdAt: new Date(String(row.created_at)).toISOString(),
+      updatedAt: new Date(String(row.updated_at)).toISOString(),
+    };
+  }
+
+  /**
+   * Creates a local password-backed account strictly for server-bootstrapped admin accounts
+   * or internal test fixtures (`authProvider: 'admin_local'`).
+   * Consumer accounts MUST be created via `createGoogleUser` keyed by `google_sub`.
+   */
   async createUser(params: {
     email: string;
     displayName: string;
@@ -235,8 +272,8 @@ export class CommercialDatabaseStore {
     if (this.pool) {
       return this.withPgTransaction(async (client) => {
         await client.query(
-          `INSERT INTO users (id, email, display_name, password_hash, role, memory_opt_in, preferred_style, created_at, updated_at)
-           VALUES ($1, $2, $3, $4, $5, FALSE, 'gentle', $6, $6)`,
+          `INSERT INTO users (id, email, display_name, password_hash, auth_provider, google_sub, avatar_url, role, memory_opt_in, preferred_style, created_at, updated_at)
+           VALUES ($1, $2, $3, $4, 'admin_local', NULL, NULL, $5, FALSE, 'gentle', $6, $6)`,
           [id, email, params.displayName.trim(), params.passwordHash, role, now]
         );
         await client.query(
@@ -249,6 +286,9 @@ export class CommercialDatabaseStore {
           email,
           displayName: params.displayName.trim(),
           passwordHash: params.passwordHash,
+          authProvider: 'admin_local',
+          googleSub: null,
+          avatarUrl: null,
           role,
           memoryOptIn: false,
           preferredStyle: 'gentle',
@@ -259,7 +299,7 @@ export class CommercialDatabaseStore {
     }
 
     return this.mutex.runExclusive(async () => {
-      if (this.usersByEmail.has(email)) {
+      if (this.usersByAdminEmail.has(email)) {
         throw new Error('EMAIL_EXISTS');
       }
       const user: CommercialUserRecord = {
@@ -267,6 +307,9 @@ export class CommercialDatabaseStore {
         email,
         displayName: params.displayName.trim(),
         passwordHash: params.passwordHash,
+        authProvider: 'admin_local',
+        googleSub: null,
+        avatarUrl: null,
         role,
         memoryOptIn: false,
         preferredStyle: 'gentle',
@@ -274,7 +317,7 @@ export class CommercialDatabaseStore {
         updatedAt: now,
       };
       this.users.set(id, user);
-      this.usersByEmail.set(email, id);
+      this.usersByAdminEmail.set(email, id);
       this.entitlements.set(id, {
         userId: id,
         remainingTurns: 0,
@@ -288,28 +331,156 @@ export class CommercialDatabaseStore {
     });
   }
 
+  /**
+   * Authoritative Google Subject ID lookup (§3):
+   * NEVER looks up or merges accounts by email address.
+   */
+  async findUserByGoogleSub(googleSub: string): Promise<CommercialUserRecord | null> {
+    const cleanSub = googleSub.trim();
+    if (!cleanSub) return null;
+    if (this.pool) {
+      const { rows } = await this.pool.query(
+        `SELECT id, email, display_name, password_hash, auth_provider, google_sub, avatar_url, role, memory_opt_in, preferred_style, created_at, updated_at
+         FROM users WHERE google_sub = $1`,
+        [cleanSub]
+      );
+      return rows[0] ? this.mapUserRow(rows[0]) : null;
+    }
+    const id = this.usersByGoogleSub.get(cleanSub);
+    if (!id) return null;
+    const u = this.users.get(id);
+    return u ? { ...u } : null;
+  }
+
+  /**
+   * Creates a new consumer account keyed strictly by `google_sub` (§3).
+   * NEVER rejects or auto-merges on duplicate email address.
+   */
+  async createGoogleUser(params: {
+    googleSub: string;
+    email: string;
+    displayName: string;
+    avatarUrl: string | null;
+  }): Promise<CommercialUserRecord> {
+    const googleSub = params.googleSub.trim();
+    const email = params.email.trim().toLowerCase();
+    const displayName = params.displayName.trim() || 'Người dùng ARCANA';
+    const avatarUrl = params.avatarUrl?.trim() || null;
+    const now = new Date().toISOString();
+    const id = `usr_${crypto.randomUUID().replace(/-/g, '')}`;
+
+    if (this.pool) {
+      return this.withPgTransaction(async (client) => {
+        await client.query(
+          `INSERT INTO users (id, email, display_name, password_hash, auth_provider, google_sub, avatar_url, role, memory_opt_in, preferred_style, created_at, updated_at)
+           VALUES ($1, $2, $3, NULL, 'google', $4, $5, 'user', FALSE, 'gentle', $6, $6)`,
+          [id, email, displayName, googleSub, avatarUrl, now]
+        );
+        await client.query(
+          `INSERT INTO entitlements (user_id, remaining_turns, reserved_turns, lifetime_granted_turns, lifetime_used_turns, active_tier, updated_at)
+           VALUES ($1, 0, 0, 0, 0, 'arcana_free', $2)`,
+          [id, now]
+        );
+        return {
+          id,
+          email,
+          displayName,
+          passwordHash: null,
+          authProvider: 'google',
+          googleSub,
+          avatarUrl,
+          role: 'user',
+          memoryOptIn: false,
+          preferredStyle: 'gentle',
+          createdAt: now,
+          updatedAt: now,
+        };
+      });
+    }
+
+    return this.mutex.runExclusive(async () => {
+      if (this.usersByGoogleSub.has(googleSub)) {
+        const existingId = this.usersByGoogleSub.get(googleSub)!;
+        const existing = this.users.get(existingId);
+        if (existing) return { ...existing };
+      }
+      const user: CommercialUserRecord = {
+        id,
+        email,
+        displayName,
+        passwordHash: null,
+        authProvider: 'google',
+        googleSub,
+        avatarUrl,
+        role: 'user',
+        memoryOptIn: false,
+        preferredStyle: 'gentle',
+        createdAt: now,
+        updatedAt: now,
+      };
+      this.users.set(id, user);
+      this.usersByGoogleSub.set(googleSub, id);
+      this.entitlements.set(id, {
+        userId: id,
+        remainingTurns: 0,
+        reservedTurns: 0,
+        lifetimeGrantedTurns: 0,
+        lifetimeUsedTurns: 0,
+        activeTier: 'arcana_free',
+        updatedAt: now,
+      });
+      return { ...user };
+    });
+  }
+
+  async updateUserGoogleProfile(
+    userId: string,
+    patch: { displayName?: string; avatarUrl?: string | null; email?: string }
+  ): Promise<CommercialUserRecord | null> {
+    const now = new Date().toISOString();
+    if (this.pool) {
+      const current = await this.findUserById(userId);
+      if (!current) return null;
+      const nextEmail = patch.email?.trim().toLowerCase() || current.email;
+      const nextAvatar = patch.avatarUrl !== undefined ? patch.avatarUrl : current.avatarUrl;
+      const nextDisplay = current.displayName || patch.displayName?.trim() || 'Người dùng ARCANA';
+      await this.pool.query(
+        `UPDATE users SET email = $2, avatar_url = $3, display_name = $4, updated_at = $5 WHERE id = $1`,
+        [userId, nextEmail, nextAvatar, nextDisplay, now]
+      );
+      return {
+        ...current,
+        email: nextEmail,
+        avatarUrl: nextAvatar,
+        displayName: nextDisplay,
+        updatedAt: now,
+      };
+    }
+    return this.mutex.runExclusive(async () => {
+      const u = this.users.get(userId);
+      if (!u) return null;
+      if (patch.email?.trim()) u.email = patch.email.trim().toLowerCase();
+      if (patch.avatarUrl !== undefined) u.avatarUrl = patch.avatarUrl;
+      if (!u.displayName && patch.displayName?.trim()) u.displayName = patch.displayName.trim();
+      u.updatedAt = now;
+      return { ...u };
+    });
+  }
+
+  /**
+   * Looks up strictly `admin_local` accounts by email (used ONLY for server-bootstrapped admin login).
+   */
   async findUserByEmail(email: string): Promise<CommercialUserRecord | null> {
     const clean = email.trim().toLowerCase();
     if (this.pool) {
       const { rows } = await this.pool.query(
-        `SELECT id, email, display_name, password_hash, role, memory_opt_in, preferred_style, created_at, updated_at
-         FROM users WHERE email = $1`,
+        `SELECT id, email, display_name, password_hash, auth_provider, google_sub, avatar_url, role, memory_opt_in, preferred_style, created_at, updated_at
+         FROM users WHERE email = $1 AND auth_provider = 'admin_local'`,
         [clean]
       );
-      if (!rows[0]) return null;
-      return {
-        id: rows[0].id,
-        email: rows[0].email,
-        displayName: rows[0].display_name,
-        passwordHash: rows[0].password_hash,
-        role: rows[0].role,
-        memoryOptIn: Boolean(rows[0].memory_opt_in),
-        preferredStyle: rows[0].preferred_style,
-        createdAt: new Date(rows[0].created_at).toISOString(),
-        updatedAt: new Date(rows[0].updated_at).toISOString(),
-      };
+      return rows[0] ? this.mapUserRow(rows[0]) : null;
     }
-    const id = this.usersByEmail.get(clean);
+    const id = this.usersByAdminEmail.get(clean);
     if (!id) return null;
     const u = this.users.get(id);
     return u ? { ...u } : null;
@@ -318,22 +489,11 @@ export class CommercialDatabaseStore {
   async findUserById(userId: string): Promise<CommercialUserRecord | null> {
     if (this.pool) {
       const { rows } = await this.pool.query(
-        `SELECT id, email, display_name, password_hash, role, memory_opt_in, preferred_style, created_at, updated_at
+        `SELECT id, email, display_name, password_hash, auth_provider, google_sub, avatar_url, role, memory_opt_in, preferred_style, created_at, updated_at
          FROM users WHERE id = $1`,
         [userId]
       );
-      if (!rows[0]) return null;
-      return {
-        id: rows[0].id,
-        email: rows[0].email,
-        displayName: rows[0].display_name,
-        passwordHash: rows[0].password_hash,
-        role: rows[0].role,
-        memoryOptIn: Boolean(rows[0].memory_opt_in),
-        preferredStyle: rows[0].preferred_style,
-        createdAt: new Date(rows[0].created_at).toISOString(),
-        updatedAt: new Date(rows[0].updated_at).toISOString(),
-      };
+      return rows[0] ? this.mapUserRow(rows[0]) : null;
     }
     const u = this.users.get(userId);
     return u ? { ...u } : null;
@@ -378,6 +538,7 @@ export class CommercialDatabaseStore {
     tokenHash: string;
     csrfToken: string;
     expiresAt: string;
+    deviceLabel?: string | null;
   }): Promise<AuthSessionRecord> {
     const id = `ses_${crypto.randomUUID().replace(/-/g, '')}`;
     const now = new Date().toISOString();
@@ -388,12 +549,14 @@ export class CommercialDatabaseStore {
       csrfToken: params.csrfToken,
       expiresAt: params.expiresAt,
       createdAt: now,
+      revokedAt: null,
+      deviceLabel: params.deviceLabel ?? null,
     };
     if (this.pool) {
       await this.pool.query(
-        `INSERT INTO auth_sessions (id, user_id, token_hash, csrf_token, expires_at, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
-        [rec.id, rec.userId, rec.tokenHash, rec.csrfToken, rec.expiresAt, rec.createdAt]
+        `INSERT INTO auth_sessions (id, user_id, token_hash, csrf_token, expires_at, created_at, revoked_at, device_label)
+         VALUES ($1, $2, $3, $4, $5, $6, NULL, $7)`,
+        [rec.id, rec.userId, rec.tokenHash, rec.csrfToken, rec.expiresAt, rec.createdAt, rec.deviceLabel]
       );
       return rec;
     }
@@ -404,8 +567,8 @@ export class CommercialDatabaseStore {
   async getSessionByTokenHash(tokenHash: string): Promise<AuthSessionRecord | null> {
     if (this.pool) {
       const { rows } = await this.pool.query(
-        `SELECT id, user_id, token_hash, csrf_token, expires_at, created_at
-         FROM auth_sessions WHERE token_hash = $1 AND expires_at > NOW()`,
+        `SELECT id, user_id, token_hash, csrf_token, expires_at, created_at, revoked_at, device_label
+         FROM auth_sessions WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > NOW()`,
         [tokenHash]
       );
       if (!rows[0]) return null;
@@ -416,10 +579,12 @@ export class CommercialDatabaseStore {
         csrfToken: rows[0].csrf_token,
         expiresAt: new Date(rows[0].expires_at).toISOString(),
         createdAt: new Date(rows[0].created_at).toISOString(),
+        revokedAt: rows[0].revoked_at ? new Date(rows[0].revoked_at).toISOString() : null,
+        deviceLabel: rows[0].device_label ?? null,
       };
     }
     const s = this.sessions.get(tokenHash);
-    if (!s) return null;
+    if (!s || s.revokedAt) return null;
     if (new Date(s.expiresAt).getTime() <= Date.now()) {
       this.sessions.delete(tokenHash);
       return null;
@@ -429,10 +594,31 @@ export class CommercialDatabaseStore {
 
   async revokeSession(tokenHash: string): Promise<void> {
     if (this.pool) {
-      await this.pool.query(`DELETE FROM auth_sessions WHERE token_hash = $1`, [tokenHash]);
+      await this.pool.query(
+        `UPDATE auth_sessions SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL`,
+        [tokenHash]
+      );
       return;
     }
     this.sessions.delete(tokenHash);
+  }
+
+  async revokeAllSessionsForUser(userId: string): Promise<number> {
+    if (this.pool) {
+      const result = await this.pool.query(
+        `UPDATE auth_sessions SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL`,
+        [userId]
+      );
+      return result.rowCount ?? 0;
+    }
+    let revoked = 0;
+    for (const [tokenHash, session] of this.sessions.entries()) {
+      if (session.userId === userId) {
+        this.sessions.delete(tokenHash);
+        revoked += 1;
+      }
+    }
+    return revoked;
   }
 
   // =========================================================================

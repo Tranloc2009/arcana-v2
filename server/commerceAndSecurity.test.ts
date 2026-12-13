@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import http from 'node:http';
 import test from 'node:test';
 import { AuthService } from './auth/authService';
+import { GoogleIdTokenVerifier } from './auth/googleIdTokenVerifier';
 import { PaymentService } from './commerce/payosService';
 import { CommercialDatabaseStore } from './db/commercialStore';
 import { UsageEconomyStore } from './economy/usageEconomyStore';
@@ -220,7 +222,33 @@ test('Cost Protection (§27) & Responsible AI Safety (§30): kill switch, circui
 
 test('OWASP Security Hardening E2E (§28, 32G): Admin RBAC, disabled prod claim, IDOR isolation, CSRF, CSP & free safety', async () => {
   const prevNodeEnv = process.env.NODE_ENV;
-  const app = await createExpressApp({ enableViteDev: false });
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const testClientId = 'sec-e2e-client.apps.googleusercontent.com';
+  const verifier = new GoogleIdTokenVerifier({
+    staticPublicKeys: new Map([['sec-kid', publicKey]]),
+  });
+  const signGoogleJwt = (sub: string, email: string, name: string) => {
+    const b64 = (v: unknown) => Buffer.from(JSON.stringify(v), 'utf8').toString('base64url');
+    const now = Math.floor(Date.now() / 1000);
+    const body = `${b64({ alg: 'RS256', typ: 'JWT', kid: 'sec-kid' })}.${b64({
+      iss: 'https://accounts.google.com',
+      aud: testClientId,
+      sub,
+      email,
+      email_verified: true,
+      name,
+      iat: now,
+      exp: now + 3600,
+    })}`;
+    const sig = crypto.sign('RSA-SHA256', Buffer.from(body, 'utf8'), privateKey).toString('base64url');
+    return `${body}.${sig}`;
+  };
+
+  const app = await createExpressApp({
+    enableViteDev: false,
+    googleVerifier: verifier,
+    googleClientId: testClientId,
+  });
   const server = http.createServer(app);
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const addr = server.address() as { port: number };
@@ -275,17 +303,30 @@ test('OWASP Security Hardening E2E (§28, 32G): Admin RBAC, disabled prod claim,
     assert.equal(claimRes.status, 403);
     process.env.NODE_ENV = prevNodeEnv;
 
-    // 4. Register User A & User B, verify CSRF guard & cross-account IDOR isolation!
-    const regA = await fetch(`${baseUrl}/api/auth/register`, {
+    // 4. Public email registration is disabled (403); authenticate User A & User B via Google One-Tap RS256 JWT!
+    const blockedReg = await fetch(`${baseUrl}/api/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        email: `usera_${Date.now()}@arcana.vn`,
+        email: `blocked_${Date.now()}@arcana.vn`,
         password: 'PasswordA123!',
-        displayName: '<script>alert(1)</script>An',
+        displayName: 'Blocked',
       }),
     });
-    assert.equal(regA.status, 201);
+    assert.equal(blockedReg.status, 403);
+
+    const regA = await fetch(`${baseUrl}/api/auth/google/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        credential: signGoogleJwt(
+          `sub_usera_${Date.now()}`,
+          `usera_${Date.now()}@arcana.vn`,
+          '<script>alert(1)</script>An'
+        ),
+      }),
+    });
+    assert.equal(regA.status, 200);
     const cookieA = regA.headers.get('set-cookie')?.split(';')[0] ?? '';
     const dataA = (await regA.json()) as { csrfToken: string; user: { displayName: string } };
     assert.ok(!dataA.user.displayName.includes('<script>'), 'XSS tag must be stripped from displayName');
@@ -330,16 +371,19 @@ test('OWASP Security Hardening E2E (§28, 32G): Admin RBAC, disabled prod claim,
     const orderA = (await orderARes.json()) as { order: { orderCode: number; amountVnd: number } };
     assert.equal(orderA.order.amountVnd, 19000, 'Server must ignore client-tampered price and enforce MINI 19,000đ!');
 
-    // Register User B and attempt IDOR access to User A's reading & order
-    const regB = await fetch(`${baseUrl}/api/auth/register`, {
+    // Authenticate User B via Google One-Tap and attempt IDOR access to User A's reading & order
+    const regB = await fetch(`${baseUrl}/api/auth/google/verify`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        email: `userb_${Date.now()}@arcana.vn`,
-        password: 'PasswordB123!',
-        displayName: 'Binh',
+        credential: signGoogleJwt(
+          `sub_userb_${Date.now()}`,
+          `userb_${Date.now()}@arcana.vn`,
+          'Binh'
+        ),
       }),
     });
+    assert.equal(regB.status, 200);
     const cookieB = regB.headers.get('set-cookie')?.split(';')[0] ?? '';
     const dataB = (await regB.json()) as { csrfToken: string };
 

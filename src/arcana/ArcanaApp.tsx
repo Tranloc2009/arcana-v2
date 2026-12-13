@@ -85,6 +85,7 @@ import {
 import { PremiumReadingView } from "../components/PremiumReadingView";
 import { UnifiedQuestionComposer } from "../components/UnifiedQuestionComposer";
 import { WelcomePreviewCard } from "../components/WelcomePreviewCard";
+import { OneTapLoginModal } from "../components/OneTapLoginModal";
 import { HybridDeveloperLabModal } from "../hybrid/HybridDeveloperLabModal";
 import {
   DEFAULT_HYBRID_ENGINE_SETTINGS,
@@ -1054,6 +1055,7 @@ export function ArcanaApp() {
     nextAuth: ConsumerAuthState,
     unlocked: NonNullable<WelcomeUnlockApiResponse["reading"]>,
   ) {
+    const savedScrollTop = chat.current?.scrollTop ?? 0;
     setAuth(nextAuth);
     setWelcomePreview(null);
     const structured = unlocked.fullResponse?.structured;
@@ -1080,6 +1082,12 @@ export function ArcanaApp() {
     };
     setTurnMetaMap({ 0: meta });
     T(nextSession);
+    // Preserve reading pane scroll position smoothly without reloading 3D scene (§4)
+    requestAnimationFrame(() => {
+      if (chat.current) {
+        chat.current.scrollTop = savedScrollTop;
+      }
+    });
   }
   function act(id: number) {
     if (home) return start();
@@ -1746,11 +1754,26 @@ export function ArcanaApp() {
             onNotify={tell}
           />,
         )}
+      {panel === "Tài khoản" && !auth.authenticated && (
+        <OneTapLoginModal
+          open
+          publicConfig={publicConfig}
+          onClose={() => B("")}
+          onAuthenticated={(next) => setAuth(next)}
+          onOpenLegal={(topic) => {
+            setLegalTopic(topic);
+            open("Pháp lý & Hỗ trợ");
+          }}
+          onNotify={tell}
+        />
+      )}
       {panel === "Tài khoản" &&
+        auth.authenticated &&
         popup(
           "Tài khoản & Quota sử dụng",
           <AccountPanel
             auth={auth}
+            publicConfig={publicConfig}
             onAuthChange={(next) => setAuth(next)}
             onOpenPricing={() => open("Gói dịch vụ")}
             onOpenLegal={(topic) => {

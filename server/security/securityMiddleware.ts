@@ -42,21 +42,25 @@ export function applySecurityHeaders(
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  // Required by official Google Identity Services (GIS) One Tap & Sign-In popup (§2)
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
 
   if (isProd) {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
 
-  // Strict CSP compatible with React + Three.js WebGL + local fonts + Vite dev HMR when !isProd
-  const scriptSrc = isProd ? "'self'" : "'self' 'unsafe-inline' 'unsafe-eval'";
+  // Strict CSP compatible with React + Three.js WebGL + official Google Identity Services + Vite dev HMR when !isProd
+  const scriptSrc = isProd
+    ? "'self' https://accounts.google.com/gsi/client"
+    : "'self' 'unsafe-inline' 'unsafe-eval' https://accounts.google.com/gsi/client";
   const csp = [
     "default-src 'self'",
     `script-src ${scriptSrc}`,
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
+    "img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.googleusercontent.com",
     "font-src 'self' data:",
-    "connect-src 'self' ws: wss:",
+    "connect-src 'self' ws: wss: https://accounts.google.com/gsi/",
+    "frame-src 'self' https://accounts.google.com/gsi/",
     "worker-src 'self' blob:",
     "frame-ancestors 'none'",
     "base-uri 'self'",

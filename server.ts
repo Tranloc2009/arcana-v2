@@ -38,6 +38,7 @@ import {
   parseCookies,
   setSessionCookie,
 } from './server/auth/authService';
+import type { GoogleIdTokenVerifier } from './server/auth/googleIdTokenVerifier';
 import {
   paymentService,
   type PayOSWebhookPayload,
@@ -220,10 +221,19 @@ function sanitizeMetaForConsumer(meta: Record<string, unknown>, isAdmin: boolean
   };
 }
 
-export async function createExpressApp(options?: { enableViteDev?: boolean }) {
+export async function createExpressApp(options?: {
+  enableViteDev?: boolean;
+  googleVerifier?: GoogleIdTokenVerifier;
+  googleClientId?: string;
+}) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
+
+  const resolveGoogleClientId = () =>
+    (options?.googleClientId ?? process.env.GOOGLE_CLIENT_ID ?? '').trim();
+  const isGoogleStagingMockEnabled = () =>
+    !resolveGoogleClientId() && process.env.ARCANA_GOOGLE_MOCK_STAGING === 'true';
 
   // OWASP Security headers, strict CSP & CORS allowlist
   app.use(applySecurityHeaders);
@@ -277,6 +287,8 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
     const liveKeyReady = ckeyConfigStore.getSnapshot().apiKeyConfigured;
     const stagingWelcomeEnabled = process.env.ARCANA_STAGING_MOCK_WELCOME !== 'false';
     const killSwitch = costProtectionGuard.getSnapshot().killSwitchActive;
+    const googleClientId = resolveGoogleClientId();
+    const googleStagingMock = isGoogleStagingMockEnabled();
 
     res.json({
       productName: 'THE ARCANA',
@@ -288,9 +300,13 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
       welcomeReadingAvailable:
         !econCfg.welcomeReadingPaused && !killSwitch && (liveKeyReady || stagingWelcomeEnabled),
       welcomeReadingProviderMode: liveKeyReady ? 'deepseek_ckey_live' : 'staging_symbolic_preview',
-      googleOAuthConfigured: Boolean(
-        process.env.GOOGLE_CLIENT_ID?.trim() && process.env.GOOGLE_CLIENT_SECRET?.trim()
-      ),
+      googleOAuthConfigured: Boolean(googleClientId),
+      googleAuth: {
+        configured: Boolean(googleClientId),
+        clientId: googleClientId || null,
+        oneTapEnabled: Boolean(googleClientId),
+        stagingMockEnabled: googleStagingMock,
+      },
       budgetModes: Object.values(INTELLIGENCE_BUDGET_PROFILES),
       defaultBudgetMode: 'standard',
       formulaVersion: econCfg.formula.version,
@@ -635,9 +651,9 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
     });
   });
 
-  // Google OAuth entry point (§8 — clean handoff when configured, honest fallback notice when unconfigured)
+  // Google OAuth info route (§8 — GIS ID Token flow uses POST /api/auth/google/verify)
   app.get('/api/auth/google', (_req, res) => {
-    const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
+    const clientId = resolveGoogleClientId();
     const appUrl = process.env.APP_URL?.trim();
     if (clientId && appUrl) {
       const redirectUri = encodeURIComponent(`${appUrl}/api/auth/google/callback`);
@@ -652,24 +668,52 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
       ok: false,
       errorCode: 'GOOGLE_OAUTH_NOT_CONFIGURED',
       error:
-        'Đăng nhập Google OAuth chưa được cấu hình GOOGLE_CLIENT_ID trong môi trường này. Vui lòng dùng phương thức Email miễn phí ngay bên dưới để mở khóa trải bài lập tức.',
+        'Đăng nhập Google chưa được cấu hình GOOGLE_CLIENT_ID trên máy chủ. Quản trị viên cần cấu hình Google Cloud OAuth Web Client ID theo hướng dẫn GOOGLE_AUTH_SETUP_V5.md.',
     });
   });
 
   // =========================================================================
-  // 2. AUTHENTICATION & USER ACCOUNT ENDPOINTS (§3, §21, §28, §29)
+  // 2. ONE-TAP GOOGLE AUTHENTICATION & SECURE 30-DAY SESSIONS (§1–§8)
   // =========================================================================
-  app.post('/api/auth/register', authRateLimit, async (req, res) => {
-    const email = typeof req.body?.email === 'string' ? req.body.email : '';
-    const password = typeof req.body?.password === 'string' ? req.body.password : '';
-    const displayName = sanitizePlainTextField(
-      typeof req.body?.displayName === 'string' ? req.body.displayName : '',
-      64
-    );
 
-    const result = await authService.register({ email, password, displayName });
+  /**
+   * Primary consumer authentication endpoint (§2, §3, §6):
+   * Verifies official Google Identity Services RS256 ID Token, looks up or creates
+   * account strictly by `google_sub` (NEVER merges by email), rotates session, and
+   * issues a 30-day HttpOnly cookie + Free Plan (150/5H, 200/week).
+   */
+  app.post('/api/auth/google/verify', authRateLimit, async (req: RequestWithAuth, res) => {
+    const credential = typeof req.body?.credential === 'string' ? req.body.credential.trim() : '';
+    if (!credential) {
+      res.status(400).json({
+        ok: false,
+        errorCode: 'MISSING_GOOGLE_CREDENTIAL',
+        error: 'Thiếu mã xác thực từ Google Identity Services.',
+      });
+      return;
+    }
+
+    const expectedClientId = resolveGoogleClientId();
+    const deviceLabel =
+      typeof req.headers['user-agent'] === 'string'
+        ? sanitizePlainTextField(req.headers['user-agent'], 120)
+        : null;
+
+    const result = await authService.verifyGoogleCredentialAndLogin({
+      credential,
+      expectedClientId,
+      previousTokenHash: req.auth?.tokenHash ?? null,
+      deviceLabel,
+      verifier: options?.googleVerifier,
+    });
+
     if (!result.ok) {
-      res.status(400).json({ ok: false, error: result.error });
+      const status = result.errorCode === 'GOOGLE_AUTH_NOT_CONFIGURED' ? 501 : 401;
+      res.status(status).json({
+        ok: false,
+        errorCode: result.errorCode,
+        error: result.error,
+      });
       return;
     }
 
@@ -678,21 +722,108 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
       commercialDb.getEntitlement(result.user.id),
       usageEconomyStore.getQuotaSnapshot(result.user.id),
     ]);
-    res.status(201).json({
+
+    res.json({
       ok: true,
+      isNewUser: result.isNewUser,
       user: result.user,
       csrfToken: result.csrfToken,
+      expiresAt: result.expiresAt,
       entitlement,
       quota,
     });
   });
 
-  app.post('/api/auth/login', authRateLimit, async (req, res) => {
+  /**
+   * Staging-only One-Tap mock endpoint for Browser QA & pre-Google-Cloud demos.
+   * Strictly disabled (`403`) whenever `GOOGLE_CLIENT_ID` is configured OR
+   * `ARCANA_GOOGLE_MOCK_STAGING !== 'true'` — zero production backdoor.
+   */
+  app.post('/api/auth/google/staging-mock', authRateLimit, async (req: RequestWithAuth, res) => {
+    if (!isGoogleStagingMockEnabled()) {
+      res.status(403).json({
+        ok: false,
+        errorCode: 'STAGING_MOCK_DISABLED',
+        error:
+          'Chế độ mô phỏng Google chỉ khả dụng trong staging khi chưa cấu hình GOOGLE_CLIENT_ID.',
+      });
+      return;
+    }
+
+    const rawSub =
+      typeof req.body?.mockSub === 'string' && req.body.mockSub.trim()
+        ? sanitizePlainTextField(req.body.mockSub, 80)
+        : 'google_staging_demo_001';
+    const rawName =
+      typeof req.body?.displayName === 'string' && req.body.displayName.trim()
+        ? sanitizePlainTextField(req.body.displayName, 64)
+        : 'Minh Anh';
+    const rawEmail =
+      typeof req.body?.email === 'string' && req.body.email.includes('@')
+        ? req.body.email.trim().toLowerCase().slice(0, 120)
+        : 'minhanh.staging@arcana.local';
+    const deviceLabel =
+      typeof req.headers['user-agent'] === 'string'
+        ? sanitizePlainTextField(req.headers['user-agent'], 120)
+        : 'staging-browser';
+
+    const result = await authService.authenticateWithGoogleIdentity({
+      identity: {
+        sub: rawSub,
+        email: rawEmail,
+        emailVerified: true,
+        displayName: rawName,
+        avatarUrl: null,
+        issuer: 'https://accounts.google.com',
+        audience: 'staging-mock',
+        expiresAtSec: Math.floor(Date.now() / 1000) + 3600,
+      },
+      previousTokenHash: req.auth?.tokenHash ?? null,
+      deviceLabel,
+    });
+
+    setSessionCookie(res, result.rawToken);
+    const [entitlement, quota] = await Promise.all([
+      commercialDb.getEntitlement(result.user.id),
+      usageEconomyStore.getQuotaSnapshot(result.user.id),
+    ]);
+
+    res.json({
+      ok: true,
+      stagingMock: true,
+      isNewUser: result.isNewUser,
+      user: result.user,
+      csrfToken: result.csrfToken,
+      expiresAt: result.expiresAt,
+      entitlement,
+      quota,
+    });
+  });
+
+  // Public unverified email/password registration is permanently disabled (§1 & §7)
+  // to eliminate onboarding friction and prevent unverified-email Free quota farming.
+  app.post('/api/auth/register', authRateLimit, (_req, res) => {
+    res.status(403).json({
+      ok: false,
+      errorCode: 'PUBLIC_EMAIL_REGISTRATION_DISABLED',
+      error:
+        'THE ARCANA không dùng biểu mẫu đăng ký mật khẩu hoặc xác minh email. Vui lòng chọn "Tiếp tục với Google" để đăng nhập một chạm.',
+    });
+  });
+
+  // Password login restricted strictly to server-bootstrapped Admin accounts (§7)
+  app.post('/api/auth/login', authRateLimit, async (req: RequestWithAuth, res) => {
     const email = typeof req.body?.email === 'string' ? req.body.email : '';
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
-    const result = await authService.login({ email, password });
+    const result = await authService.login({
+      email,
+      password,
+      previousTokenHash: req.auth?.tokenHash ?? null,
+      adminOnly: true,
+    });
     if (!result.ok) {
-      res.status(401).json({ ok: false, error: result.error });
+      const status = result.errorCode === 'CONSUMER_GOOGLE_ONLY' ? 403 : 401;
+      res.status(status).json({ ok: false, errorCode: result.errorCode, error: result.error });
       return;
     }
 
@@ -716,6 +847,13 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
     }
     clearSessionCookie(res);
     res.json({ ok: true });
+  });
+
+  // Revoke all sessions across every device for this account (§6)
+  app.post('/api/auth/sessions/revoke-all', requireUserAuth, async (req: RequestWithAuth, res) => {
+    const revokedCount = await authService.revokeAllUserSessions(req.auth!.user.id);
+    clearSessionCookie(res);
+    res.json({ ok: true, revokedCount });
   });
 
   app.get('/api/auth/me', async (req: RequestWithAuth, res) => {
@@ -772,6 +910,8 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
         id: updated.id,
         email: updated.email,
         displayName: updated.displayName,
+        authProvider: updated.authProvider,
+        avatarUrl: updated.avatarUrl,
         role: updated.role,
         memoryOptIn: updated.memoryOptIn,
         preferredStyle: updated.preferredStyle,

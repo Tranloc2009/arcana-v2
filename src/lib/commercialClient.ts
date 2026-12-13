@@ -20,6 +20,12 @@ export interface ConsumerPublicConfig {
   welcomeReadingAvailable: boolean;
   welcomeReadingProviderMode: 'deepseek_ckey_live' | 'staging_symbolic_preview';
   googleOAuthConfigured: boolean;
+  googleAuth?: {
+    configured: boolean;
+    clientId: string | null;
+    oneTapEnabled: boolean;
+    stagingMockEnabled: boolean;
+  };
   budgetModes: IntelligenceBudgetProfile[];
   defaultBudgetMode: IntelligenceBudgetMode;
   formulaVersion: string;
@@ -42,6 +48,8 @@ export interface ConsumerUser {
   id: string;
   email: string;
   displayName: string;
+  authProvider?: 'google' | 'admin_local';
+  avatarUrl?: string | null;
   role: 'user' | 'admin';
   memoryOptIn: boolean;
   preferredStyle: 'gentle' | 'direct' | 'deep';
@@ -203,22 +211,22 @@ export async function fetchCurrentAuth(): Promise<ConsumerAuthState> {
   };
 }
 
-export async function registerConsumerAccount(input: {
-  email: string;
-  password: string;
-  displayName: string;
-}): Promise<ConsumerAuthState> {
+export async function verifyGoogleIdToken(
+  credential: string
+): Promise<ConsumerAuthState & { isNewUser: boolean }> {
   const data = await fetchJson<{
     ok: boolean;
+    isNewUser: boolean;
     user: ConsumerUser;
     csrfToken: string;
     quota: UsageQuotaSnapshot;
-  }>('/api/auth/register', {
+  }>('/api/auth/google/verify', {
     method: 'POST',
-    body: JSON.stringify(input),
+    body: JSON.stringify({ credential }),
   });
   return {
     authenticated: true,
+    isNewUser: Boolean(data.isNewUser),
     user: data.user,
     csrfToken: data.csrfToken,
     quota: data.quota,
@@ -226,21 +234,26 @@ export async function registerConsumerAccount(input: {
   };
 }
 
-export async function loginConsumerAccount(input: {
-  email: string;
-  password: string;
-}): Promise<ConsumerAuthState> {
+export async function loginWithStagingMockGoogle(input?: {
+  mockSub?: string;
+  displayName?: string;
+  email?: string;
+}): Promise<ConsumerAuthState & { isNewUser: boolean; stagingMock: boolean }> {
   const data = await fetchJson<{
     ok: boolean;
+    stagingMock: boolean;
+    isNewUser: boolean;
     user: ConsumerUser;
     csrfToken: string;
     quota: UsageQuotaSnapshot;
-  }>('/api/auth/login', {
+  }>('/api/auth/google/staging-mock', {
     method: 'POST',
-    body: JSON.stringify(input),
+    body: JSON.stringify(input ?? {}),
   });
   return {
     authenticated: true,
+    stagingMock: Boolean(data.stagingMock),
+    isNewUser: Boolean(data.isNewUser),
     user: data.user,
     csrfToken: data.csrfToken,
     quota: data.quota,
@@ -252,6 +265,16 @@ export async function logoutConsumerAccount(csrfToken?: string | null): Promise<
   await fetchJson('/api/auth/logout', {
     method: 'POST',
     headers: csrfToken ? { 'X-ARCANA-CSRF': csrfToken } : undefined,
+    body: JSON.stringify({}),
+  });
+}
+
+export async function revokeAllConsumerSessions(
+  csrfToken: string
+): Promise<{ ok: boolean; revokedCount: number }> {
+  return fetchJson('/api/auth/sessions/revoke-all', {
+    method: 'POST',
+    headers: { 'X-ARCANA-CSRF': csrfToken },
     body: JSON.stringify({}),
   });
 }

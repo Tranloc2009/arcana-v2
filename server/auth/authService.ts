@@ -4,15 +4,23 @@ import {
   commercialDb,
   type CommercialDatabaseStore,
   type CommercialUserRecord,
+  type UserAuthProvider,
 } from '../db/commercialStore';
+import {
+  googleIdTokenVerifier,
+  type GoogleIdTokenVerifier,
+  type VerifiedGoogleIdentity,
+} from './googleIdTokenVerifier';
 
 export const SESSION_COOKIE_NAME = 'arcana_sid';
-const SESSION_TTL_MS = 14 * 24 * 60 * 60 * 1000; // 14 days
+export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days (§6)
 
 export interface PublicUserProfile {
   id: string;
   email: string;
   displayName: string;
+  authProvider: UserAuthProvider;
+  avatarUrl: string | null;
   role: 'user' | 'admin';
   memoryOptIn: boolean;
   preferredStyle: 'gentle' | 'direct' | 'deep';
@@ -51,6 +59,8 @@ export function toPublicUser(u: CommercialUserRecord): PublicUserProfile {
     id: u.id,
     email: u.email,
     displayName: u.displayName,
+    authProvider: u.authProvider,
+    avatarUrl: u.avatarUrl,
     role: u.role,
     memoryOptIn: u.memoryOptIn,
     preferredStyle: u.preferredStyle,
@@ -81,7 +91,7 @@ export function setSessionCookie(res: express.Response, rawToken: string): void 
     `Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`,
     ...(isProd ? ['Secure'] : []),
   ];
-  res.setHeader('Set-Cookie', attrs.join('; '));
+  res.append('Set-Cookie', attrs.join('; '));
 }
 
 export function clearSessionCookie(res: express.Response): void {
@@ -94,7 +104,7 @@ export function clearSessionCookie(res: express.Response): void {
     'Max-Age=0',
     ...(isProd ? ['Secure'] : []),
   ];
-  res.setHeader('Set-Cookie', attrs.join('; '));
+  res.append('Set-Cookie', attrs.join('; '));
 }
 
 export class AuthService {
@@ -179,17 +189,141 @@ export class AuthService {
     };
   }
 
+  /**
+   * Authoritative Google One-Tap / Sign-In authentication (§2, §3, §6):
+   * - Looks up strictly by `google_sub` (NEVER email, NEVER auto-merges legacy accounts by email).
+   * - Creates internal UUID account on first login; recognizes returning user without duplicates.
+   * - Rotates any prior session token hash on login and mints a fresh 30-day session + CSRF token.
+   */
+  async authenticateWithGoogleIdentity(params: {
+    identity: VerifiedGoogleIdentity;
+    previousTokenHash?: string | null;
+    deviceLabel?: string | null;
+  }): Promise<{
+    ok: true;
+    isNewUser: boolean;
+    user: PublicUserProfile;
+    rawToken: string;
+    csrfToken: string;
+    expiresAt: string;
+  }> {
+    const cleanSub = params.identity.sub.trim();
+    let user = await this.db.findUserByGoogleSub(cleanSub);
+    let isNewUser = false;
+
+    if (!user) {
+      user = await this.db.createGoogleUser({
+        googleSub: cleanSub,
+        email: params.identity.email,
+        displayName: params.identity.displayName,
+        avatarUrl: params.identity.avatarUrl,
+      });
+      isNewUser = true;
+    } else {
+      const updated = await this.db.updateUserGoogleProfile(user.id, {
+        displayName: params.identity.displayName,
+        avatarUrl: params.identity.avatarUrl,
+        email: params.identity.email,
+      });
+      if (updated) {
+        user = updated;
+      }
+    }
+
+    // Session rotation on login (§6): revoke previous session cookie if present
+    if (params.previousTokenHash) {
+      await this.db.revokeSession(params.previousTokenHash);
+    }
+
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const csrfToken = crypto.randomBytes(24).toString('hex');
+    const expiresAt = new Date(Date.now() + SESSION_TTL_MS).toISOString();
+    await this.db.createSession({
+      userId: user.id,
+      tokenHash: sha256Token(rawToken),
+      csrfToken,
+      expiresAt,
+      deviceLabel: params.deviceLabel ?? null,
+    });
+
+    return {
+      ok: true,
+      isNewUser,
+      user: toPublicUser(user),
+      rawToken,
+      csrfToken,
+      expiresAt,
+    };
+  }
+
+  /**
+   * Verifies a Google Identity Services RS256 ID Token and issues a rotated 30-day server session.
+   */
+  async verifyGoogleCredentialAndLogin(params: {
+    credential: string;
+    expectedClientId: string;
+    previousTokenHash?: string | null;
+    deviceLabel?: string | null;
+    verifier?: GoogleIdTokenVerifier;
+  }): Promise<
+    | {
+        ok: true;
+        isNewUser: boolean;
+        user: PublicUserProfile;
+        rawToken: string;
+        csrfToken: string;
+        expiresAt: string;
+      }
+    | { ok: false; errorCode: string; error: string }
+  > {
+    const verifier = params.verifier ?? googleIdTokenVerifier;
+    const verification = await verifier.verifyIdToken({
+      credential: params.credential,
+      expectedClientId: params.expectedClientId,
+    });
+    if (!verification.ok) {
+      return {
+        ok: false,
+        errorCode: verification.errorCode,
+        error: verification.errorVi,
+      };
+    }
+
+    return this.authenticateWithGoogleIdentity({
+      identity: verification.identity,
+      previousTokenHash: params.previousTokenHash,
+      deviceLabel: params.deviceLabel,
+    });
+  }
+
   async login(params: {
     email: string;
     password: string;
+    previousTokenHash?: string | null;
+    adminOnly?: boolean;
   }): Promise<
     | { ok: true; user: PublicUserProfile; rawToken: string; csrfToken: string }
-    | { ok: false; error: string }
+    | { ok: false; error: string; errorCode?: string }
   > {
     const email = params.email.trim().toLowerCase();
     const user = await this.db.findUserByEmail(email);
-    if (!user || !verifyPasswordScrypt(params.password, user.passwordHash)) {
-      return { ok: false, error: 'Email hoặc mật khẩu chưa chính xác.' };
+    if (!user || !user.passwordHash || !verifyPasswordScrypt(params.password, user.passwordHash)) {
+      return {
+        ok: false,
+        errorCode: 'INVALID_CREDENTIALS',
+        error: 'Email hoặc mật khẩu chưa chính xác.',
+      };
+    }
+    if (params.adminOnly && user.role !== 'admin') {
+      return {
+        ok: false,
+        errorCode: 'CONSUMER_GOOGLE_ONLY',
+        error: 'Khách hàng vui lòng đăng nhập bằng nút "Tiếp tục với Google".',
+      };
+    }
+
+    if (params.previousTokenHash) {
+      await this.db.revokeSession(params.previousTokenHash);
     }
 
     const rawToken = crypto.randomBytes(32).toString('hex');
@@ -236,6 +370,10 @@ export class AuthService {
 
   async logout(tokenHash: string): Promise<void> {
     await this.db.revokeSession(tokenHash);
+  }
+
+  async revokeAllUserSessions(userId: string): Promise<number> {
+    return this.db.revokeAllSessionsForUser(userId);
   }
 }
 

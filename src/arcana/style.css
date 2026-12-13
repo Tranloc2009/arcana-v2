@@ -2842,3 +2842,300 @@ main.arcana-shell .resume {
     width: 100%;
   }
 }
+
+/* ==========================================================================
+   THE ARCANA V5 — ONE-TAP GOOGLE AUTHENTICATION LUXURY UI (§4 & §5)
+   ========================================================================== */
+@keyframes arcanaOneTapIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.arcana-onetap-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(
+      circle at 50% 35%,
+      rgba(48, 28, 72, 0.56),
+      rgba(7, 5, 13, 0.86)
+    );
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.arcana-onetap-card {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  padding: 32px 28px 24px;
+  border-radius: 24px;
+  background: linear-gradient(
+    165deg,
+    rgba(24, 17, 38, 0.94) 0%,
+    rgba(13, 10, 22, 0.96) 100%
+  );
+  border: 1px solid rgba(226, 194, 132, 0.34);
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.65),
+    0 0 38px rgba(217, 189, 131, 0.1),
+    inset 0 1px 0 rgba(255, 240, 206, 0.14);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  animation: arcanaOneTapIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.arcana-shell .arcana-onetap-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(226, 194, 132, 0.24);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e5d8be;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.arcana-shell .arcana-onetap-close:hover {
+  background: rgba(226, 194, 132, 0.16);
+  border-color: rgba(226, 194, 132, 0.55);
+  color: #fff6e2;
+}
+
+.arcana-onetap-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.arcana-onetap-emblem {
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold);
+  background: radial-gradient(
+    circle at 35% 30%,
+    rgba(226, 194, 132, 0.22),
+    rgba(226, 194, 132, 0.05)
+  );
+  border: 1px solid rgba(226, 194, 132, 0.42);
+  box-shadow: 0 0 22px rgba(217, 189, 131, 0.18);
+}
+
+.arcana-onetap-brand-name {
+  font-family: var(--serif);
+  font-size: 13px;
+  letter-spacing: 0.24em;
+  color: var(--gold);
+  text-transform: uppercase;
+}
+
+.arcana-onetap-title {
+  margin: 2px 0 0;
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: #f9efdc;
+}
+
+.arcana-onetap-sub {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #d6c8b0;
+  max-width: 340px;
+}
+
+.arcana-onetap-sub strong {
+  color: #f3d79e;
+  font-weight: 600;
+}
+
+.arcana-onetap-inline {
+  align-items: center;
+  text-align: center;
+  padding: 12px 6px;
+}
+
+.arcana-google-auth-wrap {
+  width: 100%;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.arcana-gis-button-slot {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.2s ease;
+}
+
+.arcana-gis-button-slot.is-busy {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.arcana-shell .arcana-google-cta {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 20px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #16111f;
+  background: linear-gradient(135deg, #f8edd6 0%, #e7c98f 100%);
+  border: 1px solid rgba(255, 244, 218, 0.72);
+  box-shadow: 0 8px 26px rgba(217, 189, 131, 0.25);
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.18s ease;
+}
+
+.arcana-shell .arcana-google-cta:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 30px rgba(217, 189, 131, 0.36);
+  filter: brightness(1.03);
+}
+
+.arcana-shell .arcana-google-cta:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.arcana-google-mark {
+  flex-shrink: 0;
+  background: #ffffff;
+  border-radius: 999px;
+  padding: 2px;
+  box-sizing: content-box;
+}
+
+.arcana-staging-pill {
+  font-size: 11px;
+  color: #d9bd83;
+  background: rgba(217, 189, 131, 0.1);
+  border: 1px solid rgba(217, 189, 131, 0.28);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+.arcana-onetap-assurance {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #bfb09a;
+  max-width: 330px;
+}
+
+.arcana-onetap-legal {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: #a89982;
+}
+
+.arcana-shell .arcana-onetap-legal button {
+  padding: 2px 4px;
+  border: none;
+  background: transparent;
+  color: #cbb99a;
+  font-size: 11.5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.arcana-shell .arcana-onetap-legal button:hover {
+  color: var(--gold);
+}
+
+.arcana-unlock-depth-pill {
+  margin: 0;
+  font-size: 11.5px;
+  color: #dfd0b6;
+  background: rgba(217, 189, 131, 0.08);
+  border: 1px solid rgba(217, 189, 131, 0.22);
+  border-radius: 999px;
+  padding: 5px 12px;
+}
+
+.arcana-profile-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.arcana-profile-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 1px solid rgba(217, 189, 131, 0.45);
+  flex-shrink: 0;
+}
+
+.arcana-profile-avatar-fallback {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(217, 189, 131, 0.14);
+  border: 1px solid rgba(217, 189, 131, 0.35);
+  color: var(--gold);
+  flex-shrink: 0;
+}
+
+@media (max-width: 520px) {
+  .arcana-onetap-card {
+    padding: 26px 20px 20px;
+    border-radius: 20px;
+  }
+  .arcana-onetap-title {
+    font-size: 19px;
+  }
+  .arcana-onetap-sub {
+    font-size: 13px;
+  }
+}

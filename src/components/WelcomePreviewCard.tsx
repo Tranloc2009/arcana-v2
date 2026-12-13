@@ -2,20 +2,18 @@ import React, { useState } from 'react';
 import {
   AlertTriangle,
   LockKeyhole,
-  Mail,
   ShieldCheck,
   Sparkles,
   WifiOff,
 } from 'lucide-react';
 import {
-  loginConsumerAccount,
-  registerConsumerAccount,
   unlockWelcomeReading,
   type ConsumerAuthState,
   type ConsumerPublicConfig,
   type WelcomeUnlockApiResponse,
 } from '../lib/commercialClient';
 import type { WelcomePreviewPayload } from '../shared/usageEconomy';
+import { GoogleSignInButton } from './GoogleSignInButton';
 
 interface WelcomePreviewCardProps {
   preview: WelcomePreviewPayload;
@@ -29,13 +27,13 @@ interface WelcomePreviewCardProps {
 }
 
 /**
- * Server-Trimmed Welcome Reading Preview + LoginUnlockCard (§8 & §9).
+ * Server-Trimmed Welcome Reading Preview + Google One-Tap LoginUnlockCard (§4, §8 & §9).
  *
  * Security Invariants:
  * - Renders ONLY the server-approved preview (cards, title, overview, 2–3 points, unmasked safety).
- * - Locked area below uses pure UI skeleton placeholders — ZERO CSS-blurred full reading text.
- * - After free login/registration, unlocks full server-cached reading with ZERO extra AI calls
- *   and ZERO Free quota deduction.
+ * - Locked region uses pure visual skeleton bars — ZERO CSS-blurred locked full text in DOM.
+ * - Single-tap Google sign-in unlocks the server-cached full reading immediately in-place with
+ *   ZERO extra DeepSeek API calls, ZERO Free quota deduction, and zero password/email forms.
  */
 export function WelcomePreviewCard({
   preview,
@@ -44,47 +42,17 @@ export function WelcomePreviewCard({
   onSwitchOffline,
   onNotify,
 }: WelcomePreviewCardProps) {
-  const [authTab, setAuthTab] = useState<'register' | 'login'>('register');
-  const [showEmailForm, setShowEmailForm] = useState(true);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [unlocking, setUnlocking] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [googleHint, setGoogleHint] = useState('');
 
-  async function handleGoogleClick() {
-    if (publicConfig?.googleOAuthConfigured) {
-      window.location.href = '/api/auth/google';
+  async function handleGoogleAuthenticated(authState: ConsumerAuthState) {
+    if (!authState.csrfToken) {
+      setErrorMsg('Không thể khởi tạo phiên xác thực. Vui lòng thử lại.');
       return;
     }
-    setGoogleHint(
-      'Đăng nhập Google đang chờ cấu hình OAuth trên máy chủ. Bạn có thể dùng phương thức Email miễn phí ngay bên dưới để mở khóa trải bài lập tức.'
-    );
-    setShowEmailForm(true);
-  }
-
-  async function handleEmailSubmit(e: React.FormEvent) {
-    e.preventDefault();
     setErrorMsg('');
-    setBusy(true);
+    setUnlocking(true);
     try {
-      const authState =
-        authTab === 'register'
-          ? await registerConsumerAccount({
-              email: email.trim(),
-              password,
-              displayName: displayName.trim() || 'Người xem Tarot',
-            })
-          : await loginConsumerAccount({
-              email: email.trim(),
-              password,
-            });
-
-      if (!authState.csrfToken) {
-        throw new Error('Không thể khởi tạo phiên xác thực.');
-      }
-
       const unlockRes = await unlockWelcomeReading(preview.welcomeId, authState.csrfToken);
       if (!unlockRes.ok || !unlockRes.reading) {
         throw new Error(unlockRes.error || 'Không thể mở khóa trải bài lúc này.');
@@ -99,10 +67,11 @@ export function WelcomePreviewCard({
         'Đã mở khóa toàn bộ trải bài miễn phí (không trừ quota gói Free). Bạn hiện có 150 điểm/5 giờ & 200 điểm/tuần.'
       );
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Đăng nhập không thành công.';
+      const msg = err instanceof Error ? err.message : 'Không thể mở khóa trải bài.';
       setErrorMsg(msg);
+      onNotify(msg);
     } finally {
-      setBusy(false);
+      setUnlocking(false);
     }
   }
 
@@ -165,122 +134,45 @@ export function WelcomePreviewCard({
         </div>
         <div className="arcana-locked-fade" />
 
-        {/* LoginUnlockCard (§8) */}
+        {/* One-Tap Google LoginUnlockCard (§4) */}
         <div className="arcana-unlock-card" data-testid="login-unlock-card">
-          <div className="arcana-unlock-icon">
+          <div className="arcana-unlock-icon" aria-hidden="true">
             <LockKeyhole size={20} />
           </div>
-          <h4>Trải bài của bạn đã sẵn sàng</h4>
+          <h4>✦ Trải bài của bạn đã sẵn sàng</h4>
           <p className="arcana-unlock-sub">
-            Đăng nhập miễn phí để khám phá toàn bộ lời giải (
-            {preview.lockedSectionCount} phần phân tích chi tiết, {preview.lockedCardBreakdownCount}{' '}
-            lá bài và {preview.lockedGoldenInsightCount} Golden Insight).
+            Đăng nhập miễn phí để đọc toàn bộ lời giải.
+          </p>
+          <p className="arcana-unlock-depth-pill">
+            Bao gồm {preview.lockedSectionCount} phần phân tích chi tiết ·{' '}
+            {preview.lockedCardBreakdownCount} lá bài · {preview.lockedGoldenInsightCount} Golden
+            Insight
           </p>
 
-          <button
-            type="button"
-            className="gold arcana-google-btn"
-            onClick={handleGoogleClick}
-            disabled={busy}
-          >
-            <span>Tiếp tục với Google</span>
-          </button>
+          <GoogleSignInButton
+            publicConfig={publicConfig}
+            enableOneTap
+            label={unlocking ? 'Đang mở khóa trải bài…' : 'Tiếp tục với Google'}
+            disabled={unlocking}
+            onAuthenticated={handleGoogleAuthenticated}
+            onError={(msg) => setErrorMsg(msg)}
+          />
 
-          {googleHint && <p className="arcana-muted-note">{googleHint}</p>}
-
-          <div className="arcana-unlock-divider">
-            <button
-              type="button"
-              className="arcana-link-btn"
-              onClick={() => setShowEmailForm((v) => !v)}
-            >
-              <Mail size={14} />
-              <span>{showEmailForm ? 'Đăng nhập / Tạo tài khoản bằng Email' : 'Dùng Email miễn phí'}</span>
-            </button>
-          </div>
-
-          {showEmailForm && (
-            <form className="arcana-auth-form arcana-unlock-form" onSubmit={handleEmailSubmit}>
-              <div className="arcana-auth-tabs">
-                <button
-                  type="button"
-                  className={authTab === 'register' ? 'gold' : ''}
-                  onClick={() => setAuthTab('register')}
-                >
-                  Tạo tài khoản mới
-                </button>
-                <button
-                  type="button"
-                  className={authTab === 'login' ? 'gold' : ''}
-                  onClick={() => setAuthTab('login')}
-                >
-                  Đã có tài khoản
-                </button>
-              </div>
-
-              {authTab === 'register' && (
-                <label>
-                  <span>Tên hiển thị</span>
-                  <input
-                    type="text"
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder="Ví dụ: Minh Anh"
-                    maxLength={64}
-                  />
-                </label>
-              )}
-
-              <label>
-                <span>Email</span>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="ban@example.com"
-                  autoComplete="email"
-                />
-              </label>
-
-              <label>
-                <span>Mật khẩu (tối thiểu 8 ký tự)</span>
-                <input
-                  type="password"
-                  required
-                  minLength={8}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  autoComplete={authTab === 'login' ? 'current-password' : 'new-password'}
-                />
-              </label>
-
-              {errorMsg && (
-                <p className="arcana-inline-error" role="alert">
-                  {errorMsg}
-                </p>
-              )}
-
-              <button type="submit" className="gold" disabled={busy}>
-                {busy
-                  ? 'Đang mở khóa trải bài…'
-                  : authTab === 'register'
-                    ? 'Đăng ký miễn phí & Mở khóa toàn bộ'
-                    : 'Đăng nhập & Mở khóa toàn bộ'}
-              </button>
-            </form>
+          {errorMsg && (
+            <p className="arcana-inline-error" role="alert">
+              {errorMsg}
+            </p>
           )}
 
           <p className="arcana-unlock-free-note">
-            Miễn phí 100% · Không cần thanh toán · Không trừ quota gói Free
+            Không cần mật khẩu. Không cần xác minh email với ARCANA. Không cần thanh toán.
           </p>
 
           <button
             type="button"
             className="arcana-offline-alt-btn"
             onClick={onSwitchOffline}
-            disabled={busy}
+            disabled={unlocking}
           >
             <WifiOff size={14} />
             <span>Hoặc đọc ngay bằng chế độ Offline miễn phí</span>

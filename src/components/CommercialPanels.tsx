@@ -8,8 +8,10 @@ import {
   ExternalLink,
   FlaskConical,
   LogOut,
+  MoonStar,
   QrCode,
   ShieldCheck,
+  ShieldOff,
   Sparkles,
   Trash2,
   User,
@@ -20,9 +22,8 @@ import {
   exportConsumerAccountData,
   fetchOrderStatus,
   fetchUserOrdersAndLedger,
-  loginConsumerAccount,
   logoutConsumerAccount,
-  registerConsumerAccount,
+  revokeAllConsumerSessions,
   simulateStagingWebhookPayment,
   updateConsumerPreferences,
   type ConsumerAuthState,
@@ -30,6 +31,7 @@ import {
   type ConsumerPublicConfig,
   type ConsumerUsageEvent,
 } from '../lib/commercialClient';
+import { GoogleSignInButton } from './GoogleSignInButton';
 import {
   formatDurationVi,
   formatVnd,
@@ -467,6 +469,7 @@ export function PricingPanel({
 
 export function AccountPanel({
   auth,
+  publicConfig,
   onAuthChange,
   onOpenPricing,
   onOpenAdminLab,
@@ -474,17 +477,14 @@ export function AccountPanel({
   onOpenLegal,
 }: {
   auth: ConsumerAuthState;
+  publicConfig?: ConsumerPublicConfig | null;
   onAuthChange: (next: ConsumerAuthState) => void;
   onOpenPricing: () => void;
   onOpenAdminLab?: () => void;
   onNotify: (msg: string) => void;
   onOpenLegal: (topic: LegalTopicId) => void;
 }) {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busyRevokeAll, setBusyRevokeAll] = useState(false);
   const [orders, setOrders] = useState<ConsumerOrder[]>([]);
   const [usageEvents, setUsageEvents] = useState<ConsumerUsageEvent[]>([]);
 
@@ -503,35 +503,6 @@ export function AccountPanel({
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auth.authenticated]);
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    try {
-      const next =
-        mode === 'register'
-          ? await registerConsumerAccount({
-              email: email.trim(),
-              password,
-              displayName: displayName.trim() || 'Người xem Tarot',
-            })
-          : await loginConsumerAccount({
-              email: email.trim(),
-              password,
-            });
-      onAuthChange(next);
-      setPassword('');
-      onNotify(
-        mode === 'register'
-          ? 'Tạo tài khoản thành công — bạn đã nhận gói ARCANA FREE (150đ/5h · 200đ/tuần).'
-          : `Chào mừng ${next.user?.displayName || next.user?.email} quay lại.`
-      );
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Xác thực thất bại.');
-    } finally {
-      setBusy(false);
-    }
-  }
 
   async function handleToggleMemory(nextVal: boolean) {
     if (!auth.csrfToken || !auth.user) return;
@@ -583,81 +554,62 @@ export function AccountPanel({
       quota: null,
       isAdmin: false,
     });
-    onNotify('Đã đăng xuất an toàn.');
+    onNotify('Đã đăng xuất an toàn khỏi thiết bị này.');
+  }
+
+  async function handleRevokeAllDevices() {
+    if (!auth.csrfToken) return;
+    setBusyRevokeAll(true);
+    try {
+      const res = await revokeAllConsumerSessions(auth.csrfToken);
+      onAuthChange({
+        authenticated: false,
+        user: null,
+        csrfToken: null,
+        quota: null,
+        isAdmin: false,
+      });
+      onNotify(`Đã thu hồi toàn bộ ${res.revokedCount} phiên đăng nhập trên mọi thiết bị.`);
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Không thể thu hồi phiên đăng nhập.');
+    } finally {
+      setBusyRevokeAll(false);
+    }
   }
 
   if (!auth.authenticated || !auth.user) {
     return (
-      <div className="arcana-commercial-panel" data-testid="account-auth-panel">
-        <div className="arcana-commercial-banner">
-          <User size={16} />
-          <div>
-            <strong>Tài khoản THE ARCANA (Miễn phí)</strong>
-            <p>
-              Đăng nhập miễn phí để nhận ngay 150 điểm AI mỗi 5 giờ &amp; 200 điểm mỗi tuần, mở khóa
-              trải bài Welcome Reading và quản lý gói dịch vụ. Bạn vẫn có thể xem Tarot Offline mà
-              không cần tài khoản.
-            </p>
+      <div className="arcana-commercial-panel arcana-onetap-inline" data-testid="account-auth-panel">
+        <div className="arcana-onetap-brand">
+          <div className="arcana-onetap-emblem" aria-hidden="true">
+            <MoonStar size={22} strokeWidth={1.6} />
           </div>
+          <span className="arcana-onetap-brand-name">THE ARCANA</span>
         </div>
 
-        <div className="arcana-auth-tabs">
-          <button
-            type="button"
-            className={mode === 'login' ? 'gold' : ''}
-            onClick={() => setMode('login')}
-          >
-            Đăng nhập
-          </button>
-          <button
-            type="button"
-            className={mode === 'register' ? 'gold' : ''}
-            onClick={() => setMode('register')}
-          >
-            Tạo tài khoản mới
-          </button>
-        </div>
+        <p className="arcana-onetap-sub">
+          Đăng nhập một chạm bằng Google để nhận miễn phí <strong>150 điểm AI / 5 giờ</strong> và{' '}
+          <strong>200 điểm / tuần</strong>, mở khóa trải bài và đồng bộ trên mọi thiết bị.
+        </p>
 
-        <form className="arcana-auth-form" onSubmit={handleSubmit}>
-          {mode === 'register' && (
-            <label>
-              <span>Tên hiển thị</span>
-              <input
-                type="text"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Ví dụ: Minh Anh"
-                maxLength={64}
-              />
-            </label>
-          )}
-          <label>
-            <span>Email</span>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="ban@example.com"
-              autoComplete="email"
-            />
-          </label>
-          <label>
-            <span>Mật khẩu (tối thiểu 8 ký tự)</span>
-            <input
-              type="password"
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-            />
-          </label>
-          <button type="submit" className="gold" disabled={busy}>
-            {busy ? 'Đang xử lý…' : mode === 'login' ? 'Đăng nhập' : 'Đăng ký miễn phí'}
-          </button>
-        </form>
+        <GoogleSignInButton
+          publicConfig={publicConfig ?? null}
+          enableOneTap
+          label="Tiếp tục với Google"
+          onAuthenticated={(next) => {
+            onAuthChange(next);
+            onNotify(
+              next.isNewUser
+                ? 'Chào mừng đến với THE ARCANA — gói FREE miễn phí đã sẵn sàng.'
+                : `Chào mừng ${next.user?.displayName || 'bạn'} quay lại.`
+            );
+          }}
+          onError={(msg) => onNotify(msg)}
+        />
+
+        <p className="arcana-onetap-assurance">
+          Không cần mật khẩu. Không cần xác minh email với ARCANA. Không cần thanh toán.
+        </p>
 
         <div className="arcana-legal-strip">
           <button type="button" onClick={() => onOpenLegal('privacy')}>
@@ -674,9 +626,26 @@ export function AccountPanel({
   return (
     <div className="arcana-commercial-panel" data-testid="account-profile-panel">
       <div className="arcana-profile-card">
-        <div>
-          <strong>{auth.user.displayName}</strong>
-          <small>{auth.user.email}</small>
+        <div className="arcana-profile-identity">
+          {auth.user.avatarUrl ? (
+            <img
+              className="arcana-profile-avatar"
+              src={auth.user.avatarUrl}
+              alt={auth.user.displayName}
+              referrerPolicy="no-referrer"
+            />
+          ) : (
+            <div className="arcana-profile-avatar-fallback" aria-hidden="true">
+              <User size={18} />
+            </div>
+          )}
+          <div>
+            <strong>{auth.user.displayName}</strong>
+            <small>
+              {auth.user.email}
+              {auth.user.authProvider === 'google' ? ' · Google' : ''}
+            </small>
+          </div>
         </div>
         <button type="button" className="gold" onClick={onOpenPricing}>
           <CreditCard size={14} /> Nâng cấp gói
@@ -698,6 +667,15 @@ export function AccountPanel({
         </button>
         <button type="button" onClick={handleLogout}>
           <LogOut size={14} /> Đăng xuất
+        </button>
+        <button
+          type="button"
+          onClick={handleRevokeAllDevices}
+          disabled={busyRevokeAll}
+          data-testid="revoke-all-sessions-btn"
+        >
+          <ShieldOff size={14} />{' '}
+          {busyRevokeAll ? 'Đang thu hồi…' : 'Đăng xuất mọi thiết bị'}
         </button>
       </div>
 
