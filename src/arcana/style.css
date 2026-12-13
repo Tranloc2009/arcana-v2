@@ -1,0 +1,1570 @@
+/* Original THE ARCANA Stylesheet (Commit 03b496a88655746b5e43f4e8e5f94425ffaea955)
+ * Unlayered and scoped to main.arcana-shell so Tailwind base Preflight never overrides
+ * original visual design tokens AND bare element rules never leak into sibling modals. */
+
+main.arcana-shell {
+  height: 100dvh;
+  overflow: hidden;
+  isolation: isolate;
+  background: #100d18;
+  position: relative;
+  --gold: #e8ca92;
+  font:
+    14px "Be Vietnam Pro",
+    sans-serif;
+  color: #f4ead9;
+}
+.arcana-shell * {
+  box-sizing: border-box;
+}
+.arcana-shell button,
+.arcana-shell textarea,
+.arcana-shell select,
+.arcana-shell input {
+  font:
+    14px "Be Vietnam Pro",
+    sans-serif;
+  color: #f4ead9;
+}
+.arcana-shell button,
+.arcana-shell input,
+.arcana-shell select,
+.arcana-shell textarea {
+  background: none;
+  border: none;
+}
+.arcana-shell button,
+.arcana-shell .mini label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    background 0.2s,
+    box-shadow 0.2s;
+  padding: 10px;
+}
+.arcana-shell button:hover,
+.arcana-shell .mini label:hover {
+  color: #ffdc96;
+}
+.arcana-shell button:disabled {
+  cursor: default;
+}
+.arcana-shell button:focus-visible,
+.arcana-shell input:focus-visible,
+.arcana-shell select:focus-visible {
+  outline: 2px solid var(--gold);
+}
+.arcana-shell svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.55;
+  flex-shrink: 0;
+}
+.arcana-shell .room,
+.arcana-shell .shade,
+.arcana-shell .dust,
+.arcana-shell .scene {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.arcana-shell .room {
+  background: url(/room.webp) center center/100% 100%;
+  transition: transform 1.5s;
+  animation: enter 1.8s ease-out;
+}
+.arcana-shell .shade {
+  background:
+    radial-gradient(
+      ellipse 42% 31% at 50% 37%,
+      #090818dc 16%,
+      #0906168a 56%,
+      transparent 100%
+    ),
+    linear-gradient(
+      #090710ed,
+      transparent 21%,
+      #08041627 55%,
+      #0a051142 81%,
+      #090810ef
+    );
+  transition: background 1s;
+}
+main.arcana-shell:not(.home) .room {
+  transform: scale(1.28) translateY(-7%);
+}
+main.arcana-shell:not(.home) .shade {
+  background: linear-gradient(#090711ed, #10091d55 70%, #090710ee);
+}
+.arcana-shell .dust i {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: #ffdb85;
+  box-shadow: 0 0 7px 1px #ffc873;
+  animation: rise 8s infinite ease-in-out;
+  opacity: 0;
+}
+@keyframes rise {
+  50% {
+    opacity: 0.85;
+    transform: translate(16px, -48px);
+  }
+  100% {
+    transform: translate(6px, -90px);
+  }
+}
+@keyframes enter {
+  from {
+    transform: scale(1.06);
+  }
+}
+.arcana-shell .scene {
+  pointer-events: auto;
+  touch-action: none;
+}
+.arcana-shell .scene canvas {
+  filter: drop-shadow(0 12px 9px #08020bcc);
+}
+.arcana-shell .hit {
+  position: absolute;
+  padding: 0;
+  pointer-events: none;
+  border-radius: 6%;
+  background-size: 100% 100%;
+  z-index: 1;
+}
+.arcana-shell .flat {
+  pointer-events: auto;
+  box-shadow: 0 2px 5px #0008;
+}
+.arcana-shell .hit:focus-visible {
+  z-index: 3;
+}
+.arcana-shell header,
+.arcana-shell footer,
+.arcana-shell .tools,
+.arcana-shell nav,
+.arcana-shell .row,
+.arcana-shell .controls,
+.arcana-shell .actions,
+.arcana-shell .mini,
+.arcana-shell form,
+.arcana-shell .orn,
+.arcana-shell .line,
+.arcana-shell label {
+  display: flex;
+  align-items: center;
+}
+.arcana-shell header,
+.arcana-shell footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  justify-content: space-between;
+  z-index: 4;
+  padding: 0 3.5vw;
+}
+.arcana-shell header {
+  top: 0;
+  height: 80px;
+  background: #09071070;
+  border-bottom: 1px solid #eac48333;
+  backdrop-filter: blur(13px);
+}
+.arcana-shell .brand {
+  font: 500 24px "Cormorant Garamond", serif;
+  letter-spacing: 3px;
+  color: var(--gold);
+  padding: 0;
+}
+.arcana-shell .brand svg {
+  width: 34px;
+  height: 34px;
+  stroke-width: 1.25;
+}
+.arcana-shell nav {
+  height: 100%;
+  gap: 2vw;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.arcana-shell nav button {
+  height: 100%;
+  white-space: nowrap;
+  position: relative;
+}
+.arcana-shell nav .active {
+  color: var(--gold);
+}
+.arcana-shell nav .active:after {
+  content: "";
+  height: 2px;
+  background: var(--gold);
+  position: absolute;
+  inset: auto 6px 0;
+  box-shadow: 0 -3px 15px #efc57980;
+}
+.arcana-shell .tools {
+  gap: 12px;
+}
+.arcana-shell .tools button,
+.arcana-shell .show {
+  background: #100d19aa;
+  border: 1px solid #d8c39a55;
+  border-radius: 50%;
+  color: var(--gold);
+}
+.arcana-shell article,
+.arcana-shell .prompt,
+.arcana-shell .actions {
+  position: absolute;
+  text-align: center;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  top: 36%;
+  width: min(560px, 86vw);
+  z-index: 2;
+}
+.arcana-shell .orn {
+  gap: 12px;
+  justify-content: center;
+  font-size: 21px;
+  color: var(--gold);
+}
+.arcana-shell .orn span {
+  height: 1px;
+  width: 72px;
+  background: linear-gradient(90deg, transparent, var(--gold));
+}
+.arcana-shell .orn span:last-child {
+  transform: rotate(180deg);
+}
+.arcana-shell h1,
+.arcana-shell h2 {
+  font:
+    500 clamp(37px, 6.6vh, 62px)/1.09 "Cormorant Garamond",
+    serif;
+  margin: 6px 0 24px;
+  color: #fff1d8;
+  text-shadow: 0 3px 17px #080417;
+}
+.arcana-shell h2 {
+  font-size: 36px;
+  margin: 0;
+}
+.arcana-shell .field,
+.arcana-shell form {
+  display: flex;
+  background: #110e1be8;
+  border: 1px solid #d8b37299;
+  border-radius: 15px;
+  padding: 17px 19px;
+  gap: 12px;
+  text-align: left;
+  box-shadow: 0 9px 30px #10091d66;
+}
+.arcana-shell .field:focus-within {
+  border-color: var(--gold);
+}
+.arcana-shell textarea,
+.arcana-shell input {
+  min-width: 0;
+  width: 100%;
+  resize: none;
+  line-height: 1.6;
+  padding: 0;
+  outline: none;
+}
+.arcana-shell textarea::placeholder,
+.arcana-shell input::placeholder {
+  color: #c3bcca;
+}
+.arcana-shell .field svg,
+.arcana-shell .select svg,
+.arcana-shell footer svg,
+.arcana-shell .row svg,
+.arcana-shell small,
+.arcana-shell .mini svg {
+  color: var(--gold);
+}
+.arcana-shell .field small {
+  align-self: flex-end;
+  color: #aca2b1;
+  font-size: 11px;
+}
+.arcana-shell .controls,
+.arcana-shell .actions {
+  gap: 13px;
+  justify-content: center;
+  margin-top: 16px;
+}
+.arcana-shell .controls button,
+.arcana-shell .actions button,
+.arcana-shell .gold,
+.arcana-shell .unfold {
+  border: 1px solid #bd9969aa;
+  border-radius: 30px;
+  background: #161020ed;
+  padding: 0 23px;
+  height: 50px;
+}
+.arcana-shell .controls .select {
+  flex: 1;
+}
+.arcana-shell .select svg:last-child {
+  margin-left: auto;
+  width: 16px;
+}
+.arcana-shell .gold,
+.arcana-shell .actions .gold,
+.arcana-shell .controls .gold {
+  background: linear-gradient(110deg, #f2d598, #f9e3af 45%, #d9b071);
+  color: #291922;
+  font-weight: 600;
+  border-color: #ffe4ae;
+  box-shadow: 0 3px 22px #ffa63626;
+}
+.arcana-shell .controls .gold {
+  flex: 1.25;
+}
+.arcana-shell .gold:hover {
+  box-shadow: 0 0 24px #ffcb746e;
+  color: #301921;
+}
+.arcana-shell .gold svg:last-child {
+  margin-left: auto;
+}
+.arcana-shell footer {
+  bottom: 0;
+  height: 75px;
+  pointer-events: none;
+}
+.arcana-shell footer button {
+  pointer-events: auto;
+  color: #e1d8cd;
+  font-size: 13px;
+  text-shadow: 0 2px 4px black;
+}
+.arcana-shell footer button:first-child {
+  border-radius: 30px;
+  border: 1px solid #eac78d61;
+  background: #110e1cbd;
+  padding: 12px 18px;
+}
+.arcana-shell .prompt {
+  top: 24%;
+  width: 90%;
+  pointer-events: none;
+}
+.arcana-shell .prompt small {
+  letter-spacing: 3px;
+}
+.arcana-shell .prompt h2 {
+  margin-top: 10px;
+}
+.arcana-shell .actions {
+  top: auto;
+  bottom: 6%;
+  transform: translateX(-50%);
+  width: auto;
+  white-space: nowrap;
+}
+.arcana-shell.fan .prompt {
+  top: 15%;
+}
+.arcana-shell.fan .actions {
+  bottom: 3%;
+}
+.arcana-shell .veil {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  background: #06050db3;
+  backdrop-filter: blur(9px);
+  display: grid;
+  place-items: center;
+}
+.arcana-shell section,
+.arcana-shell aside {
+  background: #14111ef7;
+  border: 1px solid #d4ae7057;
+  border-radius: 22px;
+  padding: 24px;
+  width: min(94vw, 530px);
+  max-height: 90dvh;
+  overflow: auto;
+  box-shadow: 0 20px 75px #0008;
+  scrollbar-width: thin;
+  scrollbar-color: #755d49 transparent;
+}
+.arcana-shell .row,
+.arcana-shell label,
+.arcana-shell .line {
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.arcana-shell label,
+.arcana-shell .line {
+  border-bottom: 1px solid #fff1;
+  padding: 10px 0;
+  width: 100%;
+  margin: 0;
+}
+.arcana-shell .line button {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.arcana-shell label input {
+  width: auto;
+  accent-color: #e4c789;
+}
+.arcana-shell select,
+.arcana-shell .mini button,
+.arcana-shell .mini label,
+.arcana-shell .row input,
+.arcana-shell .chat textarea {
+  background: #251f30;
+  border-radius: 12px;
+  padding: 10px;
+  max-width: 60%;
+  border: 1px solid #dfba802f;
+}
+.arcana-shell .mini {
+  gap: 6px;
+  margin: 12px 0;
+}
+.arcana-shell .mini button,
+.arcana-shell .mini label {
+  font-size: 12px;
+  gap: 4px;
+  width: auto;
+}
+.arcana-shell .mini svg {
+  width: 15px;
+}
+.arcana-shell p {
+  line-height: 1.75;
+  color: #e3dbe2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 10px 0;
+}
+.arcana-shell .viewer {
+  position: relative;
+  height: 39vh;
+}
+.arcana-shell .grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 15px;
+}
+.arcana-shell .grid button {
+  flex-direction: column;
+  font-size: 12px;
+  padding: 0;
+}
+.arcana-shell .grid img {
+  width: 100%;
+  border-radius: 6px;
+}
+.arcana-shell section[aria-label="Thư viện"] {
+  width: min(94vw, 760px);
+}
+.arcana-shell .preview {
+  display: block;
+  margin: 15px auto;
+  max-height: 54vh;
+  max-width: 100%;
+}
+.arcana-shell aside {
+  position: absolute;
+  top: 12%;
+  bottom: 4%;
+  right: 3%;
+  width: min(40%, 510px);
+  display: flex;
+  flex-direction: column;
+  z-index: 5;
+}
+.arcana-shell aside .chat {
+  overflow: auto;
+  flex: 1;
+  scrollbar-width: thin;
+  padding-right: 8px;
+}
+.arcana-shell .chat textarea {
+  max-width: 100%;
+}
+.arcana-shell .question {
+  color: var(--gold);
+  background: #292235;
+  border-radius: 15px;
+  padding: 12px;
+}
+.arcana-shell .answer {
+  line-height: 1.85;
+}
+.arcana-shell form {
+  padding: 3px 10px;
+}
+.arcana-shell .unfold,
+.arcana-shell .show {
+  position: absolute;
+  bottom: 30px;
+  right: 20px;
+  z-index: 6;
+}
+.arcana-shell .show {
+  border-radius: 30px;
+}
+.arcana-shell div[role="status"] {
+  position: absolute;
+  bottom: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #241c2e;
+  border: 1px solid var(--gold);
+  padding: 16px 20px;
+  border-radius: 15px;
+  z-index: 12;
+  width: max-content;
+  max-width: 90%;
+}
+.arcana-shell .packs {
+  padding: 12px 0;
+  border-block: 1px solid #ebca9133;
+  margin-block: 10px;
+}
+.arcana-shell .packs summary {
+  cursor: pointer;
+  color: var(--gold);
+  font-size: 14px;
+  font-weight: 500;
+}
+/* Subtle Hybrid Edition indicators inside reading panel */
+.arcana-shell .hybrid-badge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-radius: 10px;
+  border: 1px solid #e8ca9240;
+  background: #191126bf;
+  padding: 7px 11px;
+  margin-bottom: 10px;
+  font-size: 11px;
+  color: var(--gold);
+}
+.arcana-shell .hybrid-badge-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.arcana-shell .hybrid-badge-left svg {
+  width: 14px;
+  height: 14px;
+}
+.arcana-shell .hybrid-badge-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.arcana-shell .hybrid-meta-box {
+  margin: -2px 0 12px;
+  border-radius: 10px;
+  border: 1px solid #e8ca9233;
+  background: #0e0a18b5;
+  padding: 7px 10px;
+}
+.arcana-shell .hybrid-meta-box > summary {
+  cursor: pointer;
+  font-size: 11px;
+  color: #e8ca92d9;
+}
+.arcana-shell .hybrid-meta-box .arcana-dev-panel {
+  margin-top: 8px;
+}
+.arcana-shell .hybrid-meta-box .arcana-dev-panel p {
+  margin: 2px 0;
+  line-height: 1.45;
+  white-space: normal;
+}
+.arcana-shell .hybrid-meta-box .arcana-dev-panel button {
+  padding: 4px 6px;
+  font-size: 11px;
+}
+.arcana-shell .hybrid-meta-box .arcana-dev-panel svg {
+  width: 14px;
+  height: 14px;
+}
+.arcana-shell .hybrid-error-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-radius: 14px;
+  border: 1px solid #f43f5e59;
+  background: #4c051999;
+  padding: 12px 14px;
+  margin: 10px 0;
+  font-size: 12px;
+  color: #ffe4e6;
+}
+.arcana-shell .hybrid-error-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.arcana-shell .hybrid-error-head svg {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: #fda4af;
+}
+.arcana-shell .hybrid-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.arcana-shell .hybrid-error-actions button {
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 10px;
+  font-size: 12px;
+  border: 1px solid #e8ca9255;
+  background: #1b1329cc;
+}
+.arcana-shell .hybrid-error-actions button.gold {
+  border-radius: 10px;
+  height: 34px;
+  padding: 0 13px;
+}
+@media (max-width: 1000px) {
+  .arcana-shell .brand {
+    font-size: 18px;
+    letter-spacing: 1px;
+  }
+  .arcana-shell nav {
+    gap: 0;
+    left: 53%;
+  }
+  .arcana-shell nav button {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .arcana-shell .room {
+    background-size: cover;
+  }
+  .arcana-shell .actions {
+    bottom: 11%;
+  }
+}
+@media (max-width: 700px) {
+  .arcana-shell header {
+    height: 60px;
+  }
+  .arcana-shell .brand svg {
+    width: 26px;
+  }
+  .arcana-shell .tools {
+    gap: 6px;
+  }
+  .arcana-shell .tools button {
+    padding: 7px;
+  }
+  .arcana-shell nav {
+    position: fixed;
+    top: calc(100dvh - 64px);
+    width: 100vw;
+    left: 50%;
+    justify-content: space-evenly;
+    height: 64px;
+    background: #100d19fa;
+    border-top: 1px solid #eed19844;
+  }
+  .arcana-shell nav button {
+    flex-direction: column;
+    font-size: 11px;
+  }
+  .arcana-shell header {
+    backdrop-filter: none;
+    background: #0d0a14ad;
+  }
+  main.arcana-shell:not(.home) nav {
+    display: none;
+  }
+  .arcana-shell .room {
+    background-size: 155% 100%;
+  }
+  .arcana-shell .shade {
+    background: linear-gradient(
+      #09081388,
+      transparent 18%,
+      #0a0616b5 35%,
+      #0a061651 72%,
+      #08060fea
+    );
+  }
+  .arcana-shell article {
+    top: 35%;
+    width: 91%;
+  }
+  .arcana-shell h1 {
+    font-size: clamp(31px, 9.3vw, 44px);
+    margin: 4px 0 16px;
+  }
+  .arcana-shell .field {
+    padding: 12px;
+    gap: 7px;
+  }
+  .arcana-shell .controls {
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .arcana-shell .controls button,
+  .arcana-shell .actions button {
+    font-size: 12px;
+    padding: 0 12px;
+    gap: 6px;
+    height: 44px;
+  }
+  .arcana-shell .controls .gold svg:first-child {
+    display: none;
+  }
+  .arcana-shell.home footer {
+    bottom: 65px;
+    height: 50px;
+    justify-content: center;
+  }
+  .arcana-shell.home footer button {
+    font-size: 11px;
+    padding: 6px;
+    border: none;
+    background: transparent;
+  }
+  .arcana-shell.home footer button:last-child {
+    display: none;
+  }
+  .arcana-shell .prompt h2,
+  .arcana-shell h2 {
+    font-size: 27px;
+  }
+  .arcana-shell .prompt small {
+    font-size: 10px;
+  }
+  .arcana-shell .actions,
+  .arcana-shell.fan .actions {
+    bottom: 10%;
+    font-size: 12px;
+  }
+  .arcana-shell footer {
+    height: 56px;
+  }
+  .arcana-shell footer button:first-child {
+    padding: 7px;
+    font-size: 11px;
+  }
+  .arcana-shell.fan .prompt {
+    top: 14%;
+  }
+  .arcana-shell.fan .prompt h2 {
+    font-size: 22px;
+    margin: 4px;
+  }
+  .arcana-shell .grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .arcana-shell aside {
+    width: 100%;
+    right: 0;
+    top: 46%;
+    bottom: 0;
+    border-radius: 22px 22px 0 0;
+    padding: 12px 16px;
+  }
+  .arcana-shell aside .row {
+    margin: 0;
+  }
+  .arcana-shell .chat p {
+    font-size: 13px;
+  }
+  .arcana-shell .mini {
+    margin: 6px 0;
+  }
+  .arcana-shell .mini button {
+    padding: 8px;
+  }
+  .arcana-shell section {
+    padding: 16px;
+  }
+  .arcana-shell .unfold {
+    bottom: 9px;
+    height: 38px;
+  }
+  .arcana-shell .field textarea {
+    font-size: 16px;
+  }
+  .arcana-shell.read footer {
+    bottom: auto;
+    top: 60px;
+  }
+  .arcana-shell.read footer button {
+    font-size: 10px;
+  }
+}
+@media (max-height: 690px) {
+  .arcana-shell header {
+    height: 54px;
+  }
+  .arcana-shell .orn {
+    display: none;
+  }
+  .arcana-shell .field {
+    padding: 8px;
+  }
+  .arcana-shell .controls button {
+    height: 40px;
+  }
+  .arcana-shell article {
+    top: 35%;
+  }
+  .arcana-shell.fan .prompt {
+    top: 15%;
+  }
+  .arcana-shell.fan .prompt small {
+    display: none;
+  }
+  .arcana-shell.home footer {
+    height: 38px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arcana-shell * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+@media (max-width: 700px) {
+  .arcana-shell.read footer span {
+    display: none;
+  }
+  .arcana-shell.read footer button:first-child {
+    padding: 9px;
+  }
+  .arcana-shell.read footer {
+    width: 60px;
+  }
+}
+.arcana-shell .scene.aiming::after {
+  content: "";
+  position: absolute;
+  left: 28%;
+  top: 20.9%;
+  width: 44%;
+  height: 16.2%;
+  border: 1px dashed #f2d598;
+  border-radius: 15px;
+  box-shadow: inset 0 0 28px #e4b17233;
+  pointer-events: none;
+}
+main.arcana-shell .resume {
+  position: absolute;
+  bottom: 2%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 1px solid #e8ca9255;
+  border-radius: 28px;
+  background: #171120df;
+  color: var(--gold);
+  z-index: 5;
+}
+.arcana-shell.flip .prompt {
+  top: 17%;
+}
+@media (max-width: 700px) {
+  .arcana-shell.home:has(.resume) footer {
+    justify-content: flex-start;
+  }
+  main.arcana-shell .resume {
+    bottom: 72px;
+    left: auto;
+    right: 4%;
+    transform: none;
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+  .arcana-shell.flip .prompt {
+    top: 15%;
+  }
+  .arcana-shell.fan .prompt h2 {
+    font-size: 19px;
+  }
+}
+@media (max-height: 640px) {
+  .arcana-shell.flip .prompt small,
+  .arcana-shell.fan .prompt small {
+    display: none;
+  }
+  .arcana-shell.flip .prompt h2,
+  .arcana-shell.fan .prompt h2 {
+    font-size: 19px;
+  }
+  .arcana-shell.fan .prompt,
+  .arcana-shell.flip .prompt {
+    top: 17%;
+  }
+}
+
+/* CKEY / XAH.IO DeepSeek Settings scoped inside THE ARCANA dialog */
+.arcana-shell .ckey-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 10px 0 12px;
+}
+.arcana-shell .ckey-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.arcana-shell .ckey-label {
+  font-size: 12px;
+  color: #e6d7bd;
+  line-height: 1.4;
+}
+.arcana-shell .ckey-masked {
+  color: #9be5b8;
+  font-weight: 500;
+}
+.arcana-shell .ckey-select,
+.arcana-shell .ckey-input {
+  width: 100%;
+  max-width: 100%;
+  background: #1b1427;
+  color: #f4efe6;
+  border: 1px solid #d9bd8345;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.arcana-shell .ckey-input::placeholder {
+  color: #f4efe666;
+}
+.arcana-shell .ckey-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+.arcana-shell .ckey-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid #d9bd8338;
+  border-radius: 12px;
+  background: #120c1d;
+  padding: 12px;
+}
+.arcana-shell .ckey-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.arcana-shell .ckey-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--gold);
+}
+.arcana-shell .ckey-status-tag {
+  font-size: 10.5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  padding: 3px 8px;
+  border-radius: 8px;
+  border: 1px solid #d9bd8340;
+  color: #e6d7bd;
+}
+.arcana-shell .ckey-status-tag.is-ok {
+  border-color: #34d39970;
+  background: #0d2b22;
+  color: #86efac;
+}
+.arcana-shell .ckey-status-tag.is-err {
+  border-color: #fb718570;
+  background: #2b1019;
+  color: #fda4af;
+}
+.arcana-shell .ckey-admin-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid #7145b555;
+  border-radius: 10px;
+  background: #1a112a;
+  padding: 9px 10px;
+}
+.arcana-shell .ckey-admin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.arcana-shell .ckey-admin-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: #e8daf8;
+}
+.arcana-shell .ckey-admin-form {
+  display: flex;
+  gap: 8px;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+.arcana-shell .ckey-admin-form .ckey-input {
+  flex: 1;
+}
+.arcana-shell .ckey-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.arcana-shell .ckey-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.arcana-shell .ckey-check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 2px;
+}
+.arcana-shell .ckey-check-row input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #d9bd83;
+}
+.arcana-shell .ckey-check-label {
+  display: inline;
+  border: none;
+  padding: 0;
+  margin: 0;
+  width: auto;
+  font-size: 11.5px;
+  color: #e3dbe2cc;
+  cursor: pointer;
+}
+.arcana-shell .ckey-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.arcana-shell .ckey-btn-gold,
+.arcana-shell .ckey-btn-secondary,
+.arcana-shell .ckey-btn-danger,
+.arcana-shell .ckey-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 9px;
+  padding: 7px 11px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.arcana-shell .ckey-btn-gold {
+  background: #d9bd83;
+  color: #0a0712;
+  border: 1px solid #e6cfa0;
+}
+.arcana-shell .ckey-btn-secondary {
+  background: #25193a;
+  color: #f4efe6;
+  border: 1px solid #d9bd8350;
+}
+.arcana-shell .ckey-btn-danger {
+  background: #2b121c;
+  color: #fecdd3;
+  border: 1px solid #fb718555;
+}
+.arcana-shell .ckey-btn-ghost {
+  background: transparent;
+  color: #d9bd83;
+  border: 1px solid #d9bd8345;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+.arcana-shell .ckey-notice {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  border: 1px solid #d9bd8340;
+  background: #1b1328;
+  color: #f4efe6;
+}
+.arcana-shell .ckey-notice.is-ok {
+  border-color: #34d39960;
+  background: #0d271f;
+  color: #bbf7d0;
+}
+.arcana-shell .ckey-notice.is-err {
+  border-color: #fb718560;
+  background: #2a1019;
+  color: #fecdd3;
+}
+.arcana-shell .ckey-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  border-top: 1px solid #ffffff14;
+  padding-top: 8px;
+  font-size: 11.5px;
+}
+.arcana-shell .ckey-stats > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: #cfc6d6;
+}
+.arcana-shell .ckey-stats strong {
+  color: #f4efe6;
+  font-weight: 500;
+  text-align: right;
+}
+.arcana-shell .ckey-last-err {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start !important;
+  gap: 6px;
+  color: #fda4af !important;
+  background: #29101a;
+  border: 1px solid #fb718540;
+  border-radius: 8px;
+  padding: 6px 8px;
+  margin-top: 2px;
+}
+@media (max-width: 560px) {
+  .arcana-shell .ckey-two-col {
+    grid-template-columns: 1fr;
+  }
+  .arcana-shell .ckey-admin-form {
+    flex-direction: column;
+  }
+}
+
+/* ============================================================================
+   THE ARCANA — PREMIUM READING INTERFACE 4.0 (Luxury Mystical Reading Canvas)
+   ============================================================================ */
+@keyframes arcanaGoldenReveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.arcana-reading-v4 {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 18px 20px;
+  margin: 10px 0 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(212, 175, 55, 0.2);
+  background: linear-gradient(
+    180deg,
+    rgba(24, 17, 38, 0.92) 0%,
+    rgba(16, 11, 26, 0.96) 100%
+  );
+  color: #f4efe6;
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+  line-height: 1.72;
+  text-align: left;
+}
+
+.arcana-reading-v4--compact {
+  padding: 15px 16px;
+  gap: 15px;
+}
+
+.arcana-reading-v4 p {
+  margin: 0;
+  white-space: normal;
+}
+
+.arcana-reading-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.16);
+}
+
+.arcana-reading-title {
+  margin: 0;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0.015em;
+  color: #e8ca92;
+}
+
+.arcana-reading-v4--compact .arcana-reading-title {
+  font-size: 20px;
+}
+
+.arcana-reading-overview {
+  font-size: 14.5px;
+  line-height: 1.72;
+  color: #f6f1e8;
+}
+
+.arcana-reading-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.arcana-reading-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.arcana-section-heading {
+  margin: 0;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: #e6c98e;
+  letter-spacing: 0.01em;
+}
+
+.arcana-section-summary {
+  font-size: 14px;
+  line-height: 1.72;
+  color: rgba(244, 239, 230, 0.9);
+}
+
+.arcana-smart-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.arcana-smart-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13.8px;
+  line-height: 1.68;
+  color: rgba(244, 239, 230, 0.9);
+}
+
+.arcana-smart-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: #d4af37;
+  margin-top: 9px;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.arcana-smart-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.arcana-smart-label {
+  color: #f3dfb0;
+  font-weight: 600;
+}
+
+/* GoldenInsightCard — Champagne Gold Luxury Highlight (No thick left bar) */
+.arcana-golden-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.arcana-golden-card {
+  position: relative;
+  border-radius: 14px;
+  padding: 15px 17px;
+  border: 1px solid rgba(212, 175, 55, 0.36);
+  background: linear-gradient(
+    135deg,
+    rgba(212, 175, 55, 0.12) 0%,
+    rgba(35, 24, 52, 0.82) 100%
+  );
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(247, 231, 183, 0.14);
+  animation: arcanaGoldenReveal 0.38s ease-out both;
+}
+
+.arcana-golden-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 6px;
+}
+
+.arcana-golden-icon {
+  width: 14px;
+  height: 14px;
+  color: #e6c77a;
+  flex-shrink: 0;
+}
+
+.arcana-golden-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #e6c77a;
+}
+
+.arcana-golden-text {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 17.5px;
+  font-weight: 500;
+  line-height: 1.52;
+  color: #fbf3df;
+}
+
+/* Compact Per-Card Details Drawer */
+.arcana-cards-disclosure {
+  border-top: 1px solid rgba(212, 175, 55, 0.14);
+  padding-top: 12px;
+}
+
+.arcana-reading-v4 .arcana-disclosure-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  background: rgba(25, 17, 39, 0.78);
+  color: #e8ca92;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.arcana-reading-v4 .arcana-disclosure-trigger:hover {
+  border-color: rgba(212, 175, 55, 0.5);
+  background: rgba(34, 24, 52, 0.92);
+}
+
+.arcana-disclosure-icon,
+.arcana-disclosure-chevron {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.arcana-card-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.arcana-card-row {
+  border-radius: 10px;
+  border: 1px solid rgba(212, 175, 55, 0.16);
+  background: rgba(14, 9, 23, 0.72);
+  padding: 10px 12px;
+}
+
+.arcana-card-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+
+.arcana-card-name {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 16.5px;
+  font-weight: 500;
+  color: #f4efe6;
+}
+
+.arcana-card-meta {
+  font-size: 11.5px;
+  color: rgba(232, 202, 146, 0.82);
+}
+
+.arcana-card-interp {
+  font-size: 13px;
+  line-height: 1.62;
+  color: rgba(244, 239, 230, 0.86);
+}
+
+.arcana-card-symbols {
+  margin-top: 5px !important;
+  font-size: 11.5px;
+  color: rgba(244, 239, 230, 0.54);
+}
+
+/* Honest Limitations */
+.arcana-limitations-box {
+  border-top: 1px solid rgba(212, 175, 55, 0.14);
+  padding-top: 11px;
+  font-size: 12.5px;
+  color: rgba(244, 239, 230, 0.74);
+}
+
+.arcana-limitations-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #dcc38f;
+  font-weight: 500;
+  margin-bottom: 5px;
+}
+
+.arcana-limitations-icon {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.arcana-limitations-list {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  line-height: 1.55;
+}
+
+/* Truncation Notice */
+.arcana-truncation-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(245, 158, 11, 0.42);
+  background: rgba(69, 39, 12, 0.42);
+  padding: 9px 12px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #fde68a;
+}
+
+.arcana-truncation-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Interactive Follow-up Suggestions */
+.arcana-followup-strip {
+  border-top: 1px solid rgba(212, 175, 55, 0.16);
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.arcana-followup-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: rgba(232, 202, 146, 0.82);
+}
+
+.arcana-followup-icon {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.arcana-followup-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.arcana-reading-v4 .arcana-followup-btn {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid rgba(212, 175, 55, 0.26);
+  background: rgba(28, 20, 44, 0.78);
+  color: rgba(244, 239, 230, 0.94);
+  padding: 9px 12px;
+  font-size: 12.5px;
+  line-height: 1.48;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.arcana-reading-v4 .arcana-followup-btn:hover:not(:disabled) {
+  border-color: rgba(212, 175, 55, 0.55);
+  background: rgba(41, 29, 64, 0.94);
+  color: #fbf3df;
+}
+
+.arcana-reading-v4 .arcana-followup-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arcana-golden-card {
+    animation: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .arcana-reading-v4 {
+    padding: 14px 13px;
+    gap: 14px;
+  }
+  .arcana-reading-title {
+    font-size: 19px;
+  }
+  .arcana-golden-text {
+    font-size: 16px;
+  }
+}
+
+

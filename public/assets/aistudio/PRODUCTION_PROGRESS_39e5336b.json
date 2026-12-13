@@ -1,0 +1,12 @@
+{
+  "version": "3.1.0-rc2-hotfix",
+  "completionPct": 100,
+  "currentStage": "V3_1_RC2_HOTFIX_PACKAGED",
+  "totalEntries": 10000,
+  "schemaErrors": 0,
+  "typescriptErrors": 0,
+  "parity200": "200/200",
+  "adversarial300Distinct": "300/300",
+  "humanParticipantsCount": 0,
+  "updatedAt": "2026-12-12T11:41:00Z"
+}

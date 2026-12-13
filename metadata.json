@@ -1,0 +1,8 @@
+{
+  "name": "ARCANA MINI — AI Tarot Lab",
+  "description": "Phòng thử nghiệm Tarot AI tiếng Việt với đầy đủ 78 lá Rider–Waite–Smith, trải bài tương tác, hội thoại phản tư và Developer Benchmark Lab.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

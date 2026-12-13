@@ -1,0 +1,1524 @@
+{
+  "auditVersion": "3.0.0-patch01",
+  "generatedAtUtc": "2026-12-12T09:08:20.443588+00:00",
+  "summaryMetrics": {
+    "totalEntries": 10000,
+    "v2TextChangedFromV1": 472,
+    "v2TextUnchangedFromV1": 9528,
+    "boilerplateInferenceStepsCount": 10000,
+    "activeSpreadOnlyCount": 172,
+    "generalTopicEntryCount": 2340,
+    "conflatedStudyContextCount": 38,
+    "ungroundedOtherEmotionSuspectCount": 0,
+    "clichePhraseSuspectCount": 3,
+    "contentPacksTotalBytes": 38121644,
+    "contentPacksTotalMB": 36.36,
+    "runtimeEngineVerified": false
+  },
+  "specialInspections": {
+    "AIE-SIT-000728": {
+      "requiredContext": [
+        "study_cramming_or_skipping"
+      ],
+      "text": "Trước áp lực thi cử và nỗi sợ không đủ giỏi, lá Hiệp Sĩ Gậy ngược chỉ ra đúng kiểu học đang làm bạn mất tự tin nhất: hứng lên thì thức khuya cày liền nhiều tiếng, hôm sau kiệt sức lại bỏ bẵng cả hai ba ngày rồi tự trách mình thiếu bản lĩnh. Nhịp học thất thường kiểu nước rút như vậy khiến kiến thức khó đọng lại và làm cảm giác bất an tăng vọt trước ngày thi. Tuần này, hãy bỏ hẳn mục tiêu học dồn ấn tượng và đổi sang kỷ luật nhàm chán nhưng đều đặn: chốt đúng chín mươi phút học mỗi ngày vào cùng một khung giờ, dù bận hay mệt vẫn giữ tối thiểu ba mươi phút ôn bài cốt lõi, và không thức quá khuya. Sự ổn định đều đặn suốt bảy ngày liền sẽ xây lại niềm tin vào năng lực của bạn nhanh hơn bất kỳ đêm thức trắng nào."
+    },
+    "AIE-TOPIC-000093": {
+      "requiredContext": [],
+      "text": "Page of Cups xuôi rất dễ thương — nó giống như một lời hỏi thăm bất ngờ, một cử chỉ quan tâm nhỏ vụng về nhưng thật lòng, hay cảm giác tim hơi đập nhanh khi thấy tên ai đó hiện lên màn hình. Nếu bạn đang hỏi về người mới quen, họ có vẻ khá tinh tế và có thiện cảm chân thành, dù cách thể hiện đôi khi còn hơi ngại ngùng. Cứ đáp lại nhẹ nhàng để họ thấy thoải mái mở lòng hơn."
+    }
+  },
+  "findingsCount": 213,
+  "findings": [
+    {
+      "id": "AIE-CONV-000202",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000203",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000204",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000205",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000206",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000207",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000208",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000210",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000211",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000212",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000213",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000214",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000215",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000216",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000218",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000219",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000220",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000221",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000222",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000223",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000224",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000226",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000227",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000228",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000229",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000230",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000231",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000232",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000234",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000235",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000236",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000237",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000238",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000239",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000240",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000242",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000243",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000244",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000245",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000246",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000247",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000248",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000250",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000251",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000252",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000253",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000254",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000255",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000256",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000258",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000259",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000260",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000261",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000262",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000263",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000264",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000266",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000267",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000268",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000269",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000270",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000271",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000272",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000274",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000275",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000276",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000277",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000278",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000279",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000280",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000282",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000283",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000284",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000286",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000287",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000288",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000290",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000291",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000292",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000293",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000294",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000295",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000296",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000298",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000299",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000300",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000301",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000302",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000303",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000304",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000306",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000307",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000308",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000309",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000310",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000311",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000312",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000314",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000315",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000316",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000317",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000318",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000319",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000320",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000322",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000323",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000324",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000325",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000326",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000327",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000328",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000330",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000331",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000332",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000333",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000334",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000335",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000336",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000338",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000339",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000340",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000341",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000342",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000343",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000346",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000347",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000348",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000349",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000350",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000351",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000352",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000354",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000355",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000356",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000357",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000358",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000359",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000360",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000362",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000363",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000364",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000365",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000366",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000367",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000368",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000370",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000371",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000372",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000373",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000374",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000376",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000378",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000379",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000380",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000381",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000382",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000383",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000384",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000386",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000387",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000388",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000389",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000390",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000391",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000392",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000394",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000395",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000396",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000397",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000398",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000399",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-CONV-000400",
+      "errorType": "active_spread_only_context",
+      "severity": "HIGH",
+      "cause": "Fragment only lists active_spread without specific real-world context gating",
+      "fixPlan": "Audit text; replace active_spread with atomic context requirements or empty general symbolic fallback"
+    },
+    {
+      "id": "AIE-TOPIC-001512",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-TOPIC-000490",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-TOPIC-000497",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-TOPIC-000498",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-TOPIC-000574",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-TOPIC-000585",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-TOPIC-000622",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-DEEP-000342",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-PAIR-001811",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-PAIR-001901",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-PAIR-001911",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-PAIR-002031",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-PAIR-002251",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-PAIR-001136",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-PAIR-001280",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-PAIR-001286",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-PAIR-001316",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-PAIR-000196",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-PAIR-000316",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-PAIR-000966",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-MULTI-001176",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-MULTI-000186",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-MULTI-000210",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-CONV-000466",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-CONV-000840",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-CONV-001076",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-CONV-001246",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-CONV-001296",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-CONV-001434",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-CONV-001536",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-SIT-000418",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-SIT-000468",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-SIT-000728",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-SIT-000754",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-SIT-000078",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-SIT-000208",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-SIT-000348",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-SIT-000358",
+      "errorType": "conflated_study_context",
+      "severity": "HIGH",
+      "cause": "Uses conflated study_cramming_or_skipping context mixing cramming, sleep deprivation, skipping, and exam failure",
+      "fixPlan": "Split into atomic study_* contexts and gate strictly to behaviors explicitly mentioned"
+    },
+    {
+      "id": "AIE-CONV-000221",
+      "errorType": "banned_cliche_phrase",
+      "severity": "MEDIUM",
+      "cause": "Contains overused mystical/self-help cliché phrase",
+      "fixPlan": "Rewrite in grounded Arcana Signature Language"
+    },
+    {
+      "id": "AIE-CONV-000357",
+      "errorType": "banned_cliche_phrase",
+      "severity": "MEDIUM",
+      "cause": "Contains overused mystical/self-help cliché phrase",
+      "fixPlan": "Rewrite in grounded Arcana Signature Language"
+    },
+    {
+      "id": "AIE-CONV-000749",
+      "errorType": "banned_cliche_phrase",
+      "severity": "MEDIUM",
+      "cause": "Contains overused mystical/self-help cliché phrase",
+      "fixPlan": "Rewrite in grounded Arcana Signature Language"
+    }
+  ]
+}

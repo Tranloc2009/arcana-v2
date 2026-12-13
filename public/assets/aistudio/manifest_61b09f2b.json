@@ -1,0 +1,1211 @@
+{
+  "name": "ARCANA-KNOWLEDGE-CORPUS-10K-V3.1-RC2-HOTFIX",
+  "version": "3.1.0-rc2-hotfix",
+  "generatedAt": "2026-12-12T11:41:00Z",
+  "totalFiles": 240,
+  "totalSizeBytes": 182655945,
+  "coreEntries": 10000,
+  "humanParticipantsCount": 0,
+  "files": [
+    {
+      "path": "BEFORE_AFTER_REPORT.md",
+      "sizeBytes": 488937,
+      "sha256": "d7c3839ed0cd950cfb350709e1717b1a9a6899fa88f2d3749c04e077a326b1e3"
+    },
+    {
+      "path": "BUG_TRACKER.json",
+      "sizeBytes": 14195,
+      "sha256": "63a189f322155a034ea9e98c15c93ac0c53b8d296921c6449bdc32151538a083"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "sizeBytes": 13538,
+      "sha256": "970c9c91648cc14f1bf79ac42b5332ce7fe6c9519b1eb5dc9c1ef9d50e43370c"
+    },
+    {
+      "path": "CHECKPOINT.json",
+      "sizeBytes": 291,
+      "sha256": "50cc39ac7a38bffeb31215e4acc61938752b59ccc230fedc2325d4fe52640d6b"
+    },
+    {
+      "path": "COMPARATIVE_EVALUATION.md",
+      "sizeBytes": 6469,
+      "sha256": "29a143b80cd97b79252b79420c4728675b09e660ae79dd661d56644be01e9266"
+    },
+    {
+      "path": "CORPUS_V2_AUDIT.json",
+      "sizeBytes": 74089,
+      "sha256": "27c9491a8f27dd9073f9d2acd1415599d3b52f226d81e97a1d4c40409ec1fb6c"
+    },
+    {
+      "path": "EDITORIAL_QUALITY_REPORT.md",
+      "sizeBytes": 1443,
+      "sha256": "c427d68d50d55c085b527ca818e3d516e18b2c573ec548d4dcf5ed5f237be26a"
+    },
+    {
+      "path": "FINAL_QUALITY_REPORT.md",
+      "sizeBytes": 5449,
+      "sha256": "80d7c2d13b2bfa4ecf29b5aa1080af70d84d613f75e3a1c79d15ea7b490d0a53"
+    },
+    {
+      "path": "HANDOFF_TO_CODEX.md",
+      "sizeBytes": 5317,
+      "sha256": "42347c8951123e985681221f7c251be7c5eed25b8f424533321fb5afbf363377"
+    },
+    {
+      "path": "HOTFIX_REPORT.md",
+      "sizeBytes": 5684,
+      "sha256": "a72e9e7ba9f446552ddd576af5a436867543fcda5c0cf81e01d2abc2122218f3"
+    },
+    {
+      "path": "KNOWN_ISSUES.md",
+      "sizeBytes": 2990,
+      "sha256": "6b6cfe7e0de52a56855c5527fc0566ab50444084d76b2cf6a1e2f9406d2ba4ed"
+    },
+    {
+      "path": "LICENSE_NOTES.md",
+      "sizeBytes": 1546,
+      "sha256": "4fff9553ca7fa3fcb108abe4827abf649613463d6015ad1621d6fbdb3e8c7d4f"
+    },
+    {
+      "path": "PERFORMANCE_REPORT.md",
+      "sizeBytes": 2955,
+      "sha256": "1daf358d00a5428e3926b0cce94d0a801cdaca34c5ab4298fde6c5541ce8ec27"
+    },
+    {
+      "path": "PRODUCTION_PROGRESS.json",
+      "sizeBytes": 311,
+      "sha256": "39e5336ba5fff3a9a96a0acef64c06526f31824e5ffad8cf5ad8f046de74e925"
+    },
+    {
+      "path": "README.md",
+      "sizeBytes": 2075,
+      "sha256": "11e3b48dd6c2bf2641fa34793487e5920cfa12dd40be43ed586033e79c9142e5"
+    },
+    {
+      "path": "RUNTIME_PERFORMANCE_REPORT.md",
+      "sizeBytes": 1496,
+      "sha256": "7c3f0d1d4c6d162c11d62cabdeaf5bd4ddbc84e0a529af6c960205b7ecafb3a1"
+    },
+    {
+      "path": "SECURITY_PRIVACY_REPORT.md",
+      "sizeBytes": 3782,
+      "sha256": "58ce2e42be0d100186791549930f73b055b2661920886b4e2d5632860ff6be74"
+    },
+    {
+      "path": "atomic_facts/atomic_fact.schema.json",
+      "sizeBytes": 3401,
+      "sha256": "442b53decb4370376cae09b182eb5b8181666c91e6eae8e2a2d377e058ca2f2a"
+    },
+    {
+      "path": "atomic_facts/atomic_fact_rules.json",
+      "sizeBytes": 3025,
+      "sha256": "5ad374d748453e558cd021952189cb3fba04c9003901785785863825eef80ec3"
+    },
+    {
+      "path": "atomic_facts/fact_extraction_patterns.json",
+      "sizeBytes": 7008,
+      "sha256": "b47e59460df62fdebb678e191861408c85253f28f2222efc6c48c64808110381"
+    },
+    {
+      "path": "cards/cups.json",
+      "sizeBytes": 34039,
+      "sha256": "1201cbad5b3a0a6c022482df2b8556073a0ac631b41d55c58ace4822f498b010"
+    },
+    {
+      "path": "cards/major_arcana.json",
+      "sizeBytes": 51353,
+      "sha256": "2acdcd6ad52751fc9fb0ac9571df1395f731613a19633fe99a034542f3574231"
+    },
+    {
+      "path": "cards/pentacles.json",
+      "sizeBytes": 35363,
+      "sha256": "75b3fa0298670805a5cca6e19bb7ca5390ac9f3d220b2eada106b954856230f4"
+    },
+    {
+      "path": "cards/swords.json",
+      "sizeBytes": 33852,
+      "sha256": "ddc380051861c200d4ead59e3d59ef8a32135cae85dfc86a261b85b2a0bc0cb2"
+    },
+    {
+      "path": "cards/wands.json",
+      "sizeBytes": 32982,
+      "sha256": "5bd269ae9af9b39eba4c633e5881ee12c92a7bc49c34f091ae75c35685396ced"
+    },
+    {
+      "path": "combinations/complementary_pairs.jsonl",
+      "sizeBytes": 5611941,
+      "sha256": "0ff83d24c8cc95c81e19bc6e491c7fb4b1ec6b7eb89046c4f88ccdf84ee8cb96"
+    },
+    {
+      "path": "combinations/contrasting_pairs.jsonl",
+      "sizeBytes": 6292564,
+      "sha256": "c8180a00c221433f2e06f92d67f0e0d45940aeb844cce2360898fbcf85dc81b1"
+    },
+    {
+      "path": "combinations/reinforcing_pairs.jsonl",
+      "sizeBytes": 7685894,
+      "sha256": "20bf783056c6a82050b2e3d9440338022d239fa1c0a85f000715bfb73d03f7f8"
+    },
+    {
+      "path": "content_packs/index.json",
+      "sizeBytes": 2705,
+      "sha256": "c5372b911bb29d6be9cb9c083ac96eb7aff4204e28fff8f66aed6fe00ae99aa6"
+    },
+    {
+      "path": "content_packs/pack_base_meanings.json",
+      "sizeBytes": 904643,
+      "sha256": "36ffc23ad8f16a465d1af9a878c2ba23d4580d05b9644fdbd6bbaf75a8edd0eb"
+    },
+    {
+      "path": "content_packs/pack_combinations.json",
+      "sizeBytes": 19166535,
+      "sha256": "26da900323b43b43241c0f085a8ea8168e7b8983a35deb41cd877a9156ae5d31"
+    },
+    {
+      "path": "content_packs/pack_conversation.json",
+      "sizeBytes": 11884048,
+      "sha256": "78e0a94be89255800da406cee48f2f6a925325befa326d87b6757da81b52574f"
+    },
+    {
+      "path": "content_packs/pack_deep.json",
+      "sizeBytes": 3702748,
+      "sha256": "a1c998db3a3ac6fc67e3a4eb12f27b7a101d10587ac7c2be22a22165efac5d93"
+    },
+    {
+      "path": "content_packs/pack_multi_card.json",
+      "sizeBytes": 9747055,
+      "sha256": "ee27811f97fc299ec173c36d0990d699a8bf7f2351c40bb0bbfed6c917b23069"
+    },
+    {
+      "path": "content_packs/pack_positions.json",
+      "sizeBytes": 9280476,
+      "sha256": "4c4db769ff812ae2f85b00fe98bf1e37151fd7b336447835571f35d6646e1a52"
+    },
+    {
+      "path": "content_packs/pack_situations.json",
+      "sizeBytes": 6009365,
+      "sha256": "e7fb14c9fc77647e5afbd7f5ec2a8e1e0446bcc3db061233bbdd36755b468ea6"
+    },
+    {
+      "path": "content_packs/pack_topics.json",
+      "sizeBytes": 9430511,
+      "sha256": "c64af4796a685231cf88dc87f7b0fcea3b7ba45abb92311dc28bf605825f50ef"
+    },
+    {
+      "path": "conversation/clarification_rules.json",
+      "sizeBytes": 2055,
+      "sha256": "d9c6c2d16669bf0debf3d36683066c4bc0a3dd738e612193ab834f5a8c098b47"
+    },
+    {
+      "path": "conversation/conversation_examples.jsonl",
+      "sizeBytes": 1882122,
+      "sha256": "a1b44cecbc68301b55b388bd95492a5cfdbb2e2b903618f4b0f400f532364737"
+    },
+    {
+      "path": "conversation/follow_up_responses.jsonl",
+      "sizeBytes": 12149215,
+      "sha256": "b723716ff25208536fc7e1153d6e5037fb7ffbb17a22e44ab737c6257b4ece89"
+    },
+    {
+      "path": "deep_interpretations/alternative_meanings.jsonl",
+      "sizeBytes": 956250,
+      "sha256": "9802892a145758441f1190f8853619041ee6c2f5a250dddc4f23f88c6d002d67"
+    },
+    {
+      "path": "deep_interpretations/emotional_reflection.jsonl",
+      "sizeBytes": 940470,
+      "sha256": "429e1acad1d38a6fb0a8d5d036257f9010f65bf822a0e9fdcc0ea01596d9654c"
+    },
+    {
+      "path": "deep_interpretations/practical_guidance.jsonl",
+      "sizeBytes": 955149,
+      "sha256": "57f3ed7a3290068d7ade2b3f1a05908fbe7f0805a64b2ff2ed76fd109bebff72"
+    },
+    {
+      "path": "deep_interpretations/symbolism.jsonl",
+      "sizeBytes": 944517,
+      "sha256": "8229cd01063c0c6d9d4fc397a50d834f688d432125008871374211e3719be6a1"
+    },
+    {
+      "path": "docs/GENZ_NLP_INTEGRATION.md",
+      "sizeBytes": 19418,
+      "sha256": "062b3d48490213b4b9aa5f993c90f8693172431e1b6ea11782ad6a9f57782425"
+    },
+    {
+      "path": "interpretations/base_meanings.jsonl",
+      "sizeBytes": 927941,
+      "sha256": "49d8fb54af26f66ee26652063657f1021bf2e1d0f0b235316ad2fe2a4296503d"
+    },
+    {
+      "path": "interpretations/career.jsonl",
+      "sizeBytes": 962489,
+      "sha256": "d96e911dc566c31bc54be7f3bf30968a77470d6b134b1d30c9d615208b76cba7"
+    },
+    {
+      "path": "interpretations/daily_message.jsonl",
+      "sizeBytes": 953085,
+      "sha256": "224a612a9e159588bb13600d2b5f554c3b75e68d7efddbb48fe94f6d126f30a2"
+    },
+    {
+      "path": "interpretations/family.jsonl",
+      "sizeBytes": 946075,
+      "sha256": "43f86f2207609875de30742f215823954b785375d9971fb1c251a3afb5ea6d3c"
+    },
+    {
+      "path": "interpretations/finance.jsonl",
+      "sizeBytes": 981542,
+      "sha256": "e2ee7fca5e070fc6d1b89fcf765c484521c1f234aa5d1cb879821ce787a739e2"
+    },
+    {
+      "path": "interpretations/friendship.jsonl",
+      "sizeBytes": 979774,
+      "sha256": "996534e9a48d632fb94da15ec8a7647e7f42c198f0f956f764f764471eb7b0cf"
+    },
+    {
+      "path": "interpretations/future_partner.jsonl",
+      "sizeBytes": 973918,
+      "sha256": "147d9484d7c50a99a753e697fc2f325d13f86d748dd1113ad03e8756a13107bd"
+    },
+    {
+      "path": "interpretations/love.jsonl",
+      "sizeBytes": 932319,
+      "sha256": "9bb1dd327709a0590587b806c60ca3412fc400b338edbea039018faea3a9cc44"
+    },
+    {
+      "path": "interpretations/personal_growth.jsonl",
+      "sizeBytes": 982982,
+      "sha256": "3d9c4c387b5f89aaff17b5af18b2d40c0a3fd2c35daa33968b1d97217635f70a"
+    },
+    {
+      "path": "interpretations/relationship.jsonl",
+      "sizeBytes": 1006606,
+      "sha256": "924841cc174b59f0475ef51eba18fa9b7a26d9fc6e316157591a59cf246b65cf"
+    },
+    {
+      "path": "interpretations/study.jsonl",
+      "sizeBytes": 948011,
+      "sha256": "4de57696d2cd91af338fc8325103ff420b8f91b711c09d151f8e21d78cb0f5c3"
+    },
+    {
+      "path": "knowledge_graph/relationships.json",
+      "sizeBytes": 1956630,
+      "sha256": "07ca9bdf005ab4b0c8024eefb1e3290d3f76ad2716255f7d0b7edabc90e3c032"
+    },
+    {
+      "path": "knowledge_graph/themes.json",
+      "sizeBytes": 218692,
+      "sha256": "58d78997f4b1fa0f4b0e9929c7f70c257a0e911ab6f5e972bee88b966afb2287"
+    },
+    {
+      "path": "memory/memory_privacy_boundaries.json",
+      "sizeBytes": 6726,
+      "sha256": "6f3740b28d7b36608c9e7a978f70f52bba49d5d796b0cb2745bb93bb552f9f93"
+    },
+    {
+      "path": "memory/memory_strategies.json",
+      "sizeBytes": 22428,
+      "sha256": "9e115c61ba1650c2b4680966a4512df9953f256627cb18a4403e767cbc353401"
+    },
+    {
+      "path": "memory/memory_update_rules.json",
+      "sizeBytes": 12583,
+      "sha256": "21184af634073ac64e9730e3aaeaf5e7ce91023d36f28043f43411808172cced"
+    },
+    {
+      "path": "multi_card/spread_patterns.jsonl",
+      "sizeBytes": 3273985,
+      "sha256": "3450a8fe92b300da2deecbd9aa9ba7701b0df60378ebe1f77fc410ab0c79c9b3"
+    },
+    {
+      "path": "multi_card/theme_patterns.jsonl",
+      "sizeBytes": 3346530,
+      "sha256": "f388b4f07250f4e457ca5bde1209d3570e80bf7649f5c3e6118412399eab130a"
+    },
+    {
+      "path": "multi_card/three_card_patterns.jsonl",
+      "sizeBytes": 3342590,
+      "sha256": "7ecae6240cdc137a64a5181f77253463c242c48514399b7cc9a92d4d217d9c75"
+    },
+    {
+      "path": "narrative/alternative_perspectives.json",
+      "sizeBytes": 24534,
+      "sha256": "98adfbbeea61206450a3057e080588a8cdf73b1e9cdbf3fc8a7f146a7a803a34"
+    },
+    {
+      "path": "narrative/clarification_questions.json",
+      "sizeBytes": 26739,
+      "sha256": "c5aeb9d82ed748ab26842d5108570d47a10570e634dfa63e76be7079bb31b866"
+    },
+    {
+      "path": "narrative/contextual_transitions.json",
+      "sizeBytes": 28291,
+      "sha256": "a11d016697ee8f8511ab081c725a52e68d710f6cf68cd3582acf78bc6b5fe2f8"
+    },
+    {
+      "path": "narrative/emotional_acknowledgements.json",
+      "sizeBytes": 29109,
+      "sha256": "ebe8da35b90c24800df84b786832a71100a6c895163474853d6b3cce4e646002"
+    },
+    {
+      "path": "narrative/natural_conclusions.json",
+      "sizeBytes": 30620,
+      "sha256": "592cb646255d56fa152f6a52be80a175d3966728fd44890290adc6eecbb0e60b"
+    },
+    {
+      "path": "narrative/natural_openings.json",
+      "sizeBytes": 51962,
+      "sha256": "c8aa70f51b27d3dfad80d38bbfc1caee376963da2919e08954703e85bc133f6d"
+    },
+    {
+      "path": "narrative/presentation_strategies.json",
+      "sizeBytes": 17008,
+      "sha256": "7fc160b21a7cb668e9168b2140c0b15b5834db9472ed1dac1c0c1b048b06dd29"
+    },
+    {
+      "path": "narrative/reasoning_connectors.json",
+      "sizeBytes": 25574,
+      "sha256": "6a4791a12bae07542716917264f1fda76b04f79d9bb4c05d6d92758538cd42d4"
+    },
+    {
+      "path": "narrative/uncertainty_expressions.json",
+      "sizeBytes": 25701,
+      "sha256": "e04d16eeaacc9bcef3d87969f9ae35be64c8ef0ec685c7b584f32c5069b3264c"
+    },
+    {
+      "path": "nlp/abbreviations.json",
+      "sizeBytes": 330693,
+      "sha256": "20dc16f082821fc6b220b805471c5a69246c40d0f61ccb352852d9ef03e98655"
+    },
+    {
+      "path": "nlp/ambiguity_rules.json",
+      "sizeBytes": 61051,
+      "sha256": "fea7d6c50c646749fb5c62a3db3a37b4adeabc39fb8e2d61ebab29a83c126859"
+    },
+    {
+      "path": "nlp/context_registry.json",
+      "sizeBytes": 59068,
+      "sha256": "3c0cf781ca72ff9922a29af5c44693fd2120e50195160f408bf7219371772cec"
+    },
+    {
+      "path": "nlp/conversation_references.json",
+      "sizeBytes": 48259,
+      "sha256": "181f1c362d8d7c65b6773e1adca73d5762d75369bee181f86258be2494cd21f3"
+    },
+    {
+      "path": "nlp/emoji_context.json",
+      "sizeBytes": 50117,
+      "sha256": "0d99e8c058cb0152e8647dc6470b658c257788b3a3787e605b3a77ef1c4b21d6"
+    },
+    {
+      "path": "nlp/emotion_signals.json",
+      "sizeBytes": 5014,
+      "sha256": "a0043fe26d19341751b5b2b7430ef67a9f838f2b0086e21013e2ebd6f503ba8a"
+    },
+    {
+      "path": "nlp/genz_slang.json",
+      "sizeBytes": 596945,
+      "sha256": "efef687ac63d5d8bf3362f5a560f72c0294796608087c8fe3a2ced76f1392afb"
+    },
+    {
+      "path": "nlp/intents.json",
+      "sizeBytes": 17119,
+      "sha256": "b97d713d216c475690f5ee20bc4203b4df499fb8ba2876142fa062067c7790d0"
+    },
+    {
+      "path": "nlp/negation_patterns.json",
+      "sizeBytes": 55744,
+      "sha256": "195b6b4e0206fedf5e9dcbf4c81ff0395f264808a41d9842306df0883f1442ce"
+    },
+    {
+      "path": "nlp/negation_rules.json",
+      "sizeBytes": 1873,
+      "sha256": "b4092917526941c126f9101942783e670ac29af8abfa5c21d6a62a4480f84278"
+    },
+    {
+      "path": "nlp/regional_expressions.json",
+      "sizeBytes": 253492,
+      "sha256": "038b0da15b6e8c2280cea0bb5e4b74e16589350bbe795f824cd894d8fcc3a1c7"
+    },
+    {
+      "path": "nlp/relationship_terms.json",
+      "sizeBytes": 240027,
+      "sha256": "1fe18e95558d5f11e2f8de8f21af55d95c7d46e229a6cdfc28b5e713effacb62"
+    },
+    {
+      "path": "nlp/slang.json",
+      "sizeBytes": 2317,
+      "sha256": "5dafd84a50d598d782d1b4b0fb97d4748b2d25ce94f3e5c6da04bc98f96f23c6"
+    },
+    {
+      "path": "nlp/social_media_terms.json",
+      "sizeBytes": 263270,
+      "sha256": "2718178e9e52f453dc4f50e408408e6779646059a317356f9a81ec25fda4463e"
+    },
+    {
+      "path": "nlp/synonyms.json",
+      "sizeBytes": 1192,
+      "sha256": "582c97b05b188893bf1468b160a3e64567f6fc0389d4a5ab175d38dc10762a45"
+    },
+    {
+      "path": "nlp/teen_code.json",
+      "sizeBytes": 627778,
+      "sha256": "b1b571045d4d603af957daeeb433161035d5c34d9e602e60589f22f2105a4b37"
+    },
+    {
+      "path": "nlp/topics.json",
+      "sizeBytes": 5153,
+      "sha256": "59ab453960d1a4e7f8ff0109cedc0e3933f2d747f511ad88ab4c44f75a53baec"
+    },
+    {
+      "path": "nlp/typo_dictionary.json",
+      "sizeBytes": 509563,
+      "sha256": "857c18ecd4f9aeb8c2802f4bbc0c6efaf78fe77da5f3dd7c26b45d87de8befdc"
+    },
+    {
+      "path": "nlp/vietnamese_dictionary.json",
+      "sizeBytes": 2442,
+      "sha256": "6531a446919f1850bb3b99cc30c136c3f41f604f0e87c6494ff6c2260811daf3"
+    },
+    {
+      "path": "personalities/analyst.json",
+      "sizeBytes": 9650,
+      "sha256": "e8278d345da52d38a45e604d67339e7bc6b1d4db92af498ae8ec8c01eea4791a"
+    },
+    {
+      "path": "personalities/direct.json",
+      "sizeBytes": 8287,
+      "sha256": "76a0d6e51a4455437d41a66b9c123d82b6d86b321e5822efb0eaae394c56dfed"
+    },
+    {
+      "path": "personalities/gentle.json",
+      "sizeBytes": 9515,
+      "sha256": "7810631323cf0e04bf767b574c8619ac6650989d6c6fa1c5289322bb6669f44a"
+    },
+    {
+      "path": "personalities/mystic.json",
+      "sizeBytes": 9659,
+      "sha256": "288612e2e67b2b59b540fa0e244b03ca0df914236d44a1dd32e5bec936deaa37"
+    },
+    {
+      "path": "personalities/optimist.json",
+      "sizeBytes": 9132,
+      "sha256": "5da439c34aacdb1cbee79db1684eab1fe9d859c7167d33c0d351e7588468e84f"
+    },
+    {
+      "path": "positions/advice.jsonl",
+      "sizeBytes": 948999,
+      "sha256": "7899b2ff3ab37a87b30d91e2fcf73eda10ffe29867fc9bced87ca67bbde9493a"
+    },
+    {
+      "path": "positions/external_context.jsonl",
+      "sizeBytes": 959471,
+      "sha256": "ad8b872e967beada79450ce10dde3133150b3a20785ce4b21d60a440f30bd62c"
+    },
+    {
+      "path": "positions/internal_state.jsonl",
+      "sizeBytes": 952700,
+      "sha256": "af1dcbbaee7b764277bc5939a13bf77ac02e188607cc082ff7e4d8a0c745c12b"
+    },
+    {
+      "path": "positions/obstacle.jsonl",
+      "sizeBytes": 955652,
+      "sha256": "9f1eae5266b43337023dea2a66c60f077aff32168610b62cafb5588d48d70930"
+    },
+    {
+      "path": "positions/past.jsonl",
+      "sizeBytes": 947102,
+      "sha256": "856ef056c5d2690c126b32c2ba48be4f6473088c0b9f06448c27751d3997cd3a"
+    },
+    {
+      "path": "positions/possible_future.jsonl",
+      "sizeBytes": 954408,
+      "sha256": "75225eb3e9fc1a2f00631ef602a73670509711d1ba49a0af8d57f949b1779769"
+    },
+    {
+      "path": "positions/potential_outcome.jsonl",
+      "sizeBytes": 955174,
+      "sha256": "45e7b897695c050581829c6a58b9ab5e99101c564eaecb2be6a6282789f01e04"
+    },
+    {
+      "path": "positions/present.jsonl",
+      "sizeBytes": 941017,
+      "sha256": "3b58c94b13df44c9f20697ff036e0117509a64fc4d13b2ac19bf4883311dce22"
+    },
+    {
+      "path": "positions/resource.jsonl",
+      "sizeBytes": 952885,
+      "sha256": "b400b99fc9cd84f216be87cd18ccaa74c78a3e26a14e850da29c8f27b2a9ecdb"
+    },
+    {
+      "path": "positions/situation.jsonl",
+      "sizeBytes": 953143,
+      "sha256": "8a925ab7f87f9a80e679e4dcad0d25f1b1039b8e785f6695c92a800766d5942c"
+    },
+    {
+      "path": "psychological_resonance/emotional_vocabulary.json",
+      "sizeBytes": 505521,
+      "sha256": "4652be828c2fe3d69fd2a74f71a2de5b37a37f14024891ba352fa08f3ecebeb5"
+    },
+    {
+      "path": "psychological_resonance/grounding_rules.json",
+      "sizeBytes": 3091,
+      "sha256": "0419e868f29a6a184685a9b0dfd0b21b6f8d77be868045891dcb1107006c5afa"
+    },
+    {
+      "path": "psychological_resonance/human_evaluation_protocol.json",
+      "sizeBytes": 7042,
+      "sha256": "93d757cd15551352f01e94e04b4bf26255f56e70f2308e1215dd300abeb9aadd"
+    },
+    {
+      "path": "psychological_resonance/human_needs.json",
+      "sizeBytes": 35473,
+      "sha256": "9bcc2ecd27602910648fef55205e2b3f312363d45691ae78bf76e520916f658d"
+    },
+    {
+      "path": "psychological_resonance/memory_context_rules.json",
+      "sizeBytes": 3780,
+      "sha256": "d79be5c47c45b34ef23fae6b14d20a22e0b01826baf4268ac09cdb3b752b8f89"
+    },
+    {
+      "path": "psychological_resonance/narrative_strategies.json",
+      "sizeBytes": 22372,
+      "sha256": "28cd35f293ec087727a1a82c17e532e0aa50b09388566e1abc97c3d28390f8c1"
+    },
+    {
+      "path": "psychological_resonance/quality_benchmarks.jsonl",
+      "sizeBytes": 760815,
+      "sha256": "9b0b8b47dd4bbf8cf76041620761ac60a63d5bb71157f844b64c79f0c4da0e20"
+    },
+    {
+      "path": "psychological_resonance/resonance_rules.json",
+      "sizeBytes": 6042,
+      "sha256": "0a52a1fe83f0b8ef316fb699422338297945f4fa82138316178c381ac6e3b926"
+    },
+    {
+      "path": "psychological_resonance/shareable_content.json",
+      "sizeBytes": 93715,
+      "sha256": "ed61f4e473983b9e59ed057a78343f6aaad532b7a0f39d0d9f26ca9f8badafc2"
+    },
+    {
+      "path": "psychological_resonance/signature_insights.json",
+      "sizeBytes": 3389102,
+      "sha256": "7851d06231dbb0bea2e6bb7c1a37472228fbcbe3320ce69c3d5b1d52a3098b33"
+    },
+    {
+      "path": "psychological_resonance/symbolic_connections.json",
+      "sizeBytes": 237993,
+      "sha256": "ac9f0fc10d46eaaf3a13a7e9cec93df95c8b263f61606d7324fd2997d5fbc1d6"
+    },
+    {
+      "path": "psychological_resonance/wow_insight_patterns.json",
+      "sizeBytes": 136164,
+      "sha256": "5ef225443afcec11cf7b9d4eb28da0996e49e2b80cbff498ae31aed611e7f1f6"
+    },
+    {
+      "path": "psychology/emotional_granularity.json",
+      "sizeBytes": 4140,
+      "sha256": "8bf75b2b264990f958e818d1c9d84e09087f56cb3fec4dc22438694473d50294"
+    },
+    {
+      "path": "psychology/psychological_insight_rules.json",
+      "sizeBytes": 119916,
+      "sha256": "a531e70f9169edd3de975d3346256ccd5681cc2c2c55da420250fbd46348726c"
+    },
+    {
+      "path": "reasoning/major_minor_arcana_rules.json",
+      "sizeBytes": 20531,
+      "sha256": "1aec05da8b569dfe830691c1570657e960eb69d5a48efb97e51894e014a4208c"
+    },
+    {
+      "path": "reasoning/multi_card_synthesis_rules.json",
+      "sizeBytes": 22896,
+      "sha256": "32c7986b6ef6ed2f3927b4ac68b1a4a1d73198a4b8ce4dd5f6086fb4a72fe243"
+    },
+    {
+      "path": "reasoning/orientation_interaction_rules.json",
+      "sizeBytes": 17690,
+      "sha256": "6de4fa1518502518f62bf159787385934666b357467b7782dce8a5e4456d1759"
+    },
+    {
+      "path": "reasoning/position_interaction_rules.json",
+      "sizeBytes": 28144,
+      "sha256": "09abeeec0c98d49f59a8b14e06b9f015a8f3b5ffbd488c7030269a452d59c9ef"
+    },
+    {
+      "path": "reasoning/reasoning_fallback_rules.json",
+      "sizeBytes": 16768,
+      "sha256": "4af3a05c76c846590c1857583cd929c500bc6092714e6f92890cd55e3b82b477"
+    },
+    {
+      "path": "reasoning/suit_interaction_rules.json",
+      "sizeBytes": 30818,
+      "sha256": "37bf9030c3105aaac942a16e1fda2e32399f4158c41f92b5ebe58332eb3d7a8b"
+    },
+    {
+      "path": "reasoning/theme_conflict_rules.json",
+      "sizeBytes": 26728,
+      "sha256": "2f9b52ac6ba5b246f345c6de802833821a869d91d47b01b5fc778d9a8750ee3e"
+    },
+    {
+      "path": "reasoning/theme_reinforcement_rules.json",
+      "sizeBytes": 28835,
+      "sha256": "d3afda42665b8536b9cf3a0edc28d6607040e63e25d73acb6357720303227131"
+    },
+    {
+      "path": "reference_engine/package.json",
+      "sizeBytes": 731,
+      "sha256": "7dd19c735ff3e2d53850e00799a256ee3965178582f16c17b8210b0e3526eb35"
+    },
+    {
+      "path": "reference_engine/tsconfig.json",
+      "sizeBytes": 497,
+      "sha256": "3979ebe69a5bcaf28524c94c962d0403baf1e2ba7519948799c16db3e325cf6c"
+    },
+    {
+      "path": "reference_engine/dist/browser_adapter.d.ts",
+      "sizeBytes": 1810,
+      "sha256": "f141e1c5d08e32f419626afc8263e38e8ba6105a2fd3a25c0f40a93943bae86a"
+    },
+    {
+      "path": "reference_engine/dist/browser_adapter.js",
+      "sizeBytes": 9793,
+      "sha256": "1359e979a62bb14c417c1fb1aa4a5a0efefc923fbd2edd6a296fc3c3fbc7b4fd"
+    },
+    {
+      "path": "reference_engine/dist/core_engine.d.ts",
+      "sizeBytes": 4203,
+      "sha256": "ba305287475b54e617442e11e075c4dc4ad597190f533af91a685c5effa36fda"
+    },
+    {
+      "path": "reference_engine/dist/core_engine.js",
+      "sizeBytes": 64797,
+      "sha256": "d315c5ac818c305b902b072689d1699433d4ba6ab5caec067b963d38c1dcfe73"
+    },
+    {
+      "path": "reference_engine/dist/engine.d.ts",
+      "sizeBytes": 1297,
+      "sha256": "b196d9feeac036a69a898f139f583e9ff447fd26df334bbe5bda57581e19a0d1"
+    },
+    {
+      "path": "reference_engine/dist/engine.js",
+      "sizeBytes": 1255,
+      "sha256": "650c5b445091946d2cd53fcb88b6ed18c63c747f4d483628cf529afbaf5c1118"
+    },
+    {
+      "path": "reference_engine/dist/engine.mjs",
+      "sizeBytes": 29,
+      "sha256": "1682704a0eca7b3f028ba657e10b400851400676bc290c7c4f08885527ec98f2"
+    },
+    {
+      "path": "reference_engine/dist/narrative_planner.d.ts",
+      "sizeBytes": 2469,
+      "sha256": "9c8e1d372c3f932451a2e28cde255e5a6a95ab3b052909210cc0eb33bf4d4936"
+    },
+    {
+      "path": "reference_engine/dist/narrative_planner.js",
+      "sizeBytes": 36709,
+      "sha256": "b393851fa7f0d295a23d4a4f52741ba321d3f55d412d1c3f88e9b6cb5f5f9c38"
+    },
+    {
+      "path": "reference_engine/dist/negation_and_facts.d.ts",
+      "sizeBytes": 1351,
+      "sha256": "90e989cbf62fd028ea63d32f20b11d56b90f3d3adfd0298a9ddc43d2bf4bf0d2"
+    },
+    {
+      "path": "reference_engine/dist/negation_and_facts.js",
+      "sizeBytes": 46505,
+      "sha256": "034295f0d919d56dbdabed6275aedd3e33e31b19272505f29f74424056b172f3"
+    },
+    {
+      "path": "reference_engine/dist/node_adapter.d.ts",
+      "sizeBytes": 293,
+      "sha256": "89ff1d78e0bed7ba6c1290cd0d992dbb132dc3b5fca1ec5992381b5682bdba5e"
+    },
+    {
+      "path": "reference_engine/dist/node_adapter.js",
+      "sizeBytes": 6346,
+      "sha256": "37deb75e927144a76d4372591ac1f9820c4372482b5cb284d09612bb72e28bb4"
+    },
+    {
+      "path": "reference_engine/dist/runtime_decoder.d.ts",
+      "sizeBytes": 1376,
+      "sha256": "0fc9549b9b1fa8084051d75165ab3703985d0dc2a6ccf20a331dedd9e5d90f49"
+    },
+    {
+      "path": "reference_engine/dist/runtime_decoder.js",
+      "sizeBytes": 5457,
+      "sha256": "31afdddc576274af3d206430349961942a12cdf4eeae8728f65c2f53548c66e7"
+    },
+    {
+      "path": "reference_engine/dist/safety_router.d.ts",
+      "sizeBytes": 531,
+      "sha256": "7e5d82980ada586848f6118115048fe7acc8181e06ff24e37d120ecdea5b2be2"
+    },
+    {
+      "path": "reference_engine/dist/safety_router.js",
+      "sizeBytes": 10181,
+      "sha256": "aa293ae31e172cada3b84cbfd8a53700473969e64a8194fef9e37b77a43d4bc9"
+    },
+    {
+      "path": "reference_engine/dist/types.d.ts",
+      "sizeBytes": 13482,
+      "sha256": "772cbf485b3f9c6aa7c5bd0bcd62fa8a404fb6556bb0ce3513e1ccf2fe17a2bc"
+    },
+    {
+      "path": "reference_engine/dist/types.js",
+      "sizeBytes": 11,
+      "sha256": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881"
+    },
+    {
+      "path": "reference_engine/scripts/run_quality_benchmark.mjs",
+      "sizeBytes": 3814,
+      "sha256": "16ec8493a1f3be81660fd12c55e96dae2973f8ffd0f269add5f872d25c81ab75"
+    },
+    {
+      "path": "reference_engine/scripts/run_resonance_benchmark.mjs",
+      "sizeBytes": 6515,
+      "sha256": "04e17b1c1a238d376e9d904a8b5a7cedd0ea67ac18e4a207fedb9c0a786e6bb4"
+    },
+    {
+      "path": "reference_engine/scripts/run_v1_v2_v3_comparison.mjs",
+      "sizeBytes": 10073,
+      "sha256": "e94b00ec1dc41f29a532697c7dfd940448196c4a47c6a5c9014700c2b6d54e26"
+    },
+    {
+      "path": "reference_engine/scripts/run_v31_rc_verification.mjs",
+      "sizeBytes": 37516,
+      "sha256": "239e65acfdc051e4493adf7a5fc891f8793691cf25123a63a6dab638719f47ac"
+    },
+    {
+      "path": "reference_engine/scripts/verify_universal_spreads.mjs",
+      "sizeBytes": 5714,
+      "sha256": "98efeeb0ace8e9db00f0915a688c1b3d13349cb83ffe5704afb19178b3b91724"
+    },
+    {
+      "path": "reference_engine/src/browser_adapter.ts",
+      "sizeBytes": 11284,
+      "sha256": "57521c31f0cf00191f9688c20f1e0808d97ba46b42764836fe2fc5a0b56a8710"
+    },
+    {
+      "path": "reference_engine/src/core_engine.ts",
+      "sizeBytes": 61164,
+      "sha256": "f9631879645645d599351dfa159e94b743dd2be37211b8f5a7dacc20e06cfbee"
+    },
+    {
+      "path": "reference_engine/src/engine.ts",
+      "sizeBytes": 1485,
+      "sha256": "af3ed2f7af3e615182b8a7be6c323c572484731446acedfe519b24e586659aa7"
+    },
+    {
+      "path": "reference_engine/src/narrative_planner.ts",
+      "sizeBytes": 37057,
+      "sha256": "4079860bec361d5589e10445239e1934ce54a98a3c71fb736f2b53d3a04671c7"
+    },
+    {
+      "path": "reference_engine/src/negation_and_facts.ts",
+      "sizeBytes": 41853,
+      "sha256": "898c1d48242f3faad26e97ca564c72fec11459c09c6254d5fc0334cc0c3fc27d"
+    },
+    {
+      "path": "reference_engine/src/node_adapter.ts",
+      "sizeBytes": 7631,
+      "sha256": "8254422e0f814fad17b89e99e29be5b23c94cc9e0f7588abd5073ec5c9f2c5f0"
+    },
+    {
+      "path": "reference_engine/src/runtime_decoder.ts",
+      "sizeBytes": 6219,
+      "sha256": "e6e1cf883c2dc70b027a5e026619f8a003bb747f72b8d50abded0080b5cd6afd"
+    },
+    {
+      "path": "reference_engine/src/safety_router.ts",
+      "sizeBytes": 10526,
+      "sha256": "e553a9bedca6d951de562cf9f8ad8dcac20591aec8a25e4b14d08669df11c6c5"
+    },
+    {
+      "path": "reference_engine/src/types.ts",
+      "sizeBytes": 12863,
+      "sha256": "89dfccc0eb2cb8fe644a72767e7cb0732ca83881f86c326e6ede164bd568b76d"
+    },
+    {
+      "path": "relationships/index.json",
+      "sizeBytes": 1424,
+      "sha256": "080e9b8d38c86e7d6e42b16634baf9f2f353ae19ee210201f3b150e30f358ed3"
+    },
+    {
+      "path": "relationships/relationship_intelligence.json",
+      "sizeBytes": 59516,
+      "sha256": "ed745bb188a85561b835f4ec049730ae0377b1688b64d346778bb31605c4e345"
+    },
+    {
+      "path": "reports/COMPARATIVE_EVALUATION_RESULTS.json",
+      "sizeBytes": 12462,
+      "sha256": "efff5e2f15b1cd6e1144e085a8bb6db916888a7fd09e8a2d62996995cafeeb5d"
+    },
+    {
+      "path": "reports/EDITORIAL_REVIEW_LEDGER.jsonl",
+      "sizeBytes": 4164547,
+      "sha256": "77c2aa3e406094d347a44e994211d167543711dc3f8e7ee83ae7a061f8af9160"
+    },
+    {
+      "path": "reports/EDITORIAL_REVIEW_SUMMARY.json",
+      "sizeBytes": 445,
+      "sha256": "e08d5f58a88d98395586a3e5eb1bcdf4d78672281a9d93eac78c32ab84ca9580"
+    },
+    {
+      "path": "reports/NEW_100_BENCHMARK_TRANSCRIPT.json",
+      "sizeBytes": 272073,
+      "sha256": "5e5ffb57c739a2a55607c492751916459b79162847328c086f432654ce6193fe"
+    },
+    {
+      "path": "reports/NEW_100_BENCHMARK_TRANSCRIPT.md",
+      "sizeBytes": 224011,
+      "sha256": "c37543fc18f9a61e810592261242a552e9b5d34ec6b6cd699c73a6b1950da80a"
+    },
+    {
+      "path": "reports/PATCH01_CORPUS_AUDIT.json",
+      "sizeBytes": 2233,
+      "sha256": "619b3cf9dba2164cc70ad7b59c85c61a66d743c3a4133b127a6d9f1ec080738a"
+    },
+    {
+      "path": "reports/PSYCHOLOGICAL_RESONANCE_BENCHMARK_RESULTS.json",
+      "sizeBytes": 867,
+      "sha256": "ca2a2a9aeb041eecb0d14e1d0616316ceb98f1d1a89a0e4ad42cce765145d36e"
+    },
+    {
+      "path": "reports/QUALITY_REPORT.md",
+      "sizeBytes": 2767,
+      "sha256": "62df38ade7ad395370350673912b10c6ed5b13507a10bfa2de8479cde81230f5"
+    },
+    {
+      "path": "reports/RC2_BEFORE_AFTER_150.json",
+      "sizeBytes": 709904,
+      "sha256": "c9e9af6eceafbd2443edadd4f656983138fecbc2f966c0d6ddda3389f2bd1c08"
+    },
+    {
+      "path": "reports/RC2_HOTFIX_VERIFICATION_REPORT.json",
+      "sizeBytes": 841,
+      "sha256": "fa3e885b629e65e1ea443faecf52c12274969d51e5b3acd6313785a6c1c3270d"
+    },
+    {
+      "path": "reports/RC2_VERIFICATION_SUMMARY.json",
+      "sizeBytes": 1866,
+      "sha256": "be4c7a5e7ca5015c91f495db324b0627953ad5c4b063f71f741b6ad2e96706c7"
+    },
+    {
+      "path": "reports/RESONANCE_BEFORE_AFTER.md",
+      "sizeBytes": 8984,
+      "sha256": "06c0da969f09b717c6069447d31e0b02fb24fdb11c0e6bb3d1605f617f170087"
+    },
+    {
+      "path": "reports/RESPONSE_QUALITY_BENCHMARK_RESULTS.json",
+      "sizeBytes": 7258,
+      "sha256": "d7517b85b5f01dab21670efb59695ac407db3caf50e15245a766ad2368abb960"
+    },
+    {
+      "path": "reports/RUNTIME_OPTIMIZATION_METRICS.json",
+      "sizeBytes": 280,
+      "sha256": "db3e0b3fcc37775e04b777a61bc95545bbce607ef71962c91b56fc3e31c1c514"
+    },
+    {
+      "path": "reports/UNIVERSAL_SPREAD_VERIFICATION.json",
+      "sizeBytes": 1298,
+      "sha256": "d4f498e2e7278d789a5a61d72650dc80c0274b201930e4101bdfd8b623c1cd2b"
+    },
+    {
+      "path": "reports/V31_BUGFIX_BEFORE_AFTER.md",
+      "sizeBytes": 7051,
+      "sha256": "17e889828a7afcfcb16647b4231c4df4baecf929ae47b5ff03a16b40f789c970"
+    },
+    {
+      "path": "reports/V31_RC_VERIFICATION_REPORT.json",
+      "sizeBytes": 8780,
+      "sha256": "79feb53bd8919d50406e1bbfb6e4906956f577bd28b80e857ccb50bb8bac3531"
+    },
+    {
+      "path": "reports/V31_RESONANCE_VALIDATION.json",
+      "sizeBytes": 3320,
+      "sha256": "b25a64807a5f215577e3692e1a3386e5e7ac2a65985496746fb54cd10595d31d"
+    },
+    {
+      "path": "reports/V3_FINAL_VALIDATION.json",
+      "sizeBytes": 2027,
+      "sha256": "ea5b2f5f876526daa8f622c008f77c1c6d0607e854fa49130b7c4d4765c5d297"
+    },
+    {
+      "path": "reports/quality_report.json",
+      "sizeBytes": 10253,
+      "sha256": "0f454ec84298caa6b6b75b190cd11b20a7569efc196d39afddec80427860cadc"
+    },
+    {
+      "path": "runtime_dataset/card_index.json",
+      "sizeBytes": 261335,
+      "sha256": "437ea3bd8ac43cdd5c3ed394af64f3eec94fb730a872472ad8c7e94736a7d2ae"
+    },
+    {
+      "path": "runtime_dataset/decoder.mjs",
+      "sizeBytes": 3568,
+      "sha256": "09addf9f5273c90378c9f51c43dd7eefcee4d0f82f8a6fbdd660c7377313c173"
+    },
+    {
+      "path": "runtime_dataset/runtime_manifest.json",
+      "sizeBytes": 2568,
+      "sha256": "c45a888b91526b9f77ffd0570865f10d7a71e27f1edf7796472aadc1ace75fc9"
+    },
+    {
+      "path": "runtime_dataset/string_tables.json",
+      "sizeBytes": 13832,
+      "sha256": "918d7c4669a8f8dc6bdc9b98d7c3978aaf03a64e240c7b41b40942ac66d00893"
+    },
+    {
+      "path": "runtime_dataset/shards/career.json",
+      "sizeBytes": 1251912,
+      "sha256": "ba8a9c652619585e8f4090b24f87b7a336d09960fd81a1db392879a39c104c79"
+    },
+    {
+      "path": "runtime_dataset/shards/daily_message.json",
+      "sizeBytes": 1249813,
+      "sha256": "8ff36c8971da1f5527cfab27e061036333aad1562bf12fb3d4ecebf661455bea"
+    },
+    {
+      "path": "runtime_dataset/shards/family.json",
+      "sizeBytes": 1273055,
+      "sha256": "878dfa267c9bca6ea8351ec8986668375687ac8982c6c6cc37896d1082e7ca79"
+    },
+    {
+      "path": "runtime_dataset/shards/finance.json",
+      "sizeBytes": 1255150,
+      "sha256": "21a11302857bb569b69d27792e824204f2740ddd86fee623536536b75f8e9d6b"
+    },
+    {
+      "path": "runtime_dataset/shards/friendship.json",
+      "sizeBytes": 1286997,
+      "sha256": "41eb971b059a60a7dcb08deee317c56b78d1f1c2b753b74fcecf38d4b33100fb"
+    },
+    {
+      "path": "runtime_dataset/shards/future_partner.json",
+      "sizeBytes": 1264975,
+      "sha256": "16c6ec48d1f3558e6922f824e8fe1248fec2fa20e2f52c41112e806f44122d27"
+    },
+    {
+      "path": "runtime_dataset/shards/general.json",
+      "sizeBytes": 3016755,
+      "sha256": "7283c7f6ade97ee523562a7822ee7d94813897d8b404acc823e498605805d0e8"
+    },
+    {
+      "path": "runtime_dataset/shards/love.json",
+      "sizeBytes": 1237611,
+      "sha256": "c5938eb3ed131de2aacce1263780560b696d71ab8fbc1134fc80b7b4ff196905"
+    },
+    {
+      "path": "runtime_dataset/shards/personal_growth.json",
+      "sizeBytes": 1289720,
+      "sha256": "3ee203a4d5e2e37fad56bf2f5de6190524542d68b45a8c5fd485816fdc23d086"
+    },
+    {
+      "path": "runtime_dataset/shards/relationship.json",
+      "sizeBytes": 1268698,
+      "sha256": "9b20f2adc17d76306881a55a737ecff1f3c8770e761de47cf58aa1d647eaf10a"
+    },
+    {
+      "path": "runtime_dataset/shards/study.json",
+      "sizeBytes": 1213935,
+      "sha256": "e31d2e799a6302ba81ffe4b73cec90c95bb463c2dc23f4ab767a07eaf10ee805"
+    },
+    {
+      "path": "safety/boundaries.json",
+      "sizeBytes": 2456,
+      "sha256": "ac0aff629826e9be7344ef133c9ba7e16f188b0275ef5c84bd2c5eeb655f35d4"
+    },
+    {
+      "path": "safety/out_of_scope.json",
+      "sizeBytes": 3216,
+      "sha256": "b4c47098a473dc8e805c22fed6d5332dd4b008e6de62ec5235fed96b664af741"
+    },
+    {
+      "path": "safety/sensitive_topics.json",
+      "sizeBytes": 1512,
+      "sha256": "8bcda64975cd651a0a3335546da11a16dbf924b0f546c1fbe479fa4db3e91e1d"
+    },
+    {
+      "path": "schemas/arcana_types.ts",
+      "sizeBytes": 6835,
+      "sha256": "1f64ecd1718c7ddacba101b9a0a7eb9d6ae025d63c640bf6d710056165d6bd9d"
+    },
+    {
+      "path": "schemas/card.schema.json",
+      "sizeBytes": 2639,
+      "sha256": "87604c2876b7f0fac3e81a2c088d611a0286e08e29a8c0c275b1236a165e78f2"
+    },
+    {
+      "path": "schemas/corpus_entry.schema.json",
+      "sizeBytes": 13389,
+      "sha256": "3a06c631bbafd3d8d615eceba995f0fbbff6616379e6037d77e1b358abbb94d0"
+    },
+    {
+      "path": "schemas/nlp_lexicon.schema.json",
+      "sizeBytes": 2667,
+      "sha256": "5bc20538dc9d1f386a917c6b1b638286266a0f9b48f66c2ca512e55d5d2860b1"
+    },
+    {
+      "path": "schemas/psychological_resonance.schema.json",
+      "sizeBytes": 1264,
+      "sha256": "2ea520eecf87c63d32af7f2b019c946d86353d12083755e9990e7a895132be2b"
+    },
+    {
+      "path": "schemas/psychological_resonance.ts",
+      "sizeBytes": 2078,
+      "sha256": "9f0c8e1ec125d7db41d0a9add801095e091bfa5eae6c213470f50395571d645d"
+    },
+    {
+      "path": "schemas/signature_insight.schema.json",
+      "sizeBytes": 4691,
+      "sha256": "2cb640bc67be35c81241ef6bc383220bfb008bf1132164ecc8d4b8a2b6e8fc51"
+    },
+    {
+      "path": "schemas/vietnamese_genz_nlp.ts",
+      "sizeBytes": 3896,
+      "sha256": "3307f8fa7d3438ce9da0eaa20d7c07c88e41a6e38ddd0ffacc62880194913ae6"
+    },
+    {
+      "path": "scripts/audit_content.py",
+      "sizeBytes": 3581,
+      "sha256": "24673adfc23fba2e768219155163494b8bafb13f0cddea2eca90325777088e23"
+    },
+    {
+      "path": "scripts/build_content_packs.py",
+      "sizeBytes": 3560,
+      "sha256": "c14987c2fc15b96333fd9c970ed6b818b3b0f9bc7971205d7b48b747acb8d640"
+    },
+    {
+      "path": "scripts/build_runtime_dataset.py",
+      "sizeBytes": 7956,
+      "sha256": "89b5c0935e3fe25bb5434add1b8f41e6dc5040a126ecf8a6a6e1fa7eed1ce3e2"
+    },
+    {
+      "path": "scripts/detect_duplicates.py",
+      "sizeBytes": 6594,
+      "sha256": "d5dacb60c58a28dbdd827223ea3dda679e27c05683974c06f5ca32576c93e978"
+    },
+    {
+      "path": "scripts/generate_quality_report.py",
+      "sizeBytes": 16032,
+      "sha256": "3033bcb2604f51762708df417e1e8540f3c625e3b843af85e72db9b98df3ed35"
+    },
+    {
+      "path": "scripts/migrate_v2_to_v3.py",
+      "sizeBytes": 1601,
+      "sha256": "476d1c66a613521c0d6bd041f36d1ad586ea1038eee21ced7d6e27dd60c4a0c8"
+    },
+    {
+      "path": "scripts/upgrade_v2_context_and_reasoning.py",
+      "sizeBytes": 25174,
+      "sha256": "2c28bb7163d443f565510cd50984ba987b80af02d58164f045971bcc92fa3dea"
+    },
+    {
+      "path": "scripts/v3_editorial_audit_and_reasoning.py",
+      "sizeBytes": 26274,
+      "sha256": "764a90890458b0c52efa375bd1ef897b4a70aad6923753a78ec646fc41cf881d"
+    },
+    {
+      "path": "scripts/v3_final_validator.py",
+      "sizeBytes": 9838,
+      "sha256": "58072935f0b3cc69a0bcaec14d2d59d023e7506176976b2587891586d90f8c32"
+    },
+    {
+      "path": "scripts/validate_corpus.py",
+      "sizeBytes": 8982,
+      "sha256": "7c879d4d21397b4a947348c9c1a04950b8bc88af00af19ca340a2ba7c4d71818"
+    },
+    {
+      "path": "scripts/validate_genz_nlp.py",
+      "sizeBytes": 20800,
+      "sha256": "690c281028f698d20e24166558a7dbfa35353d495c0dac60af1bfdc4d769a5a1"
+    },
+    {
+      "path": "signature_insights/index.json",
+      "sizeBytes": 3478,
+      "sha256": "610a0fe3619981f18d833f10fc773dd57644e8afe20627031643465f27a6ab4d"
+    },
+    {
+      "path": "signature_insights/signature_insights.jsonl",
+      "sizeBytes": 2870939,
+      "sha256": "22c0b9383d8164007409c1123afdbab5acf7c7bca539c1d2ccbcf04f8b6c55fa"
+    },
+    {
+      "path": "situations/guidance.jsonl",
+      "sizeBytes": 3073669,
+      "sha256": "46345b8002b97cb64add93948de33c7f074c881087c37bbd411e53a7afc89fd5"
+    },
+    {
+      "path": "situations/reflections.jsonl",
+      "sizeBytes": 3068502,
+      "sha256": "9f46ed2a7d9f2f2e5e40e63e729f2f5ce9bdfb9fff2acea73343ab31b9c4a776"
+    },
+    {
+      "path": "sources/references.json",
+      "sizeBytes": 1719,
+      "sha256": "21b824495efa86438365e032d6f1e4c9f9dbd2478361c4a7c605a5bc26080da2"
+    },
+    {
+      "path": "tests/ambiguity_benchmark.jsonl",
+      "sizeBytes": 99264,
+      "sha256": "ea22128e39e2098d2d216ea2f50822ef81dcdfd38e1184b4ec54a34f389f419c"
+    },
+    {
+      "path": "tests/conversation_test_cases.jsonl",
+      "sizeBytes": 122145,
+      "sha256": "d288af8b96afd5843b86834d921cbdf1a0baec7735606d862078d918fff35f6e"
+    },
+    {
+      "path": "tests/multi_turn_genz.jsonl",
+      "sizeBytes": 222264,
+      "sha256": "fac802fb1a5b6a3efc7c6a33ad6d5c5462da2170c77ac9b2be3be90460c581cf"
+    },
+    {
+      "path": "tests/nlp_genz_benchmark.jsonl",
+      "sizeBytes": 407068,
+      "sha256": "948e5b250b402801cc49f937addd37e9a5691be13181de4f0fc4c8c841770834"
+    },
+    {
+      "path": "tests/question_test_cases.jsonl",
+      "sizeBytes": 158886,
+      "sha256": "f6c28aaddb6f12d872fee444e5b84b27d88c0a6e486a0830ddc961323faf7fbf"
+    },
+    {
+      "path": "tests/rc1_before_150_baseline.json",
+      "sizeBytes": 410154,
+      "sha256": "f2742d2049afbc3f03279d36fdd67618b972e70420c69290a25a8676824ab3c4"
+    },
+    {
+      "path": "tests/rc2_before_after_150_inputs.json",
+      "sizeBytes": 65912,
+      "sha256": "3e47d3be85c02d96601834951315ad078699f8764bb2953c8f5df9d5c39bb83b"
+    },
+    {
+      "path": "tests/rc2_hotfix_verification.mjs",
+      "sizeBytes": 27172,
+      "sha256": "f73854af7509f56bc9e826e350c21344f0902dfbbc3d2ce116ed7c87f4deea31"
+    },
+    {
+      "path": "tests/rc2_regression_suite.mjs",
+      "sizeBytes": 29159,
+      "sha256": "90be46fae64e5401ea15157a078d72783196c89d2116ba7b78e2bfa96c92e5f7"
+    },
+    {
+      "path": "tests/response_quality_benchmark.jsonl",
+      "sizeBytes": 281567,
+      "sha256": "3a1569f21f6d7e152ce2d23d8eeabb47cc9af2922480d13eff4a77c28998068d"
+    },
+    {
+      "path": "tests/response_quality_rubric.json",
+      "sizeBytes": 26652,
+      "sha256": "c882eda987b00d3e944af51bf87818c1053319bfd549123ddd17e41d0ea3b715"
+    },
+    {
+      "path": "tests/spread_test_cases.jsonl",
+      "sizeBytes": 108190,
+      "sha256": "8e738618828b32317f5e7cb4e59e5edd104700b80e06e4cfa3d556e639e71d54"
+    }
+  ]
+}

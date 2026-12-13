@@ -1,0 +1,17 @@
+{
+  "version": "1.0.0",
+  "capturedAt": "2026-12-12T15:02:00.000Z",
+  "providers": {
+    "default": "mock",
+    "live": "gemini"
+  },
+  "configuredModels": [
+    "gemini-4-hydrogen",
+    "gemini-3.5-flash-lite"
+  ],
+  "apiKeyManagement": "process.env.GEMINI_API_KEY (server-side only)",
+  "deckSize": 78,
+  "spreads": ["one", "three", "four_love", "five_deep"],
+  "baselineTestsPassed": 7,
+  "notes": "Preserved V1.0 baseline snapshot prior to ARCANA MINI V2.0 Hybrid Intelligence upgrade."
+}

@@ -1,0 +1,47 @@
+.arc-memory {
+  padding: 15px 0;
+  border-block: 1px solid #ebca9133;
+  margin-block: 10px;
+  overflow-wrap: anywhere;
+}
+.arc-memory summary {
+  cursor: pointer;
+  color: var(--gold);
+  font-size: 15px;
+}
+.arc-memory p,
+.arc-memory small {
+  font-size: 13px;
+  line-height: 1.65;
+  display: block;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.mem-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-block: 10px;
+}
+.arc-memory .mem-buttons button {
+  border: 1px solid #ebca9155;
+  border-radius: 18px;
+  font-size: 12px;
+  padding: 9px 12px;
+  color: var(--gold);
+}
+.arc-memory .mem-record {
+  padding: 14px 0;
+  border-top: 1px solid #ebca9133;
+}
+.arc-memory textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 86px;
+  background: #110d1b;
+  color: inherit;
+  border: 1px solid #ebca9166;
+  border-radius: 10px;
+  padding: 10px;
+  font: inherit;
+}

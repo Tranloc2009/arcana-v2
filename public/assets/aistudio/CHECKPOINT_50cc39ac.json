@@ -1,0 +1,10 @@
+{
+  "version": "3.1.0-rc2-hotfix",
+  "status": "HOTFIX_VERIFIED_CLEAN_UNZIP",
+  "coreEntries": 10000,
+  "parityNodeBrowserWorker": "200/200",
+  "adversarialDistinctQuestions": "300/300",
+  "randomSpreadsVerified": 10000,
+  "humanParticipantsCount": 0,
+  "updatedAt": "2026-12-12T11:41:00Z"
+}

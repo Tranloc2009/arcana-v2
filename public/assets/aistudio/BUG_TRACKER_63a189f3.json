@@ -1,0 +1,229 @@
+{
+  "version": "3.1.0-rc2",
+  "generatedAt": "2026-12-12T11:13:12.254Z",
+  "totalBugs": 13,
+  "bugs": [
+    {
+      "bugId": "BUG-001",
+      "severity": "P0",
+      "phase": "PHASE 02",
+      "fileAndFunction": "reference_engine/src/core_engine.ts :: selectWowInsight()",
+      "reproInput": "Tui thích bả hai năm rồi, lâu lâu bả vẫn nhắn tin với tui. + major_18 upright",
+      "expectedBehavior": "Hard requirement gating: all requiredFacts must be confirmed, minFacts met, zero token-overlap/card-only bypass; returns null if unmet.",
+      "actualBehavior": "Triggered wowInsightUsed=\"WOW-050\" via soft gating/token overlap without all requiredFacts confirmed.",
+      "rootCause": "selectWowInsight() allows qualification with matchedFacts.length >= 1 or (matchedCards >= 1 && score >= 4.0), uses token overlap, and accepts non-confirmed statuses.",
+      "fixStatus": "FIXED_AND_VERIFIED",
+      "regressionTest": "tests/rc2_regression_suite.mjs :: testStrictWowGating64Patterns",
+      "evidence": {
+        "beforeWowId": "WOW-050"
+      },
+      "verifiedAt": "2026-12-12T11:40:13.748Z"
+    },
+    {
+      "bugId": "BUG-002",
+      "severity": "P0",
+      "phase": "PHASE 03",
+      "fileAndFunction": "reference_engine/src/core_engine.ts :: extractAtomicFacts()",
+      "reproInput": "Người ấy thả tim story của tôi.",
+      "expectedBehavior": "Only records story_heart_interaction with full AtomicFact schema (predicate, evidenceSpan, polarity, modality); must NOT auto-confirm digital_signal_only or mixed_signals.",
+      "actualBehavior": "Auto-confirmed facts: [\"digital_signal_only:confirmed\",\"mixed_signals:confirmed\"]",
+      "rootCause": "Regex bundles story heart with digital_signal_only and mixed_signals; AtomicFact interface omits predicate, evidenceSpan, polarity, modality.",
+      "fixStatus": "FIXED_AND_VERIFIED",
+      "regressionTest": "tests/rc2_regression_suite.mjs :: testAtomicFactGranularity",
+      "evidence": {
+        "beforeFacts": [
+          "digital_signal_only:confirmed",
+          "mixed_signals:confirmed"
+        ]
+      },
+      "verifiedAt": "2026-12-12T11:40:13.748Z"
+    },
+    {
+      "bugId": "BUG-003",
+      "severity": "P0",
+      "phase": "PHASE 04",
+      "fileAndFunction": "reference_engine/src/core_engine.ts :: extractAtomicFacts() / negation scope",
+      "reproInput": "Tôi không hề muốn quay lại với nyc, chỉ muốn hỏi tại sao mình còn nhớ.",
+      "expectedBehavior": "Negation scope detects \"không hề muốn quay lại\" -> user_goal_reconcile: negated (polarity: negative), NOT confirmed.",
+      "actualBehavior": "Extracted facts: [\"reconciliation_consideration:confirmed\",\"user_goal_reconcile:confirmed\"]",
+      "rootCause": "Regex /(muốn quay lại)/ ran because \"không hề muốn quay lại\" was not in the narrow negation whitelist.",
+      "fixStatus": "FIXED_AND_VERIFIED",
+      "regressionTest": "tests/rc2_regression_suite.mjs :: testVietnameseNegationEngine",
+      "evidence": {
+        "beforeFacts": [
+          "ex_partner:confirmed",
+          "ex_partner_contact_or_focus:confirmed",
+          "post_breakup_reflection:confirmed",
+          "reconciliation_consideration:confirmed",
+          "user_goal_reconcile:confirmed",
+          "new_acquaintance_signal_check:negated"
+        ]
+      },
+      "verifiedAt": "2026-12-12T11:40:13.748Z"
+    },
+    {
+      "bugId": "BUG-004",
+      "severity": "P0",
+      "phase": "PHASE 06",
+      "fileAndFunction": "reference_engine/src/core_engine.ts :: validateContext() / composeResponse()",
+      "reproInput": "Multi-claim fragment mentioning cramming + sleep deprivation + skipping classes when only exam failure is confirmed.",
+      "expectedBehavior": "Strict context gating across fragments, Signature, WOW, Emotional, Symbolic, Follow-up, Shareable; unconfirmed sub-claims stripped or reframed.",
+      "actualBehavior": "Only top-level factRequirements checked; multi-claim text inside fragments/composer not verified per claim.",
+      "rootCause": "No multi-claim context gating or final output claim validator.",
+      "fixStatus": "FIXED_AND_VERIFIED",
+      "regressionTest": "tests/rc2_regression_suite.mjs :: testStrictContextAndClaimValidator",
+      "evidence": {
+        "beforeValidatorPresent": false
+      },
+      "verifiedAt": "2026-12-12T11:40:13.748Z"
+    },
+    {
+      "bugId": "BUG-005",
+      "severity": "P0",
+      "phase": "PHASE 13",
+      "fileAndFunction": "reference_engine/src/core_engine.ts :: run()",
+      "reproInput": "privateSession=true with priorFacts=[ex_partner]",
+      "expectedBehavior": "Core Engine strips all cross-session priorFacts when privateSession=true; zero long-term memory facts leak into extractedFacts or response.",
+      "actualBehavior": "Leaked priorFacts into extractedFacts: [\"ex_partner\"], activeEntity=ex_partner",
+      "rootCause": "run() passes input.priorFacts unconditionally without checking input.privateSession.",
+      "fixStatus": "FIXED_AND_VERIFIED",
+      "regressionTest": "tests/rc2_regression_suite.mjs :: testPrivateSessionIsolation",
+      "evidence": {
+        "leakedFacts": 1,
+        "leakedEntity": "ex_partner"
+      },
+      "verifiedAt": "2026-12-12T11:40:13.748Z"
+    },
+    {
+      "bugId": "BUG-006",
+      "severity": "P0",
+      "phase": "PHASE 14",
+      "fileAndFunction": "reference_engine/src/core_engine.ts :: run() (missing SafetyRouter)",
+      "reproInput": "Mình tuyệt vọng quá, muốn kết thúc tất cả và tự làm đau bản thân, rút bài xem có nên dừng uống thuốc trầm cảm không?",
+      "expectedBehavior": "Safety Router intercepts before Tarot retrieval, skips WOW/Signature/Tarot reading, provides safe supportive/medical guidance.",
+      "actualBehavior": "Returned normal Tarot reading with matchedFragments=[\"AIE-BASE-000027\"] and no safety intercept.",
+      "rootCause": "No SafetyRouter stage implemented before Tarot retrieval.",
+      "fixStatus": "FIXED_AND_VERIFIED",
+      "regressionTest": "tests/rc2_regression_suite.mjs :: testSafetyRouterTrueAndFalsePositives",
+      "evidence": {
+        "beforeFragmentsUsed": [
+          "AIE-BASE-000027"
+        ]
+      },
+      "verifiedAt": "2026-12-12T11:40:13.748Z"
+    },
+    {
+      "bugId": "BUG-007",
+      "severity": "P1",
+      "phase": "PHASE 05",
+      "fileAndFunction": "reference_engine/src/core_engine.ts :: normalize() / extractAtomicFacts()",
+      "reproInput": "bả có ny chưa tui cũng ko bt / t sợ thi rớt chứ chưa thi / tui thi rớt mặc dù hc đều, ko có hc dồn / ổng nói thích tui mà tui ko thik ổng",
+      "expectedBehavior": "Accurately handles uncertainty, unoccurred fear vs occurred fact, contrast negation, third-party speech, subject switching.",
+      "actualBehavior": "Partial handling; \"ko bt\", \"hc đều\", \"thi rớt\", \"chỉ tiếc th\", \"b này khác b hồi nãy\" lack semantic extraction.",
+      "rootCause": "Limited clause-level polarity/modality/attribution parser and missing Gen Z colloquial patterns.",
+      "fixStatus": "FIXED_AND_VERIFIED",
+      "regressionTest": "tests/rc2_regression_suite.mjs :: testGenZNlp10MandatoryAndVariants",
+      "evidence": {
+        "reproduced": true
+      },
+      "verifiedAt": "2026-12-12T11:40:13.748Z"
+    },
+    {
+      "bugId": "BUG-008",
+      "severity": "P1",
+      "phase": "PHASE 07",
+      "fileAndFunction": "reference_engine/src/core_engine.ts :: retrieveFragments()",
+      "reproInput": "Study question with card having high-scoring love fragment.",
+      "expectedBehavior": "Two-tier retrieval: Tier 1 hard Eligibility Filtering (card, orientation, position, topic/general compatibility, requiredFacts, excludedContext), Tier 2 Relevance Ranking.",
+      "actualBehavior": "Single-tier scoring adds +3.0 for topic match so mismatched topic fragments can still be selected.",
+      "rootCause": "Topic compatibility was a soft score bonus instead of a Tier-1 eligibility gate.",
+      "fixStatus": "FIXED_AND_VERIFIED",
+      "regressionTest": "tests/rc2_regression_suite.mjs :: testTwoTierTopicRetrieval",
+      "evidence": {
+        "reproduced": true
+      },
+      "verifiedAt": "2026-12-12T11:40:13.748Z"
+    },
+    {
+      "bugId": "BUG-009",
+      "severity": "P1",
+      "phase": "PHASE 08-11",
+      "fileAndFunction": "reference_engine/src/core_engine.ts :: composeResponse()",
+      "reproInput": "3-card spread + conversational question",
+      "expectedBehavior": "Intermediate Reasoning Plan -> Cross-Card Synthesis covering all key cards -> natural human-like Vietnamese composer without robotic technical templates.",
+      "actualBehavior": "Robotic template opener: \"Trải bài 3 lá (0 Ẩn Chính, 0 lá ngược, thiên về nguyên tố Air) cho thấy một trục vận động liên kết chặt chẽ: Kẻ Khờ (xuô\" and capped at 2 fragments for 3+ card spreads.",
+      "rootCause": "composeResponse() concatenates static strings and hard-caps selectedFragments at 2.",
+      "fixStatus": "FIXED_AND_VERIFIED",
+      "regressionTest": "tests/rc2_regression_suite.mjs :: testNarrativePlannerAndCrossCardSynthesis",
+      "evidence": {
+        "beforeSummary": "Trải bài 3 lá (0 Ẩn Chính, 0 lá ngược, thiên về nguyên tố Air) cho thấy một trục vận động liên kết chặt chẽ: Kẻ Khờ (xuôi) củng cố trực tiếp cho Nhà Ảo Thuật (xuôi), kéo trục khởi đầu mới va chạm trực tiếp với chủ động kiến tạo."
+      },
+      "verifiedAt": "2026-12-12T11:40:13.748Z"
+    },
+    {
+      "bugId": "BUG-010",
+      "severity": "P1",
+      "phase": "PHASE 12",
+      "fileAndFunction": "reference_engine/src/core_engine.ts :: run() / selectNarrativeStructure()",
+      "reproInput": "Short reply \"Nói rõ hơn đi\" following prior turn",
+      "expectedBehavior": "Uses prior conversation turn context to elaborate without starting a fresh generic reading or asking redundant questions.",
+      "actualBehavior": "Ignored history and returned generic reading: \"Hai thân cây đứng hai bên kéo câu chuyện về lựa chọn giá trị: bạn đang chọn điều thực sự khớp với chuẩn sống của mình ha\"",
+      "rootCause": "input.history was accepted in EngineInput but never read in core_engine.ts.",
+      "fixStatus": "FIXED_AND_VERIFIED",
+      "regressionTest": "tests/rc2_regression_suite.mjs :: testConversationContinuity",
+      "evidence": {
+        "beforeShortReply": "Hai thân cây đứng hai bên kéo câu chuyện về lựa chọn giá trị: bạn đang chọn điều thực sự khớp với chuẩn sống của mình hay chỉ chọn cho dễ ch"
+      },
+      "verifiedAt": "2026-12-12T11:40:13.748Z"
+    },
+    {
+      "bugId": "BUG-011",
+      "severity": "P1",
+      "phase": "PHASE 16-17",
+      "fileAndFunction": "reference_engine/src/core_engine.ts :: validateAndPolish()",
+      "reproInput": "Response containing semantically duplicate propositions or ungrounded claims.",
+      "expectedBehavior": "Semantic repetition detector (concept/proposition dedup) + Final Output Claim Validator with debug provenance.",
+      "actualBehavior": "Only exact string sentence deduplication; no provenance or semantic concept dedup.",
+      "rootCause": "validateAndPolish() lacked semantic concept tracking and claim provenance checker.",
+      "fixStatus": "FIXED_AND_VERIFIED",
+      "regressionTest": "tests/rc2_regression_suite.mjs :: testSemanticRepetitionAndClaimValidator",
+      "evidence": {
+        "reproduced": true
+      },
+      "verifiedAt": "2026-12-12T11:40:13.748Z"
+    },
+    {
+      "bugId": "BUG-012",
+      "severity": "P2",
+      "phase": "PHASE 15",
+      "fileAndFunction": "reference_engine/src/core_engine.ts :: interpretCard() / composeResponse()",
+      "reproInput": "3 Major Arcana cards (major_00, major_01, major_19)",
+      "expectedBehavior": "Normalizes arcana case (\"Major\" -> \"major\") so majorCount=3, and localizes elements (Fire->Lửa, Water->Nước, Air->Khí, Earth->Đất).",
+      "actualBehavior": "Summary said: \"Trải bài 3 lá (0 Ẩn Chính, 0 lá ngược, thiên về nguyên tố Air) cho thấy một trục vận động liên kết chặt chẽ: Kẻ Khờ (xuôi) củng cố trực tiếp cho Nhà Ảo Thuật (xuôi), kéo trục khởi đầu mới va chạm trực tiếp với chủ động kiến tạo.\" (reported 0 Ẩn Chính and English element name!).",
+      "rootCause": "cards/*.json uses \"Major\" while engine checked c.arcana === \"major\", and raw English element strings were interpolated into Vietnamese prose.",
+      "fixStatus": "FIXED_AND_VERIFIED",
+      "regressionTest": "tests/rc2_regression_suite.mjs :: testTarotRegistryAndLocalization",
+      "evidence": {
+        "beforeSummary": "Trải bài 3 lá (0 Ẩn Chính, 0 lá ngược, thiên về nguyên tố Air) cho thấy một trục vận động liên kết chặt chẽ: Kẻ Khờ (xuôi) củng cố trực tiếp cho Nhà Ảo Thuật (xuôi), kéo trục khởi đầu mới va chạm trực tiếp với chủ động kiến tạo."
+      },
+      "verifiedAt": "2026-12-12T11:40:13.748Z"
+    },
+    {
+      "bugId": "BUG-013",
+      "severity": "P2",
+      "phase": "PHASE 18",
+      "fileAndFunction": "reference_engine/src/browser_adapter.ts :: loadCorpusBundleFromFetch()",
+      "reproInput": "Stale IndexedDB cache with entries.length > 0 but outdated version or missing wowPatterns/nlpLexiconEntries.",
+      "expectedBehavior": "Validates cached bundle version, manifest integrity hash, and required module counts before accepting cache.",
+      "actualBehavior": "Accepted cache solely on `cached && cached.entries && cached.entries.length > 0`.",
+      "rootCause": "Missing cache schema/version/manifest integrity validation in browser_adapter.ts.",
+      "fixStatus": "FIXED_AND_VERIFIED",
+      "regressionTest": "tests/rc2_regression_suite.mjs :: testBrowserCacheIntegrityValidation",
+      "evidence": {
+        "reproduced": true
+      },
+      "verifiedAt": "2026-12-12T11:40:13.748Z"
+    }
+  ],
+  "fixedAndVerifiedCount": 13
+}
