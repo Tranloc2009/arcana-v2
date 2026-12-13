@@ -523,13 +523,17 @@ export function buildDefaultFollowUpSuggestions(
       ];
     case 'decision':
       return [
-        `So sánh nhanh rủi ro và lợi ích của hai phương án dựa trên ${firstCardName} và ${lastCardName}?`,
+        drawnCards.length > 1 && firstCardName !== lastCardName
+          ? `So sánh nhanh rủi ro và lợi ích của hai phương án dựa trên ${firstCardName} và ${lastCardName}?`
+          : `So sánh nhanh rủi ro và lợi ích của hai phương án dưới góc nhìn lá ${firstCardName}?`,
         `Điều kiện kiểm chứng nào nên xem trước khi chốt quyết định cuối cùng?`,
         `Nếu chọn phương án an toàn hơn, điều gì mình có thể tiếc hoặc bỏ lỡ?`,
       ];
     default:
       return [
-        `Phân tích sâu hơn mối liên kết giữa ${firstCardName} và ${lastCardName} trong trải bài này.`,
+        drawnCards.length > 1 && firstCardName !== lastCardName
+          ? `Phân tích sâu hơn mối liên kết giữa ${firstCardName} và ${lastCardName} trong trải bài này.`
+          : `Đào sâu thêm thông điệp cốt lõi của lá ${firstCardName} đối với hoàn cảnh hiện tại.`,
         `Đâu là dấu hiệu thực tế mình nên quan sát trong thời gian tới?`,
         `Một bước hành động nhỏ và rõ ràng nhất mình có thể thử ngay tuần này là gì?`,
       ];
@@ -940,6 +944,55 @@ export function parseMarkdownOrJsonToStructured4(params: {
   // Add curated Golden Insight candidate (from WOW / Signature Corpus 10K) if not already covered
   if (params.goldenCandidate) {
     goldenCandidates.push(params.goldenCandidate);
+  }
+
+  // For multi-card readings with multi-paragraph prose (e.g. Offline Symbolic Engine) that lack
+  // an explicit Golden Insight heading, promote the strongest closing synthesis paragraph ONLY if
+  // it is grounded and distinct from the remaining body (never duplicating body text).
+  if (goldenCandidates.length === 0 && params.drawnCards.length >= 2) {
+    const rawParas = cleaned
+      .split(/\n+/)
+      .map((p) => stripInlineMarkdown(p).trim())
+      .filter((p) => p.length >= 35);
+    if (rawParas.length >= 3) {
+      const candidatePara = rawParas[rawParas.length - 1];
+      const candidateText =
+        candidatePara.length <= 280
+          ? candidatePara
+          : candidatePara.split(/(?<=[.!?])\s+/)[0]?.trim() ?? candidatePara.slice(0, 240);
+      const remainingOverview =
+        sections.length === 0 && overview.includes(candidateText)
+          ? overview.replace(candidateText, '').replace(/\n{3,}/g, '\n\n').trim()
+          : overview;
+      if (
+        candidateText.length >= 35 &&
+        remainingOverview.length >= 60 &&
+        !areBlocksNearDuplicate(remainingOverview, candidateText)
+      ) {
+        if (sections.length === 0 && overview.includes(candidateText)) {
+          overview = remainingOverview;
+        }
+        for (const sec of sections) {
+          sec.items = sec.items.filter(
+            (it) => !areBlocksNearDuplicate(it.text, candidateText)
+          );
+          if (sec.summary && areBlocksNearDuplicate(sec.summary, candidateText)) {
+            sec.summary = undefined;
+          }
+        }
+        for (let bi = seenBlocks.length - 1; bi >= 0; bi--) {
+          if (areBlocksNearDuplicate(seenBlocks[bi], candidateText)) {
+            seenBlocks.splice(bi, 1);
+          }
+        }
+        goldenCandidates.push({
+          type: 'synthesis',
+          title: 'Điểm chốt đáng ghi nhớ',
+          text: candidateText,
+          source: 'synthesis',
+        });
+      }
+    }
   }
 
   // If no golden insight yet, derive a crisp synthesis highlight only if distinct from overview

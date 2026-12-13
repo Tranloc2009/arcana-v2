@@ -207,7 +207,7 @@ export function PricingPanel({
       </div>
 
       {publicConfig?.payment && !publicConfig.payment.livePaymentEnabled && (
-        <div className="arcana-staging-notice" role="status">
+        <div className="arcana-staging-notice" role="note">
           <ShieldCheck size={16} />
           <span>{publicConfig.payment.noticeVi}</span>
         </div>

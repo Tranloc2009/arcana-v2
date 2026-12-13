@@ -168,37 +168,44 @@ main.arcana-shell:not(.home) .shade {
   right: 0;
   justify-content: space-between;
   z-index: 4;
-  padding: 0 3.5vw;
+  padding: 0 clamp(14px, 2.4vw, 40px);
 }
 .arcana-shell header {
   top: 0;
   height: 80px;
+  gap: 12px;
   background: #09071070;
   border-bottom: 1px solid #eac48333;
   backdrop-filter: blur(13px);
 }
 .arcana-shell .brand {
-  font: 500 24px "Cormorant Garamond", serif;
-  letter-spacing: 3px;
+  font: 500 22px "Cormorant Garamond", serif;
+  letter-spacing: 2.5px;
   color: var(--gold);
   padding: 0;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .arcana-shell .brand svg {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   stroke-width: 1.25;
 }
 .arcana-shell nav {
   height: 100%;
-  gap: 2vw;
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+  flex: 1;
+  min-width: 0;
+  justify-content: center;
+  gap: clamp(4px, 1.2vw, 20px);
+  position: static;
+  transform: none;
 }
 .arcana-shell nav button {
   height: 100%;
   white-space: nowrap;
   position: relative;
+  padding: 0 clamp(6px, 0.75vw, 12px);
+  font-size: clamp(12.5px, 0.98vw, 14px);
 }
 .arcana-shell nav .active {
   color: var(--gold);
@@ -212,7 +219,8 @@ main.arcana-shell:not(.home) .shade {
   box-shadow: 0 -3px 15px #efc57980;
 }
 .arcana-shell .tools {
-  gap: 12px;
+  gap: 8px;
+  flex-shrink: 0;
 }
 .arcana-shell .tools button,
 .arcana-shell .show {
@@ -525,7 +533,7 @@ main.arcana-shell:not(.home) .shade {
 .arcana-shell .show {
   border-radius: 30px;
 }
-.arcana-shell div[role="status"] {
+.arcana-shell > div[role="status"] {
   position: absolute;
   bottom: 12%;
   left: 50%;
@@ -646,19 +654,23 @@ main.arcana-shell:not(.home) .shade {
   border-radius: 10px;
   height: 34px;
   padding: 0 13px;
+  background: linear-gradient(110deg, #f2d598, #f9e3af 45%, #d9b071);
+  color: #291922;
+  border-color: #ffe4ae;
+  font-weight: 600;
 }
 @media (max-width: 1000px) {
   .arcana-shell .brand {
-    font-size: 18px;
+    font-size: 17px;
     letter-spacing: 1px;
   }
   .arcana-shell nav {
-    gap: 0;
-    left: 53%;
+    gap: 2px;
   }
   .arcana-shell nav button {
-    font-size: 13px;
-    gap: 5px;
+    font-size: 12px;
+    gap: 4px;
+    padding: 0 6px;
   }
   .arcana-shell .room {
     background-size: cover;
@@ -683,8 +695,10 @@ main.arcana-shell:not(.home) .shade {
   .arcana-shell nav {
     position: fixed;
     top: calc(100dvh - 64px);
+    left: 0;
+    right: 0;
     width: 100vw;
-    left: 50%;
+    transform: none;
     justify-content: space-evenly;
     height: 64px;
     background: #100d19fa;
@@ -894,11 +908,11 @@ main.arcana-shell .resume {
     justify-content: flex-start;
   }
   main.arcana-shell .resume {
-    bottom: 72px;
+    bottom: 118px;
     left: auto;
-    right: 4%;
+    right: 12px;
     transform: none;
-    padding: 7px 10px;
+    padding: 7px 11px;
     font-size: 12px;
   }
   .arcana-shell.flip .prompt {

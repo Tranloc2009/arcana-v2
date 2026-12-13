@@ -325,4 +325,32 @@ Bức tranh hiện tại cho thấy sự hào hứng cần đi kèm quan sát ch
   assert.equal(sanitized.v4?.completeness.isComplete, false, 'Must NEVER flip incomplete reading to complete');
   assert.ok(report.issues.some((x) => x.includes('chuẩn hóa vị trí')));
   assert.ok(report.issues.some((x) => x.includes('chuẩn hóa tên lá bài')));
+
+  // 5. Offline multi-paragraph prose promotes 1 Golden Insight without duplicating body, and 1-card follow-up never self-compares
+  const offlineProse = [
+    'Trải bài ba lá cho thấy nhịp chậm rãi ở hiện tại khi bạn đang cân bằng giữa kỳ vọng và sự thận trọng.',
+    'Lá Vua Gậy cho thấy động lực chủ động rõ ràng, trong khi Hai Ly nhắc về sự tương hỗ tự nhiên giữa hai phía.',
+    'Ngôi Sao ở vị trí hướng tới mở ra khoảng lặng hồi phục để bạn quan sát sự nhất quán thay vì vội vàng kết luận.',
+    'Điều đáng quan sát lúc này không phải tốc độ trả lời tin nhắn, mà là cảm giác bình yên khi hai bạn trò chuyện thật lòng.',
+  ].join('\n\n');
+  const offlineParsed = parseMarkdownOrJsonToStructured4({
+    rawContent: offlineProse,
+    drawnCards: SAMPLE_CARDS,
+    question: 'Mình nên quan sát điều gì với người mới quen?',
+  });
+  assert.equal(offlineParsed.v4?.goldenInsights.length, 1, 'Offline 3-card reading should promote 1 Golden Insight');
+  assert.ok(
+    !offlineParsed.v4?.overview.includes('Điều đáng quan sát lúc này'),
+    'Promoted Golden Insight must NOT remain duplicated inside overview'
+  );
+
+  const singleCardParsed = parseMarkdownOrJsonToStructured4({
+    rawContent: 'Lá Vua Gậy cho thấy nguồn năng lượng chủ động và rõ ràng trong tuần này.',
+    drawnCards: [SAMPLE_CARDS[0]],
+    question: 'Hôm nay mình nên tập trung vào điều gì?',
+  });
+  assert.ok(
+    !(singleCardParsed.v4?.followUpSuggestions ?? []).some((s) => /giữa\s+(.+)\s+và\s+\1/i.test(s)),
+    '1-card reading must NEVER suggest comparing the same card to itself'
+  );
 });
