@@ -3,6 +3,7 @@ import {
   analyzeSpreadKnowledgeGraph,
   selectPsychologicalReasoningFrames,
 } from '../../src/shared/contextEngine';
+import { buildContextSnapshotV5 } from '../../src/shared/contextSnapshotV5';
 import { detectUsedEmotionalGranularityIds } from '../../src/shared/emotionalGranularity';
 import {
   mitigateUngroundedReadingLocally,
@@ -66,6 +67,10 @@ import {
   geminiTarotProvider,
 } from './geminiProvider';
 import { mockTarotProvider } from './mockProvider';
+import {
+  allocatePromptTokenBudget,
+  summarizeHistoryLocally,
+} from './tokenBudgetManager';
 import type { TarotAIProvider } from './types';
 
 function resolveProvider(
@@ -506,6 +511,11 @@ export async function executeReadingPipeline(params: {
     drawnCards: params.drawnCards,
     isFollowUp: false,
   });
+  const contextSnapshot = buildContextSnapshotV5({
+    question: params.question,
+    context,
+    intent: intentAnalysis4,
+  });
   const tarotExpert = buildTarotExpertSynthesis(params.drawnCards, intentAnalysis4);
   const psychFrames =
     experimentArm === 'C_full_hybrid' && !intentAnalysis4.suppressUnsolicitedHealing
@@ -573,6 +583,18 @@ export async function executeReadingPipeline(params: {
         : activePromptEntry.systemPrompt;
 
     if (experimentArm !== 'A_ai_only') {
+      const budgetPlan = allocatePromptTokenBudget({
+        systemPrompt: systemInstructionOverride,
+        userQuestionAndCardsBlock: `${params.question}\n${tarotExpert.promptBlockVi}`,
+        contextSnapshotBlock: contextSnapshot.summaryBlockVi,
+        corpusPassages: retrieval.compressedPassages.map((p) => p.excerpt),
+        fewShotBlock: fewShotResult.promptBlock,
+        historySummary: '',
+      });
+      const budgetedCorpus = retrieval.compressedPassages.slice(
+        0,
+        budgetPlan.selectedCorpusPassages.length
+      );
       promptOverride = buildMasterReadingPrompt4({
         question: params.question,
         spreadType: params.spreadType,
@@ -580,9 +602,10 @@ export async function executeReadingPipeline(params: {
         style: params.style,
         intent: intentAnalysis4,
         context,
+        contextSnapshot,
         graph,
         tarotExpert,
-        corpusPassages: retrieval.compressedPassages,
+        corpusPassages: budgetedCorpus,
         psychFrames,
         psychologyRuleExcerpts: retrieval.psychologyRulesSelected.map((r) => ({
           principle: r.principle,
@@ -591,7 +614,7 @@ export async function executeReadingPipeline(params: {
         emotionalGranularitySelected: retrieval.emotionalGranularitySelected,
         signatureExcerpts: retrieval.signatureSelected.map((s) => s.text),
         wowExcerpt: retrieval.wowSelected?.patternText ?? null,
-        fewShotBlock: fewShotResult.promptBlock,
+        fewShotBlock: budgetPlan.selectedFewShotBlock,
         safetyNote: params.safety.level !== 'safe' ? params.safety.guidanceVi : undefined,
       });
     }
@@ -892,6 +915,13 @@ export async function executeFollowUpPipeline(params: {
     isFollowUp: true,
     followUpMessage: params.followUpMessage,
   });
+  const contextSnapshot = buildContextSnapshotV5({
+    question: params.originalQuestion,
+    history: params.history,
+    followUpMessage: params.followUpMessage,
+    context,
+    intent: intentAnalysis4,
+  });
   const tarotExpert = buildTarotExpertSynthesis(params.drawnCards, intentAnalysis4);
   const psychFrames =
     experimentArm === 'C_full_hybrid' && !intentAnalysis4.suppressUnsolicitedHealing
@@ -920,6 +950,15 @@ export async function executeFollowUpPipeline(params: {
   if (experimentArm !== 'A_ai_only') {
     if (params.providerMode === 'deepseek_ckey' || experimentArm === 'C_full_hybrid') {
       systemInstructionOverride = activePromptEntry.systemPrompt;
+      const historySummary = summarizeHistoryLocally(params.history, 4, 280);
+      const budgetPlan = allocatePromptTokenBudget({
+        systemPrompt: systemInstructionOverride,
+        userQuestionAndCardsBlock: `${params.originalQuestion}\n${params.followUpMessage}\n${tarotExpert.promptBlockVi}`,
+        contextSnapshotBlock: contextSnapshot.summaryBlockVi,
+        corpusPassages: retrieval.compressedPassages.map((p) => p.excerpt),
+        fewShotBlock: null,
+        historySummary: historySummary.summaryText,
+      });
       promptOverride = buildFollowUpPrompt4({
         originalQuestion: params.originalQuestion,
         followUpMessage: params.followUpMessage,
@@ -928,8 +967,12 @@ export async function executeFollowUpPipeline(params: {
         history: params.history,
         style: params.style,
         intent: intentAnalysis4,
+        contextSnapshot,
         tarotExpert,
-        corpusPassages: retrieval.compressedPassages,
+        corpusPassages: retrieval.compressedPassages.slice(
+          0,
+          budgetPlan.selectedCorpusPassages.length
+        ),
         emotionalGranularitySelected: retrieval.emotionalGranularitySelected,
         safetyNote: params.safety.level !== 'safe' ? params.safety.guidanceVi : undefined,
       });

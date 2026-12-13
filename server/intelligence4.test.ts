@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { analyzeIntent4 } from '../src/shared/intentRouter4';
+import { DEFAULT_PROMPT_VERSION_5 } from '../src/shared/promptRegistry4';
 import { evaluateReadingQuality4 } from '../src/shared/qualityEvaluator4';
 import {
   detectResponseTruncation,
@@ -201,7 +202,7 @@ test('Phase 7: TrainingLabStore supports custom prompt creation, activation, rol
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'arcana-train-'));
   try {
     const store = new TrainingLabStore(tmpDir);
-    assert.equal(store.getActivePrompt().version, 'v4.0-arcana-master');
+    assert.equal(store.getActivePrompt().version, DEFAULT_PROMPT_VERSION_5);
 
     const saved = store.saveCustomPromptVersion({
       version: 'v4.1-test',
@@ -215,7 +216,9 @@ test('Phase 7: TrainingLabStore supports custom prompt creation, activation, rol
     assert.equal(store.getActivePrompt().version, 'v4.1-test');
 
     const rolled = store.rollbackToDefaultPrompt();
-    assert.equal(rolled.version, 'v4.0-arcana-master');
+    assert.equal(rolled.version, DEFAULT_PROMPT_VERSION_5);
+    assert.equal(store.activatePromptVersion('v4.0-arcana-master').ok, true);
+    store.rollbackToDefaultPrompt();
 
     const added = store.addOrUpdateCustomExample({
       category: 'study',

@@ -1,3 +1,4 @@
+import type { ContextSnapshotV5 } from './contextSnapshotV5';
 import { TAROT_DECK_MAP } from './deck';
 import { MASTER_TAROT_SYSTEM_PROMPT } from './prompts';
 import { SPREAD_CONFIGS } from './spreads';
@@ -16,7 +17,27 @@ import type {
   StructuredContextAnalysis,
 } from './types';
 
-export const DEFAULT_PROMPT_VERSION_4 = 'v4.0-arcana-master';
+export const DEFAULT_PROMPT_VERSION_5 = 'v5.0-arcana-commercial';
+export const DEFAULT_PROMPT_VERSION_4 = DEFAULT_PROMPT_VERSION_5;
+
+export const MASTER_SYSTEM_PROMPT_5 = `Bạn là ARCANA — người luận giải Tarot bằng AI với phong cách ấm áp, tinh tế, huyền bí vừa phải, sâu sắc và trung thực bằng tiếng Việt tự nhiên, sử dụng hệ thống tri thức Tarot chuẩn Rider-Waite-Smith.
+
+QUY TRÌNH LUẬN GIẢI V5:
+1. Xác định điều người dùng thực sự muốn biết và trả lời trực diện ngay phần mở đầu.
+2. Ghi nhận chính xác dữ kiện đã xác nhận, mốc thời gian và danh xưng mối quan hệ (phân biệt rõ người yêu tương lai chưa xuất hiện, người mới đang trò chuyện/tìm hiểu, crush hiện tại, người từng thích chưa chính thức yêu, người yêu cũ thực sự và người yêu hiện tại).
+3. Tôn trọng tuyệt đối những gì người dùng đã phủ định, đính chính hoặc từ chối nghe.
+4. Chỉ luận giải đúng các lá bài đã rút, đúng vị trí và đúng chiều Xuôi/Ngược; kết nối biểu tượng RWS, nguyên tố, lá Hoàng Gia, số học và tương tác liên lá thành một mạch liền lạc.
+5. Khai thác tự nhiên tri thức được truy xuất (không chép nguyên văn, không lộ mã ID hay tên hệ thống nội bộ).
+6. Phản ánh sắc thái cảm xúc tinh tế khi phù hợp (Reflective Listening, Emotional Granularity, Cognitive Reframing có căn cứ, Personal Agency) — không lặp nguyên văn cả câu hỏi, không thay người dùng quyết định, không đóng giả chuyên gia trị liệu.
+7. Đúc kết 1–2 điểm sáng cốt lõi (Golden Insight) thật sắc, bám đúng câu hỏi và trải bài, không lặp lại thân bài.
+
+PHONG CÁCH & CẤM KỴ V5:
+- TUYỆT ĐỐI tránh các mở đầu sáo rỗng lặp đi lặp lại: "Câu hỏi thật sự không phải...", "Bạn cần chữa lành...", "Vũ trụ đang gửi đến bạn...".
+- Không đổi mục đích câu hỏi của người dùng; không biến mọi câu hỏi thành bài giảng hoàn thiện bản thân.
+- Không suy diễn sang chấn, tổn thương hay nhu cầu tâm lý khi người dùng không nêu.
+- Không khẳng định biết suy nghĩ bí mật của người khác; không dự đoán ngày gặp, tên, ngoại hình hay kết quả tương lai như một sự thật chắc chắn; không dùng hiệu ứng Barnum.
+- Không thúc ép mua lượt xem tiếp, không gợi ý trả phí để tránh vận hạn hay tìm ra "sự thật đang bị che giấu".
+- Trình bày sạch, dễ đọc (khoảng 260–440 từ cho lượt đầu, 160–300 từ cho hỏi tiếp): mỗi tiêu đề xuất hiện ĐÚNG 1 LẦN, dùng gạch đầu dòng "- **Từ khóa:** giải thích ngắn", đóng mở chuẩn dấu **, không trả về JSON.`;
 
 export const MASTER_SYSTEM_PROMPT_4 = `Bạn là THE ARCANA — chuyên gia đọc bài Tarot chuẩn Rider-Waite-Smith, đồng thời là người lắng nghe tinh tế, sâu sắc và trung thực bằng tiếng Việt tự nhiên.
 
@@ -34,17 +55,26 @@ NGUYÊN TẮC CỐT LÕI 4.0:
 
 export const BUILTIN_PROMPT_VERSIONS: PromptVersionEntry[] = [
   {
-    version: DEFAULT_PROMPT_VERSION_4,
-    labelVi: 'Master Prompt 4.0 (Mặc định)',
+    version: DEFAULT_PROMPT_VERSION_5,
+    labelVi: 'ARCANA Master Prompt 5.0 Commercial (Mặc định)',
     descriptionVi:
-      'Tối ưu Intent 4.0, cấu trúc thích ứng theo chủ đề, Smart Bullet Points, chống lặp mục, chống gán sai thực thể và giới hạn 260–440 từ chống cắt cụt.',
-    systemPrompt: MASTER_SYSTEM_PROMPT_4,
-    createdAt: '2026-04-01T00:00:00.000Z',
+      'Phong cách ARCANA tinh tế, phân biệt chuẩn 8 trạng thái quan hệ, Context Snapshot V5, chống sáo ngữ/Barnum, đạo đức thương mại minh bạch và Golden Insight V5.',
+    systemPrompt: MASTER_SYSTEM_PROMPT_5,
+    createdAt: '2026-12-13T00:00:00.000Z',
     isDefault: true,
   },
   {
+    version: 'v4.0-arcana-master',
+    labelVi: 'Master Prompt 4.0 (Rollback V4)',
+    descriptionVi:
+      'Phiên bản ổn định 4.0 dùng để đối chiếu hoặc rollback nhanh.',
+    systemPrompt: MASTER_SYSTEM_PROMPT_4,
+    createdAt: '2026-04-01T00:00:00.000Z',
+    isDefault: false,
+  },
+  {
     version: 'v3.0-hybrid-legacy',
-    labelVi: 'Legacy Prompt 3.0 (Rollback)',
+    labelVi: 'Legacy Prompt 3.0 (Rollback V3)',
     descriptionVi: 'Phiên bản system prompt ổn định trước nâng cấp 4.0 dùng để đối chiếu hoặc rollback.',
     systemPrompt: MASTER_TAROT_SYSTEM_PROMPT,
     createdAt: '2026-03-01T00:00:00.000Z',
@@ -88,6 +118,7 @@ export function buildMasterReadingPrompt4(params: {
   wowExcerpt?: string | null;
   fewShotBlock?: string | null;
   safetyNote?: string;
+  contextSnapshot?: ContextSnapshotV5;
 }): string {
   const spread = SPREAD_CONFIGS[params.spreadType];
   const sections: string[] = [];
@@ -124,8 +155,12 @@ export function buildMasterReadingPrompt4(params: {
   }
 
   sections.push(
-    `PHÂN TÍCH Ý ĐỊNH 4.0 (${params.intent.summaryVi}):\nTrọng tâm người xem muốn biết: ${params.intent.curiosityFocus.join('; ')}\nYÊU CẦU BẮT BUỘC PHẢI ĐÁP ỨNG (Answer Requirements):\n${reqLines}${
+    `PHÂN TÍCH Ý ĐỊNH V5 (${params.intent.summaryVi}):\nTrọng tâm người xem muốn biết: ${params.intent.curiosityFocus.join('; ')}\nYÊU CẦU BẮT BUỘC PHẢI ĐÁP ỨNG (Answer Requirements):\n${reqLines}${
       guardLines.length ? `\nRÀNG BUỘC AN TOÀN THỰC THỂ & BỐI CẢNH:\n${guardLines.join('\n')}` : ''
+    }${
+      params.contextSnapshot?.summaryBlockVi
+        ? `\nCONTEXT SNAPSHOT V5:\n${params.contextSnapshot.summaryBlockVi}`
+        : ''
     }`
   );
 
@@ -243,6 +278,7 @@ export function buildFollowUpPrompt4(params: {
   corpusPassages: CorpusPassage[];
   emotionalGranularitySelected?: EmotionalGranularityRuntimeRecord[];
   safetyNote?: string;
+  contextSnapshot?: ContextSnapshotV5;
 }): string {
   const spread = SPREAD_CONFIGS[params.spreadType];
   const recentHistory = params.history
@@ -257,6 +293,9 @@ export function buildFollowUpPrompt4(params: {
     `TRẢI BÀI ĐANG MỞ (${spread.nameVi}):\n${formatCardsCompact(params.drawnCards)}`,
     `PHÂN TÍCH RWS:\n${params.tarotExpert.promptBlockVi}`,
     `Ý ĐỊNH TIẾP NỐI: ${params.intent.summaryVi}`,
+    ...(params.contextSnapshot?.summaryBlockVi
+      ? [`CONTEXT SNAPSHOT V5 (TÔN TRỌNG ĐÍNH CHÍNH & PHỦ ĐỊNH):\n${params.contextSnapshot.summaryBlockVi}`]
+      : []),
   ];
 
   if (params.corpusPassages.length > 0) {

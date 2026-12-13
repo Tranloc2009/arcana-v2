@@ -17,6 +17,15 @@ export interface CrossCardCombinationInsight {
   insightVi: string;
 }
 
+export interface TarotConclusionEvidenceV5 {
+  conclusionVi: string;
+  supportingCards: string[];
+  positions: string[];
+  symbols: string[];
+  supportingUserFacts: string[];
+  unknowns: string[];
+}
+
 export interface TarotExpertSynthesis {
   majorCount: number;
   minorCount: number;
@@ -28,6 +37,8 @@ export interface TarotExpertSynthesis {
   courtProfiles: CourtCardProfile[];
   numerologyPatternVi: string | null;
   combinations: CrossCardCombinationInsight[];
+  narrativeProgressionVi?: string;
+  evidenceTrace?: TarotConclusionEvidenceV5[];
   antiDeterminismGuardVi: string;
   promptBlockVi: string;
 }
@@ -255,12 +266,44 @@ export function buildTarotExpertSynthesis(
   }
 
   const antiDeterminismGuardVi =
-    'Nguyên tắc Tarot chuyên nghiệp: Mọi hình ảnh/khí chất từ Court Cards, Major Arcana và nguyên tố đều là biểu tượng xu hướng năng lượng — KHÔNG khẳng định cứng danh tính, ngoại hình chi tiết, suy nghĩ tuyệt đối của người khác hay định mệnh bất biến.';
+    'Nguyên tắc Tarot chuyên nghiệp V5: (1) Mọi biểu tượng từ Court Cards, Major Arcana và 4 Nguyên tố chỉ phản ánh xu hướng/khí chất — KHÔNG khẳng định cứng danh tính, ngoại hình, suy nghĩ bí mật hay sự kiện đời thực; (2) Việc trải bài thiếu một nguyên tố KHÔNG đồng nghĩa người hỏi thiếu phẩm chất tương ứng; (3) KHÔNG gán đặc điểm thực tế cho người khác chỉ dựa vào lá bài.';
+
+  const narrativeProgressionVi =
+    drawnCards.length >= 2
+      ? drawnCards
+          .map((d) => {
+            const c = resolveCardByIdOrSlug(d.cardId);
+            return `[${d.positionLabel}: ${c?.nameVi ?? d.cardId} (${d.orientation === 'reversed' ? 'Ngược' : 'Xuôi'})]`;
+          })
+          .join(' → ')
+      : undefined;
+
+  const evidenceTrace: TarotConclusionEvidenceV5[] = drawnCards.map((d) => {
+    const c = resolveCardByIdOrSlug(d.cardId);
+    return {
+      conclusionVi:
+        d.orientation === 'reversed'
+          ? c?.reversedMeaning ?? ''
+          : c?.uprightMeaning ?? '',
+      supportingCards: [c?.nameVi ?? d.cardId],
+      positions: [d.positionLabel],
+      symbols: (c?.symbolsVi ?? []).slice(0, 3),
+      supportingUserFacts: (intent?.personalFacts ?? []).slice(0, 2),
+      unknowns: (intent?.unknowns ?? ['Quyết định chủ quan của đối phương và biến số thực tế ngoài trải bài']).slice(0, 2),
+    };
+  });
 
   const lines: string[] = [
     `Tỷ lệ bộ bài: ${majorCount} Ẩn Chính (Major) / ${minorCount} Ẩn Phụ (Minor) · ${uprightCount} Xuôi / ${reversedCount} Ngược.`,
-    `Nguyên tố nổi trội: ${dominantElementVi}${missingElementsVi.length ? ` · Thiếu: ${missingElementsVi.join(', ')}` : ''}.`,
+    `Nguyên tố nổi trội: ${dominantElementVi}${
+      missingElementsVi.length
+        ? ` · Nguyên tố không xuất hiện trong trải bài này: ${missingElementsVi.join(', ')} (lưu ý: chỉ là trọng tâm lá bài hiện tại, KHÔNG mặc định người hỏi thiếu phẩm chất đó)`
+        : ''
+    }.`,
   ];
+  if (narrativeProgressionVi) {
+    lines.push(`Mạch tiến triển trải bài: ${narrativeProgressionVi}`);
+  }
 
   if (courtProfiles.length > 0) {
     lines.push(
@@ -298,6 +341,8 @@ export function buildTarotExpertSynthesis(
     courtProfiles,
     numerologyPatternVi,
     combinations,
+    narrativeProgressionVi,
+    evidenceTrace,
     antiDeterminismGuardVi,
     promptBlockVi: lines.join('\n'),
   };

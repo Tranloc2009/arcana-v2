@@ -2,6 +2,7 @@ import {
   normalizeCardIdToHyphen,
   normalizeVietnameseText,
 } from '../../src/shared/contextEngine';
+import { matchVietnamesePhrasesLongest } from '../../src/shared/contextSnapshotV5';
 import {
   evaluateEmotionalGranularity,
   type EmotionalGranularityRuntimeRecord,
@@ -56,9 +57,50 @@ export interface HybridRetrievalOutput {
   relationshipStateSelected: CorpusRelationshipState | null;
   nlpNormalizedTermsApplied: string[];
   contextTokensEstimated: number;
-  /** Intelligence 4.0 categorized 8-bucket retrieval counts (A..H) */
+  /** Intelligence 4.0/5.0 categorized 8-bucket retrieval counts (A..H) */
   retrievalBuckets: Record<string, number>;
+  /** Retrieval V5 Multi-Channel + RRF + MMR diagnostic summary */
+  rrfSummary?: {
+    rrfK: number;
+    mmrLambda: number;
+    channelsUsed: string[];
+    kgEdgesMatched: number;
+    derivedV5SelectedCount: number;
+    avgPairwiseRedundancy: number;
+  };
 }
+
+function extractCharTrigrams(text: string): Set<string> {
+  const norm = normalizeVietnameseText(text).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const grams = new Set<string>();
+  if (norm.length < 3) return grams;
+  // Cap length to keep trigram set fast & bounded in memory
+  const bounded = norm.slice(0, 320);
+  for (let i = 0; i <= bounded.length - 3; i += 1) {
+    const g = bounded.slice(i, i + 3);
+    if (!g.includes('  ')) grams.add(g);
+  }
+  return grams;
+}
+
+const DERIVED_CATEGORY_TO_TOPICS: Record<string, string[]> = {
+  new_person_getting_to_know: ['love', 'general'],
+  unofficial_relationship: ['love', 'general'],
+  unrequited_love: ['love', 'general'],
+  future_partner: ['love', 'general'],
+  affection_vs_attention: ['love', 'general'],
+  decision_conflict: ['general', 'career', 'love', 'study', 'finance', 'personal_growth'],
+  study: ['study', 'general'],
+  family: ['family', 'general'],
+  friendship: ['friendship', 'general'],
+  career: ['career', 'finance', 'general'],
+  personal_direction: ['personal_growth', 'general', 'career', 'study'],
+  self_awareness: ['personal_growth', 'general', 'love'],
+  multi_entity_queries: ['love', 'general', 'family', 'friendship', 'career'],
+  conversation_corrections: ['general', 'love', 'career', 'study', 'family', 'friendship', 'personal_growth'],
+  multi_timeline_queries: ['general', 'love', 'career', 'study', 'personal_growth'],
+  negation_and_counterfactual: ['general', 'love', 'career', 'study', 'personal_growth'],
+};
 
 function tokenizeVietnamese(text: string): string[] {
   return normalizeVietnameseText(text)
@@ -89,6 +131,8 @@ interface IndexedEntry {
   tokens: string[];
   tokenFreq: Map<string, number>;
   tokenSet: Set<string>;
+  charNgrams: Set<string>;
+  normDocText: string;
 }
 
 /**
@@ -121,9 +165,11 @@ export class HybridKnowledgeRetriever {
         tokenFreq.set(tok, (tokenFreq.get(tok) ?? 0) + 1);
       }
       const tokenSet = new Set(tokens);
+      const normDocText = normalizeVietnameseText(docText);
+      const charNgrams = extractCharTrigrams(normDocText);
       totalLen += tokens.length;
 
-      this.indexedEntries.push({ entry, tokens, tokenFreq, tokenSet });
+      this.indexedEntries.push({ entry, tokens, tokenFreq, tokenSet, charNgrams, normDocText });
 
       for (const tok of tokenSet) {
         const list = this.invertedIndex.get(tok);
@@ -306,10 +352,14 @@ export class HybridKnowledgeRetriever {
     maxCompressedPassages?: number;
     maxContextTokens?: number;
     intentAnalysis4?: IntentAnalysis4;
+    rrfK?: number;
+    mmrLambda?: number;
   }): HybridRetrievalOutput {
     const startedAt = Date.now();
-    const maxCompressed = params.maxCompressedPassages ?? 10;
-    const maxContextTokens = params.maxContextTokens ?? 5500;
+    const maxCompressed = Math.min(10, Math.max(4, params.maxCompressedPassages ?? 8));
+    const maxContextTokens = params.maxContextTokens ?? 4200;
+    const rrfK = params.rrfK ?? 60;
+    const mmrLambda = params.mmrLambda ?? 0.72;
 
     const drawnMap = new Map(
       params.drawnCards.map((c) => [normalizeCardIdToHyphen(c.cardId), c])
@@ -317,16 +367,33 @@ export class HybridKnowledgeRetriever {
     const drawnIdSet = new Set(drawnMap.keys());
 
     const nlpExpansion = this.applyGenZNlpLexicon(params.context.normalizedQuery);
+    const matchedPhrases = matchVietnamesePhrasesLongest(
+      `${params.context.coreQuestion} ${params.context.normalizedQuery}`
+    );
     const queryTokens = [
       ...tokenizeVietnamese(`${params.context.coreQuestion} ${params.context.normalizedQuery}`),
       ...nlpExpansion.expandedTokens,
+      ...matchedPhrases.flatMap((p) => tokenizeVietnamese(p.phrase)),
     ];
     const queryTokenSet = new Set(queryTokens);
+    const queryNgrams = extractCharTrigrams(
+      `${params.context.coreQuestion} ${params.context.normalizedQuery}`
+    );
+
+    // Channel 6 pre-check: KG edges strictly between drawn cards
+    const activeKgEdges = this.store.knowledgeGraphEdges.filter(
+      (e) => drawnIdSet.has(e.fromCardId) && drawnIdSet.has(e.toCardId)
+    );
+    const kgEdgeCardPairs = new Set(
+      activeKgEdges.map((e) => [e.fromCardId, e.toCardId].sort().join('|'))
+    );
 
     let runningTokens = 0;
 
     // =========================================================================
-    // LAYER 1 — CONTEXT FILTERING (strictly bound to drawn cards & eligibility)
+    // LAYER 1 — HARD ELIGIBILITY FILTERING (NEVER overridden by keyword score)
+    // Checks: cardId, orientation, spread position/compatibility, topic/intent,
+    // relationship state, required facts, negation, excluded contexts, counter-evidence
     // =========================================================================
     const candidateIdxSet = new Set<number>();
     if (this.indexedEntries.length > 0) {
@@ -342,28 +409,91 @@ export class HybridKnowledgeRetriever {
     for (const idx of candidateIdxSet) {
       const { entry } = this.indexedEntries[idx];
 
-      // Every card referenced by the entry must belong to drawnCards (no undrawn card leakage!)
+      // 1. Strict Card ID boundary (no undrawn card leakage!)
       if (entry.cardIds.length === 0) continue;
       const allCardsDrawn = entry.cardIds.every((cid) => drawnIdSet.has(cid));
       if (!allCardsDrawn) continue;
 
-      // Orientation compatibility
+      // 2. Strict Orientation compatibility
       if (entry.cardIds.length === 1 && entry.orientation && entry.orientation !== 'any') {
         const drawn = drawnMap.get(entry.cardIds[0]);
         if (drawn && drawn.orientation !== entry.orientation) continue;
       }
 
-      // Topic compatibility (exact match or general)
-      if (
-        entry.topic !== 'general' &&
-        params.context.topic !== 'general' &&
-        entry.topic !== params.context.topic
-      ) {
-        continue;
+      // 3. Topic / Intent / RelationshipState compatibility
+      const isDerivedV5 = entry.layer === 'derived_v5';
+      if (isDerivedV5) {
+        const allowedTopics = DERIVED_CATEGORY_TO_TOPICS[entry.topic] ?? ['general'];
+        const entryIntent = String(entry.metadata?.intent ?? '');
+        const entryRelState = String(entry.metadata?.relationshipState ?? 'none');
+        const userIntent = params.intentAnalysis4?.primaryIntent;
+        const userRelState = params.intentAnalysis4?.relationshipState;
+
+        // Hard relationship-state guard: never serve unmet future_partner record to an existing new person or vice versa
+        if (
+          entryRelState === 'unmet_future_partner' &&
+          userRelState &&
+          userRelState !== 'unmet_future_partner' &&
+          userRelState !== 'none'
+        ) {
+          continue;
+        }
+        if (
+          (entryRelState === 'new_person_talking' || entryRelState === 'new_person_present') &&
+          userRelState === 'unmet_future_partner'
+        ) {
+          continue;
+        }
+        if (
+          entry.topic === 'self_awareness' &&
+          params.intentAnalysis4?.suppressUnsolicitedHealing
+        ) {
+          continue;
+        }
+        if (
+          entry.topic === 'conversation_corrections' &&
+          params.context.corrections.length === 0 &&
+          userIntent !== 'follow_up'
+        ) {
+          continue;
+        }
+        if (
+          params.context.topic !== 'general' &&
+          !allowedTopics.includes(params.context.topic) &&
+          entryIntent !== userIntent
+        ) {
+          continue;
+        }
+      } else {
+        if (
+          entry.topic !== 'general' &&
+          params.context.topic !== 'general' &&
+          entry.topic !== params.context.topic
+        ) {
+          continue;
+        }
       }
 
-      // Required facts & excluded contexts / counter-evidence
-      if (!this.hasConfirmedFacts(entry.requiredFacts, params.context).ok) continue;
+      // 4. Hard Required Facts (for source corpus) & Exclusions / Counter-Evidence
+      if (!isDerivedV5) {
+        if (!this.hasConfirmedFacts(entry.requiredFacts, params.context).ok) continue;
+      } else {
+        // For derived_v5 gap-fill entries, still strictly enforce negation/exclusion/counter-evidence
+        // and require topic/intent alignment
+        if (
+          entry.topic === 'negation_and_counterfactual' &&
+          params.context.negatedEvents.length === 0
+        ) {
+          continue;
+        }
+        if (
+          entry.topic === 'multi_timeline_queries' &&
+          params.context.timelineMarkers.length < 2
+        ) {
+          continue;
+        }
+      }
+
       if (this.violatesExclusion(entry.excludedContexts, entry.counterEvidence, params.context)) {
         continue;
       }
@@ -372,18 +502,71 @@ export class HybridKnowledgeRetriever {
     }
 
     // =========================================================================
-    // LAYER 2 — KNOWLEDGE RETRIEVAL (Local BM25) & LAYER 3 — RERANKING
+    // LAYER 2 — MULTI-CHANNEL RETRIEVAL V5 + RECIPROCAL RANK FUSION (RRF)
+    // Channels 1..6: Exact Card/Pos | Intent/RelState | VN Phrase | BM25 | Char 3-gram | KG Traversal
     // =========================================================================
     const N = Math.max(this.indexedEntries.length, 1);
     const k1 = 1.4;
     const b = 0.75;
 
-    const scoredLayer2: Array<{ idx: number; bm25: number; rerankScore: number }> = [];
+    const chExact: Array<{ idx: number; score: number }> = [];
+    const chIntent: Array<{ idx: number; score: number }> = [];
+    const chPhrase: Array<{ idx: number; score: number }> = [];
+    const chBm25: Array<{ idx: number; score: number }> = [];
+    const chNgram: Array<{ idx: number; score: number }> = [];
+    const chKg: Array<{ idx: number; score: number }> = [];
 
     for (const idx of layer1Eligible) {
       const doc = this.indexedEntries[idx];
-      let bm25 = 0;
+      const entry = doc.entry;
 
+      // Channel 1: Exact Card + Orientation + Spread Position
+      let exactScore = entry.cardIds.length >= 2 ? 3.5 : 1.0;
+      if (entry.cardIds.length === 1 && entry.orientation && entry.orientation !== 'any') {
+        exactScore += 1.2;
+      }
+      if (entry.position) {
+        const normPos = normalizeVietnameseText(entry.position);
+        const matchesDrawnPos = params.drawnCards.some((d) =>
+          normalizeVietnameseText(d.positionLabel).includes(normPos)
+        );
+        if (matchesDrawnPos) exactScore += 2.4;
+      }
+      chExact.push({ idx, score: exactScore });
+
+      // Channel 2: Intent & Relationship State Match
+      let intentScore = 0;
+      if (entry.topic === params.context.topic && params.context.topic !== 'general') {
+        intentScore += 2.2;
+      }
+      const entryIntent = String(entry.metadata?.intent ?? '');
+      const entryRelState = String(entry.metadata?.relationshipState ?? '');
+      if (params.intentAnalysis4?.primaryIntent && entryIntent === params.intentAnalysis4.primaryIntent) {
+        intentScore += 3.2;
+      }
+      if (
+        params.intentAnalysis4?.relationshipState &&
+        params.intentAnalysis4.relationshipState !== 'none' &&
+        entryRelState === params.intentAnalysis4.relationshipState
+      ) {
+        intentScore += 4.0;
+      }
+      if (entry.layer === 'derived_v5' && intentScore > 0) {
+        intentScore += 1.0;
+      }
+      if (intentScore > 0) chIntent.push({ idx, score: intentScore });
+
+      // Channel 3: Vietnamese Phrase Match
+      let phraseScore = 0;
+      for (const mp of matchedPhrases) {
+        if (doc.normDocText.includes(mp.phrase) || entry.keywords.includes(mp.tag)) {
+          phraseScore += 2.0;
+        }
+      }
+      if (phraseScore > 0) chPhrase.push({ idx, score: phraseScore });
+
+      // Channel 4: BM25 Full-Text Retrieval
+      let bm25 = 0;
       for (const qTok of queryTokens) {
         const tf = doc.tokenFreq.get(qTok) ?? 0;
         if (tf === 0) continue;
@@ -392,60 +575,107 @@ export class HybridKnowledgeRetriever {
         const denom = tf + k1 * (1 - b + b * (doc.tokens.length / this.avgDocLen));
         bm25 += idf * ((tf * (k1 + 1)) / denom);
       }
+      if (bm25 > 0) chBm25.push({ idx, score: bm25 });
 
-      let bonus = 0;
-      if (doc.entry.topic === params.context.topic && params.context.topic !== 'general') {
-        bonus += 2.2;
-      }
-      if (doc.entry.cardIds.length >= 2) {
-        bonus += 3.0;
-      }
-      if (doc.entry.position) {
-        const normPos = normalizeVietnameseText(doc.entry.position);
-        const matchesDrawnPos = params.drawnCards.some((d) =>
-          normalizeVietnameseText(d.positionLabel).includes(normPos)
-        );
-        if (matchesDrawnPos) bonus += 1.8;
-      }
-      if (doc.entry.layer.includes('deep') || doc.entry.layer.includes('situation')) {
-        bonus += 1.1;
-      }
-      if (doc.entry.requiredFacts.length > 0) {
-        bonus += 1.5;
-      }
+      // Channel 5: Character 3-Gram Similarity (typo & diacritic resilience)
+      const ngramSim = jaccardSimilarity(queryNgrams, doc.charNgrams);
+      if (ngramSim >= 0.04) chNgram.push({ idx, score: ngramSim });
 
-      scoredLayer2.push({
-        idx,
-        bm25,
-        rerankScore: Number((bm25 + bonus).toFixed(4)),
-      });
+      // Channel 6: Knowledge Graph Traversal Boost
+      if (entry.cardIds.length >= 2) {
+        const pairKey = [entry.cardIds[0], entry.cardIds[1]].sort().join('|');
+        if (kgEdgeCardPairs.has(pairKey)) {
+          chKg.push({ idx, score: 3.0 });
+        }
+      } else if (
+        activeKgEdges.some((e) => e.fromCardId === entry.cardIds[0] || e.toCardId === entry.cardIds[0])
+      ) {
+        chKg.push({ idx, score: 1.0 });
+      }
     }
 
-    scoredLayer2.sort((a, bItem) => bItem.rerankScore - a.rerankScore);
-    const topCandidates = scoredLayer2.slice(0, 30);
+    const rrfScores = new Map<number, number>();
+    const channels: Array<{ name: string; weight: number; list: Array<{ idx: number; score: number }> }> = [
+      { name: 'exact_card', weight: 1.0, list: chExact },
+      { name: 'intent_state', weight: 1.25, list: chIntent },
+      { name: 'vn_phrase', weight: 1.1, list: chPhrase },
+      { name: 'bm25', weight: 1.2, list: chBm25 },
+      { name: 'char_ngram', weight: 0.75, list: chNgram },
+      { name: 'kg_traversal', weight: 0.9, list: chKg },
+    ];
+    const channelsUsed: string[] = [];
+
+    for (const ch of channels) {
+      if (ch.list.length === 0) continue;
+      channelsUsed.push(ch.name);
+      ch.list.sort((a, bItem) => bItem.score - a.score);
+      for (let rank = 0; rank < ch.list.length; rank += 1) {
+        const item = ch.list[rank];
+        const prev = rrfScores.get(item.idx) ?? 0;
+        rrfScores.set(item.idx, prev + ch.weight * (1 / (rrfK + rank + 1)));
+      }
+    }
+
+    const scoredLayer2 = layer1Eligible
+      .map((idx) => {
+        const doc = this.indexedEntries[idx];
+        const rrf = rrfScores.get(idx) ?? 0;
+        const qualityTieBreak =
+          (doc.entry.layer.includes('deep') || doc.entry.layer.includes('situation') ? 0.002 : 0) +
+          (doc.entry.requiredFacts.length > 0 ? 0.0015 : 0);
+        return {
+          idx,
+          rerankScore: Number((rrf + qualityTieBreak).toFixed(6)),
+        };
+      })
+      .sort((a, bItem) => bItem.rerankScore - a.rerankScore);
+
+    const topCandidates = scoredLayer2.slice(0, 36);
+    const maxRrfScore = topCandidates[0]?.rerankScore || 1;
 
     // =========================================================================
-    // LAYER 4 — CONTEXT COMPRESSION & DIVERSITY DEDUPLICATION (15-30 -> 5-12)
+    // LAYER 4 — MAXIMAL MARGINAL RELEVANCE (MMR) DIVERSITY COMPRESSION (4–10)
+    // MMR(d) = lambda * Rel(d) - (1 - lambda) * max_{s in S} Sim(d, s)
     // =========================================================================
     const compressedPassages: CorpusPassage[] = [];
     const selectedTokenSets: Set<string>[] = [];
+    const remaining = [...topCandidates];
+    let derivedV5SelectedCount = 0;
 
-    for (const cand of topCandidates) {
-      if (compressedPassages.length >= maxCompressed) break;
-      const doc = this.indexedEntries[cand.idx];
+    while (remaining.length > 0 && compressedPassages.length < maxCompressed) {
+      let bestPos = -1;
+      let bestMmr = -Infinity;
 
-      const isTooSimilar = selectedTokenSets.some(
-        (prevSet) => jaccardSimilarity(prevSet, doc.tokenSet) >= 0.65
-      );
-      if (isTooSimilar) continue;
+      for (let i = 0; i < remaining.length; i += 1) {
+        const cand = remaining[i];
+        const doc = this.indexedEntries[cand.idx];
+        const normRel = cand.rerankScore / maxRrfScore;
+        let maxSim = 0;
+        for (const prevSet of selectedTokenSets) {
+          const sim = jaccardSimilarity(prevSet, doc.tokenSet);
+          if (sim > maxSim) maxSim = sim;
+        }
+        // Reject near-duplicate proposition directly
+        if (maxSim >= 0.62) continue;
+        const mmrScore = mmrLambda * normRel - (1 - mmrLambda) * maxSim;
+        if (mmrScore > bestMmr) {
+          bestMmr = mmrScore;
+          bestPos = i;
+        }
+      }
 
+      if (bestPos < 0) break;
+      const chosen = remaining.splice(bestPos, 1)[0];
+      const doc = this.indexedEntries[chosen.idx];
       const passageTokens = estimateTokens(doc.entry.content);
-      if (runningTokens + passageTokens > maxContextTokens && compressedPassages.length >= 5) {
+      if (runningTokens + passageTokens > maxContextTokens && compressedPassages.length >= 4) {
         break;
       }
 
       runningTokens += passageTokens;
       selectedTokenSets.push(doc.tokenSet);
+      if (doc.entry.layer === 'derived_v5') derivedV5SelectedCount += 1;
+
       compressedPassages.push({
         id: doc.entry.id,
         cardId: doc.entry.cardIds[0],
@@ -457,12 +687,26 @@ export class HybridKnowledgeRetriever {
         topic: doc.entry.topic,
         layer: doc.entry.layer,
         excerpt: doc.entry.content,
-        score: cand.rerankScore,
+        score: chosen.rerankScore,
         metadata: {
           originalCardIds: doc.entry.originalCardIds,
+          sourceType: doc.entry.metadata?.sourceType,
+          epistemicLimitations: doc.entry.metadata?.epistemicLimitations,
         },
       });
     }
+
+    // Compute average pairwise lexical redundancy of selected passages for retrieval QA telemetry
+    let pairCount = 0;
+    let simSum = 0;
+    for (let i = 0; i < selectedTokenSets.length; i += 1) {
+      for (let j = i + 1; j < selectedTokenSets.length; j += 1) {
+        simSum += jaccardSimilarity(selectedTokenSets[i], selectedTokenSets[j]);
+        pairCount += 1;
+      }
+    }
+    const avgPairwiseRedundancy =
+      pairCount > 0 ? Number((simSum / pairCount).toFixed(4)) : 0;
 
     // =========================================================================
     // SIGNATURE INSIGHT ENGINE (Retrieve -> Eligibility -> Context Match -> Select 1-3)
@@ -978,6 +1222,14 @@ export class HybridKnowledgeRetriever {
       nlpNormalizedTermsApplied: nlpExpansion.appliedTerms,
       contextTokensEstimated: runningTokens,
       retrievalBuckets,
+      rrfSummary: {
+        rrfK,
+        mmrLambda,
+        channelsUsed,
+        kgEdgesMatched: activeKgEdges.length,
+        derivedV5SelectedCount,
+        avgPairwiseRedundancy,
+      },
     };
   }
 }
