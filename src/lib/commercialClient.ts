@@ -1,4 +1,14 @@
-import type { ProductPackageSpec } from '../shared/productCatalog';
+import type { PlanOverridePatch, ProductPackageId, ProductPackageSpec } from '../shared/productCatalog';
+import type {
+  AdminEconomyOverview,
+  EconomyRuntimeConfig,
+  IntelligenceBudgetMode,
+  IntelligenceBudgetProfile,
+  UsageFormulaConfig,
+  UsageQuotaSnapshot,
+  WelcomePreviewPayload,
+} from '../shared/usageEconomy';
+import type { DrawnCard, ReadingStyle, SafetyAssessment, SpreadType, TarotReadingStructured } from '../shared/types';
 
 export interface ConsumerPublicConfig {
   productName: string;
@@ -7,6 +17,12 @@ export interface ConsumerPublicConfig {
   maxFollowUpLength: number;
   offlineFreeAvailable: boolean;
   hybridAiAvailable: boolean;
+  welcomeReadingAvailable: boolean;
+  welcomeReadingProviderMode: 'deepseek_ckey_live' | 'staging_symbolic_preview';
+  googleOAuthConfigured: boolean;
+  budgetModes: IntelligenceBudgetProfile[];
+  defaultBudgetMode: IntelligenceBudgetMode;
+  formulaVersion: string;
   corpusReady: boolean;
   catalog: ProductPackageSpec[];
   payment: {
@@ -18,6 +34,7 @@ export interface ConsumerPublicConfig {
   };
   adminAuthorized: boolean;
   devLabAccessible: boolean;
+  welcomeNoticeVi: string;
   privacyDisclosureVi: string;
 }
 
@@ -31,29 +48,21 @@ export interface ConsumerUser {
   createdAt: string;
 }
 
-export interface ConsumerEntitlement {
-  userId: string;
-  remainingTurns: number;
-  reservedTurns: number;
-  lifetimeGrantedTurns: number;
-  lifetimeUsedTurns: number;
-  activeTier: string;
-  updatedAt: string;
-}
-
 export interface ConsumerAuthState {
   authenticated: boolean;
   user: ConsumerUser | null;
   csrfToken: string | null;
-  entitlement: ConsumerEntitlement | null;
+  quota: UsageQuotaSnapshot | null;
   isAdmin: boolean;
 }
 
 export interface ConsumerOrder {
   orderCode: number;
-  packageId: string;
+  packageId: ProductPackageId;
   amountVnd: number;
-  turnsGranted: number;
+  durationDays?: number;
+  fiveHourLimitSnapshot?: number;
+  weeklyLimitSnapshot?: number;
   status: 'PENDING' | 'PAID' | 'CANCELLED' | 'EXPIRED' | 'FAILED';
   provider: 'payos_live' | 'payos_mock_staging';
   checkoutUrl: string | null;
@@ -64,14 +73,52 @@ export interface ConsumerOrder {
   createdAt: string;
 }
 
-export interface ConsumerLedgerItem {
+export interface ConsumerUsageEvent {
   id: string;
-  actionType: 'READING' | 'FOLLOWUP' | 'GRANT_PURCHASE' | 'REFUND' | 'ADMIN_ADJUST';
-  deltaTurns: number;
-  status: 'RESERVED' | 'SETTLED' | 'REFUNDED' | 'GRANTED';
-  orderCode: number | null;
+  actionType: 'READING' | 'FOLLOWUP';
+  budgetMode: IntelligenceBudgetMode;
+  planId: ProductPackageId;
+  reservedPoints: number;
+  actualPoints: number;
+  status: 'RESERVED' | 'SETTLED' | 'REFUNDED';
+  usageSource: 'provider' | 'estimated';
+  errorCode: string | null;
   createdAt: string;
   settledAt: string | null;
+}
+
+export interface WelcomeReadingApiResponse {
+  ok?: boolean;
+  idempotentReplay?: boolean;
+  blockedBySafety: boolean;
+  safety?: SafetyAssessment;
+  preview?: WelcomePreviewPayload;
+  error?: string;
+  errorCode?: string;
+  allowOfflineFallback?: boolean;
+  challengeRequired?: boolean;
+}
+
+export interface WelcomeUnlockApiResponse {
+  ok: boolean;
+  idempotentReplay?: boolean;
+  reading?: {
+    welcomeId: string;
+    question: string;
+    spreadType: string;
+    cards: WelcomePreviewPayload['cards'];
+    fullResponse: {
+      structured: TarotReadingStructured;
+      meta?: Record<string, unknown>;
+    };
+    providerMode: WelcomePreviewPayload['providerMode'];
+    unlockedAt: string;
+  };
+  quota?: UsageQuotaSnapshot;
+  zeroApiCostUnlocked?: boolean;
+  zeroQuotaDeducted?: boolean;
+  error?: string;
+  errorCode?: string;
 }
 
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
@@ -83,9 +130,17 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
       ...(init?.headers ?? {}),
     },
   });
-  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
+  const data = (await res.json().catch(() => ({}))) as T & { error?: string; errorCode?: string };
   if (!res.ok) {
-    throw new Error(data.error || `Yêu cầu thất bại (HTTP ${res.status}).`);
+    const err = new Error(data.error || `Yêu cầu thất bại (HTTP ${res.status}).`) as Error & {
+      errorCode?: string;
+      status?: number;
+      payload?: unknown;
+    };
+    err.errorCode = data.errorCode;
+    err.status = res.status;
+    err.payload = data;
+    throw err;
   }
   return data;
 }
@@ -94,19 +149,56 @@ export async function fetchConsumerPublicConfig(): Promise<ConsumerPublicConfig>
   return fetchJson<ConsumerPublicConfig>('/api/public/config', { method: 'GET' });
 }
 
+export async function initGuestSession(): Promise<{
+  ok: boolean;
+  guestActive: boolean;
+  welcomeUsed: boolean;
+  pendingWelcomeId: string | null;
+  welcomeAvailable: boolean;
+}> {
+  return fetchJson('/api/guest/session', { method: 'POST', body: JSON.stringify({}) });
+}
+
+export async function requestWelcomeReading(input: {
+  question: string;
+  spreadType: SpreadType;
+  drawnCards: DrawnCard[];
+  style: ReadingStyle;
+  idempotencyKey?: string;
+}): Promise<WelcomeReadingApiResponse> {
+  const headers: Record<string, string> = {};
+  if (input.idempotencyKey) headers['X-IDEMPOTENCY-KEY'] = input.idempotencyKey;
+  return fetchJson<WelcomeReadingApiResponse>('/api/welcome/reading', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(input),
+  });
+}
+
+export async function unlockWelcomeReading(
+  welcomeId: string,
+  csrfToken: string
+): Promise<WelcomeUnlockApiResponse> {
+  return fetchJson<WelcomeUnlockApiResponse>(`/api/welcome/${encodeURIComponent(welcomeId)}/unlock`, {
+    method: 'POST',
+    headers: { 'X-ARCANA-CSRF': csrfToken },
+    body: JSON.stringify({}),
+  });
+}
+
 export async function fetchCurrentAuth(): Promise<ConsumerAuthState> {
   const data = await fetchJson<{
     authenticated: boolean;
     user: ConsumerUser | null;
     csrfToken?: string;
-    entitlement: ConsumerEntitlement | null;
+    quota: UsageQuotaSnapshot | null;
     isAdmin?: boolean;
   }>('/api/auth/me', { method: 'GET' });
   return {
     authenticated: Boolean(data.authenticated),
     user: data.user ?? null,
     csrfToken: data.csrfToken ?? null,
-    entitlement: data.entitlement ?? null,
+    quota: data.quota ?? null,
     isAdmin: Boolean(data.isAdmin),
   };
 }
@@ -120,7 +212,7 @@ export async function registerConsumerAccount(input: {
     ok: boolean;
     user: ConsumerUser;
     csrfToken: string;
-    entitlement: ConsumerEntitlement;
+    quota: UsageQuotaSnapshot;
   }>('/api/auth/register', {
     method: 'POST',
     body: JSON.stringify(input),
@@ -129,7 +221,7 @@ export async function registerConsumerAccount(input: {
     authenticated: true,
     user: data.user,
     csrfToken: data.csrfToken,
-    entitlement: data.entitlement,
+    quota: data.quota,
     isAdmin: data.user.role === 'admin',
   };
 }
@@ -142,7 +234,7 @@ export async function loginConsumerAccount(input: {
     ok: boolean;
     user: ConsumerUser;
     csrfToken: string;
-    entitlement: ConsumerEntitlement;
+    quota: UsageQuotaSnapshot;
   }>('/api/auth/login', {
     method: 'POST',
     body: JSON.stringify(input),
@@ -151,7 +243,7 @@ export async function loginConsumerAccount(input: {
     authenticated: true,
     user: data.user,
     csrfToken: data.csrfToken,
-    entitlement: data.entitlement,
+    quota: data.quota,
     isAdmin: data.user.role === 'admin',
   };
 }
@@ -159,26 +251,54 @@ export async function loginConsumerAccount(input: {
 export async function logoutConsumerAccount(csrfToken?: string | null): Promise<void> {
   await fetchJson('/api/auth/logout', {
     method: 'POST',
-    headers: csrfToken ? { 'X-ARCANA-CSRF': csrfToken } : {},
+    headers: csrfToken ? { 'X-ARCANA-CSRF': csrfToken } : undefined,
+    body: JSON.stringify({}),
   });
 }
 
 export async function updateConsumerPreferences(
   patch: { displayName?: string; memoryOptIn?: boolean; preferredStyle?: 'gentle' | 'direct' | 'deep' },
   csrfToken: string
-): Promise<ConsumerUser> {
-  const data = await fetchJson<{ ok: boolean; user: ConsumerUser }>('/api/account/preferences', {
+): Promise<{ ok: boolean; user: ConsumerUser }> {
+  return fetchJson('/api/account/preferences', {
     method: 'PATCH',
     headers: { 'X-ARCANA-CSRF': csrfToken },
     body: JSON.stringify(patch),
   });
-  return data.user;
+}
+
+export async function fetchUserQuotaAndUsage(): Promise<{
+  quota: UsageQuotaSnapshot;
+  usageEvents: ConsumerUsageEvent[];
+}> {
+  return fetchJson('/api/account/quota', { method: 'GET' });
+}
+
+export async function fetchUserOrdersAndLedger(): Promise<{
+  orders: ConsumerOrder[];
+  quota: UsageQuotaSnapshot;
+  usageEvents: ConsumerUsageEvent[];
+}> {
+  const [ord, led] = await Promise.all([
+    fetchJson<{ orders: ConsumerOrder[]; quota: UsageQuotaSnapshot }>('/api/payments/orders', {
+      method: 'GET',
+    }),
+    fetchJson<{ quota: UsageQuotaSnapshot; usageEvents: ConsumerUsageEvent[] }>('/api/ledger', {
+      method: 'GET',
+    }),
+  ]);
+  return {
+    orders: ord.orders,
+    quota: led.quota ?? ord.quota,
+    usageEvents: led.usageEvents ?? [],
+  };
 }
 
 export async function createCheckoutOrder(
   packageId: string,
   csrfToken: string
 ): Promise<{
+  ok: boolean;
   order: ConsumerOrder;
   package: ProductPackageSpec;
   stagingNoticeVi?: string;
@@ -190,10 +310,9 @@ export async function createCheckoutOrder(
   });
 }
 
-export async function fetchOrderStatus(orderCode: number): Promise<{
-  order: ConsumerOrder;
-  entitlement: ConsumerEntitlement;
-}> {
+export async function fetchOrderStatus(
+  orderCode: number
+): Promise<{ order: ConsumerOrder; quota: UsageQuotaSnapshot }> {
   return fetchJson(`/api/payments/orders/${orderCode}`, { method: 'GET' });
 }
 
@@ -203,7 +322,7 @@ export async function simulateStagingWebhookPayment(
 ): Promise<{
   ok: boolean;
   order: ConsumerOrder;
-  entitlement: ConsumerEntitlement;
+  quota: UsageQuotaSnapshot;
   stagingNoticeVi?: string;
 }> {
   return fetchJson('/api/payments/staging/simulate-webhook', {
@@ -213,34 +332,56 @@ export async function simulateStagingWebhookPayment(
   });
 }
 
-export async function fetchUserOrdersAndLedger(): Promise<{
-  orders: ConsumerOrder[];
-  entitlement: ConsumerEntitlement;
-  ledger: ConsumerLedgerItem[];
-}> {
-  const [ordRes, ledRes] = await Promise.all([
-    fetchJson<{ orders: ConsumerOrder[]; entitlement: ConsumerEntitlement }>('/api/payments/orders', {
-      method: 'GET',
-    }),
-    fetchJson<{ ledger: ConsumerLedgerItem[]; entitlement: ConsumerEntitlement }>('/api/ledger', {
-      method: 'GET',
-    }),
-  ]);
-  return {
-    orders: ordRes.orders ?? [],
-    entitlement: ledRes.entitlement ?? ordRes.entitlement,
-    ledger: ledRes.ledger ?? [],
-  };
-}
-
 export async function exportConsumerAccountData(): Promise<Record<string, unknown>> {
-  return fetchJson<Record<string, unknown>>('/api/account/export', { method: 'GET' });
+  return fetchJson('/api/account/export', { method: 'GET' });
 }
 
-export async function deleteAllCloudReadings(csrfToken: string): Promise<number> {
-  const res = await fetchJson<{ ok: boolean; removedCount: number }>('/api/account/readings', {
+export async function deleteAllCloudReadings(csrfToken: string): Promise<{ ok: boolean; removedCount: number }> {
+  return fetchJson('/api/account/readings', {
     method: 'DELETE',
     headers: { 'X-ARCANA-CSRF': csrfToken },
   });
-  return res.removedCount ?? 0;
+}
+
+// Admin Revenue & Cost Control APIs (strictly server-verified Admin only)
+export async function fetchAdminEconomyOverview(
+  adminToken?: string | null
+): Promise<{
+  ok: boolean;
+  overview: AdminEconomyOverview;
+  catalog: ProductPackageSpec[];
+  costProtection: Record<string, unknown>;
+}> {
+  const headers: Record<string, string> = {};
+  if (adminToken) headers['X-ARCANA-ADMIN-TOKEN'] = adminToken;
+  return fetchJson('/api/admin/economy/overview', { method: 'GET', headers });
+}
+
+export async function updateAdminEconomyConfig(
+  patch: {
+    formula?: Partial<UsageFormulaConfig>;
+    planOverrides?: Partial<Record<ProductPackageId, PlanOverridePatch>>;
+    welcomeReadingPaused?: boolean;
+    freeCloudAiPaused?: boolean;
+    welcomeDailyBudgetUsd?: number;
+    welcomeDailyMaxRequests?: number;
+    globalDailyUsdCap?: number;
+    globalMonthlyUsdCap?: number;
+    killSwitchActive?: boolean;
+  },
+  csrfToken?: string | null,
+  adminToken?: string | null
+): Promise<{
+  ok: boolean;
+  config: EconomyRuntimeConfig;
+  catalog: ProductPackageSpec[];
+}> {
+  const headers: Record<string, string> = {};
+  if (csrfToken) headers['X-ARCANA-CSRF'] = csrfToken;
+  if (adminToken) headers['X-ARCANA-ADMIN-TOKEN'] = adminToken;
+  return fetchJson('/api/admin/economy/config', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(patch),
+  });
 }

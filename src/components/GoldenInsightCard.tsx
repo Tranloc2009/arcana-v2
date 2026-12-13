@@ -27,6 +27,7 @@ export function GoldenInsightCard({ insight, index = 0 }: GoldenInsightCardProps
       role="note"
       aria-label={eyebrow}
       className="arcana-golden-card"
+      data-testid="golden-insight-card"
       style={{ animationDelay: `${Math.min(index * 70, 210)}ms` }}
     >
       <div className="arcana-golden-head">

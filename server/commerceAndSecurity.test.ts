@@ -4,15 +4,18 @@ import test from 'node:test';
 import { AuthService } from './auth/authService';
 import { PaymentService } from './commerce/payosService';
 import { CommercialDatabaseStore } from './db/commercialStore';
+import { UsageEconomyStore } from './economy/usageEconomyStore';
 import { CostProtectionGuard } from './security/costProtection';
 import { assessSafety } from '../src/shared/tarotEngine';
 import { createExpressApp } from '../server';
 
-test('Commerce & PayOS (32F): authoritative catalog pricing, invalid/tampered/expired/duplicate webhooks & race-safe idempotency', async () => {
+test('Commerce & PayOS (32F): authoritative catalog V2 pricing, invalid/tampered/expired/duplicate webhooks & 30-day plan activation', async () => {
   const db = new CommercialDatabaseStore({ databaseUrl: '' });
+  const economy = new UsageEconomyStore();
   const auth = new AuthService(db);
   const pay = new PaymentService({
     db,
+    economy,
     checksumKey: 'test-payos-checksum-key-v5',
     forceMockStaging: true,
   });
@@ -34,7 +37,7 @@ test('Commerce & PayOS (32F): authoritative catalog pricing, invalid/tampered/ex
   });
   assert.equal(badPkg.ok, false);
 
-  // 2. Valid order reads authoritative VND price (29,000đ -> 12 turns)
+  // 2. Valid order reads authoritative VND price V2 (ARCANA PLUS: 39,000đ -> 30 days, 800/5h, 2500/week)
   const created = await pay.createCheckoutOrder({
     userId: reg.user.id,
     packageId: 'arcana_plus',
@@ -43,28 +46,30 @@ test('Commerce & PayOS (32F): authoritative catalog pricing, invalid/tampered/ex
   });
   assert.equal(created.ok, true);
   if (!created.ok) return;
-  assert.equal(created.order.amountVnd, 29000);
-  assert.equal(created.order.turnsGranted, 12);
+  assert.equal(created.order.amountVnd, 39000);
+  assert.equal(created.order.durationDays, 30);
+  assert.equal(created.order.fiveHourLimitSnapshot, 800);
+  assert.equal(created.order.weeklyLimitSnapshot, 2500);
   assert.equal(created.order.status, 'PENDING');
 
-  // Before webhook: returnUrl alone grants ZERO turns
-  assert.equal((await db.getEntitlement(reg.user.id)).remainingTurns, 0);
+  // Before webhook: returnUrl alone keeps user on ARCANA FREE (150/200)
+  assert.equal((await economy.getQuotaSnapshot(reg.user.id)).planId, 'arcana_free');
 
   // 3. Forged signature webhook rejected (401)
   const validWebhook = pay.buildSignedMockWebhook(created.order);
   const forged = await pay.handleWebhook({ ...validWebhook, signature: 'deadbeef'.repeat(8) });
   assert.equal(forged.ok, false);
   assert.equal(forged.httpStatus, 401);
-  assert.equal((await db.getEntitlement(reg.user.id)).remainingTurns, 0);
+  assert.equal((await economy.getQuotaSnapshot(reg.user.id)).planId, 'arcana_free');
 
   // 4. Amount mismatch webhook (even if signed!) rejected (400)
   const wrongAmountPayload = pay.buildSignedMockWebhook(created.order, { amount: 1000 });
   const wrongAmountRes = await pay.handleWebhook(wrongAmountPayload);
   assert.equal(wrongAmountRes.ok, false);
   assert.equal(wrongAmountRes.reason, 'AMOUNT_MISMATCH');
-  assert.equal((await db.getEntitlement(reg.user.id)).remainingTurns, 0);
+  assert.equal((await economy.getQuotaSnapshot(reg.user.id)).planId, 'arcana_free');
 
-  // 5. Concurrent duplicate valid webhooks credit turns STRICTLY ONCE
+  // 5. Concurrent duplicate valid webhooks activate ARCANA PLUS STRICTLY ONCE
   const [wh1, wh2, wh3] = await Promise.all([
     pay.handleWebhook(validWebhook),
     pay.handleWebhook(validWebhook),
@@ -75,12 +80,24 @@ test('Commerce & PayOS (32F): authoritative catalog pricing, invalid/tampered/ex
   assert.equal(wh3.ok, true);
   const replayCount = [wh1, wh2, wh3].filter((w) => w.idempotentReplay).length;
   assert.equal(replayCount, 2, 'Exactly 2 of 3 concurrent webhooks must be idempotent replays');
-  assert.equal((await db.getEntitlement(reg.user.id)).remainingTurns, 12);
+  const activeSnap = await economy.getQuotaSnapshot(reg.user.id);
+  assert.equal(activeSnap.planId, 'arcana_plus');
+  assert.equal(activeSnap.fiveHour.limit, 800);
+  assert.equal(activeSnap.weekly.limit, 2500);
 
-  // 6. Expired order webhook rejected cleanly
-  const expOrder = await pay.createCheckoutOrder({
+  // 6. Buying same or lower tier while PLUS is active MUST be blocked (overlap protection, §14)
+  const overlapOrder = await pay.createCheckoutOrder({
     userId: reg.user.id,
     packageId: 'arcana_mini',
+    returnUrl: 'http://localhost:3000/return',
+    cancelUrl: 'http://localhost:3000/cancel',
+  });
+  assert.equal(overlapOrder.ok, false);
+
+  // 7. Expired upgrade order webhook rejected cleanly (upgrade PLUS -> PREMIUM)
+  const expOrder = await pay.createCheckoutOrder({
+    userId: reg.user.id,
+    packageId: 'arcana_premium',
     returnUrl: 'http://localhost:3000/return',
     cancelUrl: 'http://localhost:3000/cancel',
     expiresInMs: -1000,
@@ -91,20 +108,14 @@ test('Commerce & PayOS (32F): authoritative catalog pricing, invalid/tampered/ex
     const expRes = await pay.handleWebhook(expWebhook);
     assert.equal(expRes.ok, false);
     assert.equal(expRes.reason, 'ORDER_EXPIRED');
-    assert.equal((await db.getEntitlement(reg.user.id)).remainingTurns, 12);
+    assert.equal((await economy.getQuotaSnapshot(reg.user.id)).planId, 'arcana_plus');
   }
-
-  // 7. Reconciliation consistency check
-  const recon = await pay.reconciliation.reconcileUserOrders(reg.user.id);
-  assert.equal(recon.reconciledConsistent, true);
-  assert.equal(recon.totalGrantedLedger, 12);
-  assert.equal(recon.totalSettledPaidOrders, 12);
 });
 
-test('Usage Ledger & Race Conditions (§26, 32F): double-click idempotency, concurrent depletion, and failure refund', async () => {
+test('Atomic Quota Reservation & Race Conditions (§4, 32F): double-click idempotency, concurrent depletion, and failure refund', async () => {
   const db = new CommercialDatabaseStore({ databaseUrl: '' });
+  const economy = new UsageEconomyStore();
   const auth = new AuthService(db);
-  const pay = new PaymentService({ db, forceMockStaging: true });
 
   const reg = await auth.register({
     email: 'ledger@arcana.vn',
@@ -114,85 +125,64 @@ test('Usage Ledger & Race Conditions (§26, 32F): double-click idempotency, conc
   assert.equal(reg.ok, true);
   if (!reg.ok) return;
 
-  // User with 0 turns cannot reserve
-  const noTurns = await pay.ledger.reserveTurn({
-    userId: reg.user.id,
-    idempotencyKey: 'k-empty-1',
-    actionType: 'READING',
-    requestFingerprint: 'fp-1',
-  });
-  assert.equal(noTurns.ok, false);
-  assert.equal(noTurns.errorCode, 'INSUFFICIENT_TURNS');
+  // Fresh user starts with ARCANA FREE (150 5H / 200 Weekly)
+  const initialSnap = await economy.getQuotaSnapshot(reg.user.id);
+  assert.equal(initialSnap.fiveHour.remaining, 150);
+  assert.equal(initialSnap.weekly.remaining, 200);
 
-  // Buy ARCANA MINI (3 turns)
-  const ord = await pay.createCheckoutOrder({
-    userId: reg.user.id,
-    packageId: 'arcana_mini',
-    returnUrl: 'http://localhost:3000/r',
-    cancelUrl: 'http://localhost:3000/c',
-  });
-  assert.equal(ord.ok, true);
-  if (!ord.ok) return;
-  await pay.handleWebhook(pay.buildSignedMockWebhook(ord.order));
-  assert.equal((await db.getEntitlement(reg.user.id)).remainingTurns, 3);
-
-  // Double-click with same idempotencyKey deducts ONLY ONCE
+  // Double-click with same idempotencyKey reserves ONLY ONCE
   const [r1, r2] = await Promise.all([
-    pay.ledger.reserveTurn({
+    economy.reserveQuotaAtomic({
       userId: reg.user.id,
       idempotencyKey: 'double-click-key-1',
       actionType: 'READING',
-      requestFingerprint: 'fp-dc',
+      budgetMode: 'fast',
+      questionChars: 60,
+      cardCount: 3,
+      overrideReservePoints: 50,
     }),
-    pay.ledger.reserveTurn({
+    economy.reserveQuotaAtomic({
       userId: reg.user.id,
       idempotencyKey: 'double-click-key-1',
       actionType: 'READING',
-      requestFingerprint: 'fp-dc',
+      budgetMode: 'fast',
+      questionChars: 60,
+      cardCount: 3,
+      overrideReservePoints: 50,
     }),
   ]);
   assert.equal([r1.ok, r2.ok].filter(Boolean).length, 1);
-  assert.equal((await db.getEntitlement(reg.user.id)).remainingTurns, 2);
+  assert.equal((await economy.getQuotaSnapshot(reg.user.id)).fiveHour.remaining, 100);
 
-  // Technical failure refunds the reserved turn cleanly back to 3!
-  const winningLedger = r1.ok ? r1.ledgerEntry! : r2.ledgerEntry!;
-  const afterRefund = await pay.ledger.refundTurn({
-    ledgerId: winningLedger.id,
+  // Technical failure refunds 100% reserved points cleanly back to 150!
+  const winningRes = r1.ok ? r1.reservation! : r2.reservation!;
+  const afterRefund = await economy.refundQuotaAtomic({
+    reservationId: winningRes.id,
     errorCode: 'CKEY_TIMEOUT',
+    providerInputTokens: 1200,
+    providerOutputTokens: 0,
   });
-  assert.equal(afterRefund?.remainingTurns, 3);
-  assert.equal(afterRefund?.reservedTurns, 0);
+  assert.equal(afterRefund.quota?.fiveHour.remaining, 150);
 
-  // 5 concurrent distinct requests when user only has 3 turns -> strictly 3 succeed, remainingTurns = 0 (never negative!)
+  // 5 concurrent 60-point requests against 150-point 5H ceiling: strictly AT MOST 2 succeed, NEVER negative!
   const raceResults = await Promise.all(
     Array.from({ length: 5 }, (_, idx) =>
-      pay.ledger.reserveTurn({
+      economy.reserveQuotaAtomic({
         userId: reg.user.id,
         idempotencyKey: `race-key-${idx}`,
         actionType: 'READING',
-        requestFingerprint: `fp-race-${idx}`,
+        budgetMode: 'fast',
+        questionChars: 80,
+        cardCount: 3,
+        overrideReservePoints: 60,
       })
     )
   );
-  assert.equal(raceResults.filter((r) => r.ok).length, 3);
-  assert.equal(raceResults.filter((r) => !r.ok && r.errorCode === 'INSUFFICIENT_TURNS').length, 2);
-  assert.equal((await db.getEntitlement(reg.user.id)).remainingTurns, 0);
-
-  // Settle all 3 turns
-  for (const res of raceResults) {
-    if (res.ok && res.ledgerEntry) {
-      await pay.ledger.settleTurn({
-        ledgerId: res.ledgerEntry.id,
-        providerModel: 'deepseek-v4.1-flash',
-        inputTokens: 2100,
-        outputTokens: 450,
-      });
-    }
-  }
-  const finalEnt = await db.getEntitlement(reg.user.id);
-  assert.equal(finalEnt.remainingTurns, 0);
-  assert.equal(finalEnt.reservedTurns, 0);
-  assert.equal(finalEnt.lifetimeUsedTurns, 3);
+  assert.equal(raceResults.filter((r) => r.ok).length, 2);
+  assert.equal(raceResults.filter((r) => !r.ok).length, 3);
+  const finalSnap = await economy.getQuotaSnapshot(reg.user.id);
+  assert.equal(finalSnap.fiveHour.remaining, 30);
+  assert.ok(finalSnap.fiveHour.remaining >= 0);
 });
 
 test('Cost Protection (§27) & Responsible AI Safety (§30): kill switch, circuit breaker, budgets & free crisis triage', () => {
@@ -263,6 +253,8 @@ test('OWASP Security Hardening E2E (§28, 32G): Admin RBAC, disabled prod claim,
       ['GET', '/api/models'],
       ['POST', '/api/verify-gemini'],
       ['GET', '/api/admin/cost-protection'],
+      ['GET', '/api/admin/economy/overview'],
+      ['POST', '/api/admin/economy/config'],
     ];
     for (const [method, urlPath] of protectedEndpoints) {
       const r = await fetch(`${baseUrl}${urlPath}`, {
@@ -336,7 +328,7 @@ test('OWASP Security Hardening E2E (§28, 32G): Admin RBAC, disabled prod claim,
     });
     assert.equal(orderARes.status, 201);
     const orderA = (await orderARes.json()) as { order: { orderCode: number; amountVnd: number } };
-    assert.equal(orderA.order.amountVnd, 9000, 'Server must ignore client-tampered price!');
+    assert.equal(orderA.order.amountVnd, 19000, 'Server must ignore client-tampered price and enforce MINI 19,000đ!');
 
     // Register User B and attempt IDOR access to User A's reading & order
     const regB = await fetch(`${baseUrl}/api/auth/register`, {
@@ -367,14 +359,10 @@ test('OWASP Security Hardening E2E (§28, 32G): Admin RBAC, disabled prod claim,
     });
     assert.equal(idorOrder.status, 404, 'User B MUST NOT view User A order');
 
-    // 5. Free User A (0 turns) attempting paid /api/reading gets HTTP 402 INSUFFICIENT_TURNS
-    const unpaidReading = await fetch(`${baseUrl}/api/reading`, {
+    // 5. Unauthenticated /api/reading MUST return 401 AUTH_REQUIRED (never leak free quota or key)
+    const anonReading = await fetch(`${baseUrl}/api/reading`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Cookie: cookieA,
-        'X-ARCANA-CSRF': dataA.csrfToken,
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         question: 'Công việc tháng tới của mình có cơ hội nào cần nắm bắt?',
         spreadType: 'one',
@@ -385,7 +373,7 @@ test('OWASP Security Hardening E2E (§28, 32G): Admin RBAC, disabled prod claim,
         provider: 'deepseek_ckey',
       }),
     });
-    assert.equal(unpaidReading.status, 402);
+    assert.equal(anonReading.status, 401);
 
     // 6. Crisis safety response via /api/reading is ALWAYS FREE (no login, no payment, 200 OK!)
     const crisisRes = await fetch(`${baseUrl}/api/reading`, {

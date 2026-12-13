@@ -22,6 +22,7 @@ import {
   type ApiErrorWithMeta,
   type ReadingApiResponse,
 } from '../lib/apiClient';
+import type { IntelligenceBudgetMode, UsageQuotaSnapshot } from '../shared/usageEconomy';
 
 /**
  * THE ARCANA — Hybrid Edition
@@ -63,6 +64,7 @@ export interface HybridEngineSettings {
   provider: AIProviderMode;
   model: string;
   hybridDepth: HybridDepth;
+  budgetMode?: IntelligenceBudgetMode;
 }
 
 export const DEFAULT_HYBRID_ENGINE_SETTINGS: HybridEngineSettings = {
@@ -70,6 +72,7 @@ export const DEFAULT_HYBRID_ENGINE_SETTINGS: HybridEngineSettings = {
   provider: 'deepseek_ckey',
   model: 'deepseek-v4.1-flash',
   hybridDepth: 'fast',
+  budgetMode: 'standard',
 };
 
 export interface AdaptedTurnMetadata {
@@ -94,7 +97,8 @@ export interface AdaptedReadingResult {
   used: string[];
   turnMeta: AdaptedTurnMetadata;
   telemetry?: ConnectionTelemetry;
-  entitlement?: ReadingApiResponse['entitlement'];
+  quota?: UsageQuotaSnapshot;
+  usageReceipt?: ReadingApiResponse['usageReceipt'];
   turnRefundedNoticeVi?: string;
   memoryError?: boolean;
 }
@@ -107,6 +111,9 @@ export interface AdaptedReadingError {
   aborted: boolean;
   canFallbackOffline: boolean;
   telemetry?: ConnectionTelemetry;
+  quota?: UsageQuotaSnapshot;
+  resetAt?: string | null;
+  suggestedModes?: Array<{ mode: IntelligenceBudgetMode; labelVi: string; estimatedPoints: number }>;
 }
 
 export type AdaptedReadingOutcome = AdaptedReadingResult | AdaptedReadingError;
@@ -430,6 +437,7 @@ export async function executeAdaptedReading(
               ? 'fast'
               : params.engineSettings.hybridDepth,
           experimentArm,
+          budgetMode: params.engineSettings.budgetMode ?? 'standard',
           ...(params.idempotencyKey ? { idempotencyKey: params.idempotencyKey } : {}),
         },
         params.signal,
@@ -457,6 +465,7 @@ export async function executeAdaptedReading(
               ? 'fast'
               : params.engineSettings.hybridDepth,
           experimentArm,
+          budgetMode: params.engineSettings.budgetMode ?? 'standard',
           ...(params.idempotencyKey ? { idempotencyKey: params.idempotencyKey } : {}),
         },
         params.signal,
@@ -526,7 +535,8 @@ export async function executeAdaptedReading(
       used: response.meta.hybrid?.usedCorpusIds ?? [],
       turnMeta,
       telemetry: response.telemetry,
-      entitlement: response.entitlement,
+      quota: response.quota,
+      usageReceipt: response.usageReceipt,
       turnRefundedNoticeVi: response.turnRefundedNoticeVi,
     };
   } catch (err) {
@@ -545,6 +555,9 @@ export async function executeAdaptedReading(
       aborted: isAborted,
       canFallbackOffline: !isAborted,
       telemetry: typedErr?.telemetry,
+      quota: typedErr?.quota,
+      resetAt: typedErr?.resetAt,
+      suggestedModes: typedErr?.suggestedModes,
     };
   }
 }

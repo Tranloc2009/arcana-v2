@@ -728,8 +728,13 @@ main.arcana-shell:not(.home) .shade {
     );
   }
   .arcana-shell article {
-    top: 35%;
-    width: 91%;
+    top: 66px;
+    bottom: 118px;
+    transform: translateX(-50%);
+    width: 92%;
+    overflow-y: auto;
+    padding: 8px 0 12px;
+    scrollbar-width: thin;
   }
   .arcana-shell h1 {
     font-size: clamp(31px, 9.3vw, 44px);
@@ -1971,4 +1976,396 @@ main.arcana-shell .resume {
   .arcana-pricing-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* ==========================================================================
+   THE ARCANA 5.0 — Smart Usage Economy (Welcome Preview, Unlock Card,
+   Adaptive Intelligence Budget & AI-Service Usage Dashboard)
+   ========================================================================== */
+.arcana-budget-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 6px;
+}
+.arcana-budget-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 1px solid #d9bd8338;
+  background: rgba(17, 13, 28, 0.85);
+  color: #e8dcc8;
+  font-size: 12px;
+  cursor: pointer;
+}
+.arcana-budget-pill small {
+  font-size: 10.5px;
+  color: #b7a88e;
+}
+.arcana-budget-pill.is-active {
+  border-color: var(--gold);
+  background: rgba(217, 189, 131, 0.16);
+  color: #fff3da;
+}
+.arcana-budget-pill.is-active strong {
+  color: var(--gold);
+}
+.arcana-tier-quota-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11.5px;
+}
+.arcana-tier-quota-pills span {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid #d9bd8342;
+  background: rgba(217, 189, 131, 0.09);
+  color: #f4d89e;
+}
+.arcana-usage-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid #d9bd8344;
+  background: linear-gradient(160deg, rgba(24, 16, 40, 0.96), rgba(14, 10, 24, 0.96));
+}
+.arcana-usage-dashboard.is-compact {
+  padding: 11px 13px;
+  gap: 9px;
+}
+.arcana-usage-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.arcana-plan-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+.arcana-plan-title-row strong {
+  font-size: 15px;
+  color: #fff3da;
+}
+.arcana-plan-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid #d9bd8360;
+  color: var(--gold);
+  background: rgba(217, 189, 131, 0.15);
+}
+.arcana-plan-expiry {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-size: 11.5px;
+  color: #bfb09a;
+}
+.arcana-plan-expiry strong {
+  color: #f4ead9;
+  font-size: 12.5px;
+}
+.arcana-quota-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.arcana-quota-meter-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.arcana-quota-label {
+  color: #e2d5c0;
+}
+.arcana-quota-meter-row strong.sev-normal {
+  color: var(--gold);
+}
+.arcana-quota-meter-row strong.sev-warning {
+  color: #f59e0b;
+}
+.arcana-quota-meter-row strong.sev-critical {
+  color: #fb7185;
+}
+.arcana-quota-meter-row small {
+  font-weight: 400;
+  font-size: 11px;
+  color: #b7a88e;
+}
+.arcana-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.arcana-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+.arcana-progress-fill.sev-normal {
+  background: linear-gradient(90deg, #d9bd83, #f3d79b);
+}
+.arcana-progress-fill.sev-warning {
+  background: linear-gradient(90deg, #d97706, #f59e0b);
+}
+.arcana-progress-fill.sev-critical {
+  background: linear-gradient(90deg, #e11d48, #fb7185);
+}
+.arcana-quota-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: #b5a690;
+}
+.arcana-quota-gentle-note,
+.arcana-quota-exhausted-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.arcana-quota-gentle-note {
+  flex-direction: row;
+  align-items: flex-start;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  background: rgba(245, 158, 11, 0.1);
+  color: #fde68a;
+}
+.arcana-quota-exhausted-box {
+  border: 1px solid rgba(244, 63, 94, 0.45);
+  background: rgba(244, 63, 94, 0.1);
+  color: #ffe4e6;
+}
+.arcana-quota-exhausted-box p {
+  margin: 0;
+}
+.arcana-usage-details-wrap {
+  border-top: 1px solid rgba(217, 189, 131, 0.16);
+  padding-top: 8px;
+}
+.arcana-details-toggle {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--gold);
+  padding: 4px 0;
+}
+.arcana-usage-details-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+/* Welcome Reading Preview & LoginUnlockCard (§8) */
+.arcana-welcome-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 2px;
+}
+.arcana-welcome-safety {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(244, 63, 94, 0.55);
+  background: rgba(76, 5, 25, 0.72);
+  color: #ffe4e6;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.arcana-welcome-head h3 {
+  margin: 4px 0 0;
+  font-size: 20px;
+  color: #fff1d8;
+}
+.arcana-welcome-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.arcana-welcome-card-pill {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid #d9bd8338;
+  background: rgba(217, 189, 131, 0.08);
+  font-size: 11.5px;
+}
+.arcana-welcome-card-pill span {
+  color: #c2b39b;
+  font-size: 10.5px;
+}
+.arcana-welcome-card-pill strong {
+  color: var(--gold);
+}
+.arcana-welcome-overview {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #f4ead9;
+}
+.arcana-welcome-points {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #ede2cf;
+}
+.arcana-locked-region {
+  position: relative;
+  border-radius: 16px;
+  border: 1px solid rgba(232, 202, 146, 0.42);
+  background: linear-gradient(180deg, rgba(22, 15, 36, 0.65), rgba(14, 10, 24, 0.98));
+  padding: 16px;
+  overflow: hidden;
+}
+.arcana-locked-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  opacity: 0.32;
+  margin-bottom: 12px;
+  pointer-events: none;
+  user-select: none;
+}
+.arcana-locked-skeleton .skel-line {
+  height: 10px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(232, 202, 146, 0.25), rgba(232, 202, 146, 0.45), rgba(232, 202, 146, 0.18));
+}
+.arcana-locked-skeleton .w-45 { width: 45%; }
+.arcana-locked-skeleton .w-60 { width: 60%; }
+.arcana-locked-skeleton .w-70 { width: 70%; }
+.arcana-locked-skeleton .w-85 { width: 85%; }
+.arcana-locked-skeleton .w-90 { width: 90%; }
+.arcana-locked-skeleton .w-95 { width: 95%; }
+.arcana-locked-skeleton .skel-card-box {
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(232, 202, 146, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.arcana-locked-fade {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 90px;
+  background: linear-gradient(180deg, rgba(16, 13, 24, 0.1), rgba(16, 13, 24, 0.92));
+  pointer-events: none;
+}
+.arcana-unlock-card {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 16px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(232, 202, 146, 0.55);
+  background: radial-gradient(circle at top, rgba(232, 202, 146, 0.14), rgba(17, 12, 28, 0.96) 65%);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+.arcana-unlock-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--gold);
+  background: rgba(232, 202, 146, 0.16);
+  color: var(--gold);
+}
+.arcana-unlock-card h4 {
+  margin: 0;
+  font-size: 18px;
+  color: #fff3da;
+  font-family: "Cormorant Garamond", serif;
+}
+.arcana-unlock-sub {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #d9cbb6;
+}
+.arcana-google-btn {
+  width: 100%;
+  justify-content: center;
+  height: 42px;
+}
+.arcana-unlock-divider {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding-top: 2px;
+}
+.arcana-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--gold);
+  padding: 4px 8px;
+}
+.arcana-unlock-form {
+  width: 100%;
+  text-align: left;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+.arcana-inline-error {
+  margin: 0;
+  color: #fda4af;
+  font-size: 12px;
+}
+.arcana-unlock-free-note {
+  margin: 0;
+  font-size: 11.5px;
+  color: #c9ba9f;
+}
+.arcana-offline-alt-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #d9cbb6;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(217, 189, 131, 0.28);
+  background: rgba(255, 255, 255, 0.04);
 }

@@ -48,15 +48,16 @@ npm run build
 ```
 > Lệnh `npm run build` tự động chạy `npm run corpus:verify && vite build`. Nếu thiếu `knowledge/runtime/corpus-v5-runtime.json.gz` hoặc sai SHA-256 so với `knowledge/manifests/corpus-v5-manifest.json`, build sẽ **dừng ngay với mã lỗi** (`CORPUS_NOT_AVAILABLE`). Khách hàng và quản trị viên **không bao giờ** phải upload lại ZIP khi deploy.
 
-### Bước 2: Chạy Database Migration (Idempotent)
+### Bước 2: Chạy Database Migrations (Idempotent)
 ```bash
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/001_commercial_v5_init.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/002_smart_usage_economy.sql
 ```
 Xác nhận các bảng đã tạo:
 ```bash
 psql "$DATABASE_URL" -c "\dt"
 ```
-Phải có đủ 8 bảng: `users`, `auth_sessions`, `reading_sessions`, `entitlements`, `orders`, `webhook_events`, `usage_ledger`, `audit_logs`.
+Phải có đủ các bảng cốt lõi (`users`, `auth_sessions`, `reading_sessions`, `entitlements`, `orders`, `webhook_events`, `usage_ledger`, `audit_logs`) và các bảng Smart Usage Economy (`economy_runtime_config`, `user_subscriptions`, `user_usage_windows`, `quota_reservations`, `guest_sessions`, `welcome_readings`, `ai_cost_events`, `analytics_counters`).
 
 ### Bước 3: Build & Đẩy Container Image (Ví dụ Google Cloud Artifact Registry)
 ```bash

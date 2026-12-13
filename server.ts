@@ -12,7 +12,11 @@ import {
 } from './src/shared/inputLimits';
 import { resolveCardByIdOrSlug, TAROT_DECK_MAP } from './src/shared/deck';
 import { analyzeIntent4 } from './src/shared/intentRouter4';
-import { PRODUCT_CATALOG } from './src/shared/productCatalog';
+import {
+  INTELLIGENCE_BUDGET_PROFILES,
+  normalizeBudgetMode,
+  type IntelligenceBudgetMode,
+} from './src/shared/usageEconomy';
 import { evaluateReadingQuality4 } from './src/shared/qualityEvaluator4';
 import { parseMarkdownOrJsonToStructured4 } from './src/shared/readingResponse4';
 import { SPREAD_CONFIGS } from './src/shared/spreads';
@@ -31,6 +35,7 @@ import type {
 import {
   authService,
   clearSessionCookie,
+  parseCookies,
   setSessionCookie,
 } from './server/auth/authService';
 import {
@@ -39,6 +44,11 @@ import {
 } from './server/commerce/payosService';
 import { corpusManager } from './server/corpus/corpusLoader';
 import { commercialDb } from './server/db/commercialStore';
+import { usageEconomyStore } from './server/economy/usageEconomyStore';
+import {
+  buildServerTrimmedWelcomePreview,
+  buildStagingSymbolicWelcomeReading,
+} from './server/economy/welcomePreviewBuilder';
 import { ckeyConfigStore } from './server/providers/ckeyConfigStore';
 import {
   DeepSeekProviderError,
@@ -79,6 +89,25 @@ const VALID_PROVIDERS = new Set<AIProviderMode>(['mock', 'gemini', 'deepseek_cke
 const VALID_INTELLIGENCE = new Set<IntelligenceMode>(['ai_only', 'hybrid_ai']);
 const VALID_HYBRID_DEPTH = new Set<HybridDepth>(['fast', 'deep']);
 const VALID_ARMS = new Set<ExperimentArm>(['A_ai_only', 'B_corpus_10k', 'C_full_hybrid']);
+const GUEST_COOKIE_NAME = 'arcana_guest';
+
+function setGuestCookie(res: express.Response, signedValue: string): void {
+  const isProd = process.env.NODE_ENV === 'production';
+  const attrs = [
+    `${GUEST_COOKIE_NAME}=${encodeURIComponent(signedValue)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    'Max-Age=86400',
+    ...(isProd ? ['Secure'] : []),
+  ];
+  res.append('Set-Cookie', attrs.join('; '));
+}
+
+function getGuestCookieValue(req: express.Request): string | undefined {
+  const cookies = parseCookies(req.headers.cookie);
+  return cookies[GUEST_COOKIE_NAME];
+}
 
 function readBaselineSnapshot(): Record<string, unknown> | null {
   const baselinePath = path.resolve(__dirname, 'data', 'baseline-v1.json');
@@ -238,36 +267,53 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
   });
 
   // =========================================================================
-  // 1. PUBLIC CONSUMER CONFIG, PRODUCT CATALOG & FREE SAFETY CHECK (§21, §23, §30)
+  // 1. PUBLIC CONSUMER CONFIG, PRODUCT CATALOG V2 & FREE SAFETY CHECK
   // =========================================================================
   app.get('/api/public/config', publicRateLimit, (req: RequestWithAuth, res) => {
     const isProd = process.env.NODE_ENV === 'production';
     const isAdmin = isRequestAdminAuthorized(req);
     const corpusReport = corpusManager.getReport();
+    const econCfg = usageEconomyStore.getRuntimeConfig();
+    const liveKeyReady = ckeyConfigStore.getSnapshot().apiKeyConfigured;
+    const stagingWelcomeEnabled = process.env.ARCANA_STAGING_MOCK_WELCOME !== 'false';
+    const killSwitch = costProtectionGuard.getSnapshot().killSwitchActive;
+
     res.json({
       productName: 'THE ARCANA',
-      edition: '5.0 Commercial Edition',
+      edition: '5.0 Smart Usage Economy',
       maxQuestionLength: MAX_QUESTION_LENGTH,
       maxFollowUpLength: MAX_FOLLOWUP_LENGTH,
       offlineFreeAvailable: true,
-      hybridAiAvailable:
-        ckeyConfigStore.getSnapshot().apiKeyConfigured &&
-        !costProtectionGuard.getSnapshot().killSwitchActive,
+      hybridAiAvailable: liveKeyReady && !killSwitch,
+      welcomeReadingAvailable:
+        !econCfg.welcomeReadingPaused && !killSwitch && (liveKeyReady || stagingWelcomeEnabled),
+      welcomeReadingProviderMode: liveKeyReady ? 'deepseek_ckey_live' : 'staging_symbolic_preview',
+      googleOAuthConfigured: Boolean(
+        process.env.GOOGLE_CLIENT_ID?.trim() && process.env.GOOGLE_CLIENT_SECRET?.trim()
+      ),
+      budgetModes: Object.values(INTELLIGENCE_BUDGET_PROFILES),
+      defaultBudgetMode: 'standard',
+      formulaVersion: econCfg.formula.version,
       corpusReady: corpusReport.status === 'CORPUS_READY',
-      catalog: PRODUCT_CATALOG,
+      catalog: usageEconomyStore.getActiveCatalog(),
       payment: paymentService.getPublicStatus(),
       adminAuthorized: isAdmin,
       devLabAccessible: !isProd || isAdmin,
+      welcomeNoticeVi: 'Xem trước lời giải AI miễn phí. Đăng nhập miễn phí để đọc toàn bộ.',
       privacyDisclosureVi:
-        'Chế độ Offline và Phiên riêng tư chạy hoàn toàn trên thiết bị (0 kết nối API). Khi bạn chọn Hybrid AI, chỉ câu hỏi và lá bài của phiên hiện tại được gửi qua cổng AI đám mây đã mã hóa; hệ thống không tự dùng nhật ký riêng để huấn luyện AI.',
+        'Chế độ Offline và Phiên riêng tư chạy hoàn toàn trên thiết bị (0 kết nối API). Khi bạn chọn luận giải AI trực tuyến, chỉ câu hỏi và lá bài của phiên hiện tại được gửi tới nhà cung cấp AI đám mây; hệ thống không mặc định dùng nhật ký riêng để huấn luyện AI.',
     });
   });
 
   app.get('/api/catalog', publicRateLimit, (_req, res) => {
+    const econCfg = usageEconomyStore.getRuntimeConfig();
     res.json({
       currency: 'VND',
       autoRenew: false,
-      packages: PRODUCT_CATALOG,
+      unitName: 'AI Usage Points',
+      formulaVersion: econCfg.formula.version,
+      packages: usageEconomyStore.getActiveCatalog(),
+      budgetModes: Object.values(INTELLIGENCE_BUDGET_PROFILES),
       payment: paymentService.getPublicStatus(),
     });
   });
@@ -277,6 +323,337 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
     const text = typeof req.body?.text === 'string' ? req.body.text : '';
     const safety = assessSafety(text);
     res.json({ safety });
+  });
+
+  // =========================================================================
+  // 1B. GUEST SESSION & WELCOME PREMIUM READING ENGINE (§6–§10)
+  // =========================================================================
+  app.post('/api/guest/session', publicRateLimit, async (req, res) => {
+    const resolved = await usageEconomyStore.createOrResolveGuestSession({
+      signedCookieValue: getGuestCookieValue(req),
+      clientIp: extractClientIp(req),
+    });
+    setGuestCookie(res, resolved.rawCookieValue);
+    const econCfg = usageEconomyStore.getRuntimeConfig();
+    const liveKeyReady = ckeyConfigStore.getSnapshot().apiKeyConfigured;
+    const stagingWelcomeEnabled = process.env.ARCANA_STAGING_MOCK_WELCOME !== 'false';
+    res.json({
+      ok: true,
+      guestActive: true,
+      welcomeUsed: resolved.session.welcomeUsed,
+      pendingWelcomeId: resolved.session.welcomeReadingId,
+      welcomeAvailable:
+        !resolved.session.welcomeUsed &&
+        !econCfg.welcomeReadingPaused &&
+        !costProtectionGuard.getSnapshot().killSwitchActive &&
+        (liveKeyReady || stagingWelcomeEnabled),
+    });
+  });
+
+  app.post('/api/welcome/reading', publicRateLimit, async (req: RequestWithAuth, res) => {
+    const questionCheck = validateQuestionInput(
+      typeof req.body?.question === 'string' ? req.body.question : ''
+    );
+    if (!questionCheck.valid) {
+      res.status(400).json({
+        error: questionCheck.errorVi ?? 'Câu hỏi cần có độ dài từ 4 đến 2.500 ký tự.',
+        errorCode: questionCheck.errorCode,
+      });
+      return;
+    }
+    const question = questionCheck.normalized;
+
+    // SAFETY FIRST — NEVER locked, NEVER blurred, ALWAYS free (§8, §30)
+    const safety = assessSafety(question);
+    if (safety.blockTarot) {
+      res.json({ blockedBySafety: true, safety });
+      return;
+    }
+
+    const spreadType = (req.body?.spreadType ?? 'three') as SpreadType;
+    const style = (VALID_STYLES.has(req.body?.style) ? req.body.style : 'gentle') as ReadingStyle;
+    const cardsValidation = validateDrawnCardsPayload(req.body?.drawnCards, spreadType);
+    if (!cardsValidation.ok) {
+      res.status(400).json({ error: cardsValidation.error });
+      return;
+    }
+
+    const clientIp = extractClientIp(req);
+    const guestResolved = await usageEconomyStore.createOrResolveGuestSession({
+      signedCookieValue: getGuestCookieValue(req),
+      clientIp,
+    });
+    setGuestCookie(res, guestResolved.rawCookieValue);
+
+    const idempotencyKey =
+      typeof req.headers['x-idempotency-key'] === 'string' &&
+      req.headers['x-idempotency-key'].trim()
+        ? req.headers['x-idempotency-key'].trim().slice(0, 96)
+        : typeof req.body?.idempotencyKey === 'string' && req.body.idempotencyKey.trim()
+          ? req.body.idempotencyKey.trim().slice(0, 96)
+          : undefined;
+
+    const slot = await usageEconomyStore.acquireWelcomeSlot({
+      guestSessionId: guestResolved.session.id,
+      clientIp,
+      idempotencyKey,
+    });
+
+    if (!slot.ok) {
+      const httpStatus =
+        slot.errorCode === 'WELCOME_DUPLICATE_IN_FLIGHT'
+          ? 409
+          : slot.errorCode === 'WELCOME_IP_RATE_LIMITED'
+            ? 429
+            : 503;
+      res.status(httpStatus).json({
+        ok: false,
+        error: slot.errorVi,
+        errorCode: slot.errorCode,
+        allowOfflineFallback: slot.allowOfflineFallback,
+        challengeRequired: slot.challengeRequired ?? false,
+      });
+      return;
+    }
+
+    // Idempotent replay: returns ONLY stored preview with ZERO extra AI calls!
+    if (slot.replayReading) {
+      res.json({
+        ok: true,
+        idempotentReplay: true,
+        blockedBySafety: false,
+        preview: slot.replayReading.preview,
+      });
+      return;
+    }
+
+    const abortSignal = createRequestAbortSignal(req);
+    const liveKeyReady = ckeyConfigStore.getSnapshot().apiKeyConfigured;
+    const killSwitch = costProtectionGuard.getSnapshot().killSwitchActive;
+    const stagingWelcomeEnabled = process.env.ARCANA_STAGING_MOCK_WELCOME !== 'false';
+
+    try {
+      if (killSwitch) {
+        res.status(503).json({
+          ok: false,
+          error:
+            'Cổng AI trực tuyến đang tạm dừng bảo vệ ngân sách. Hệ thống cung cấp Tarot Offline miễn phí để bạn vẫn trải bài trọn vẹn.',
+          errorCode: 'KILL_SWITCH_ACTIVE',
+          allowOfflineFallback: true,
+        });
+        return;
+      }
+
+      if (liveKeyReady) {
+        // Live WELCOME_PREMIUM_READING — highest verified Hybrid config, strictly 1 API request!
+        const result = await executeReadingPipeline({
+          question,
+          spreadType,
+          drawnCards: cardsValidation.cards,
+          style,
+          providerMode: 'deepseek_ckey',
+          model: ckeyConfigStore.getSnapshot().model,
+          intelligenceMode: 'hybrid_ai',
+          hybridDepth: 'fast',
+          experimentArm: 'C_full_hybrid',
+          useFewShot: true,
+          budgetMode: 'deep',
+          safety,
+          abortSignal,
+        });
+
+        const previewDraft = buildServerTrimmedWelcomePreview({
+          structured: result.structured,
+          drawnCards: cardsValidation.cards,
+          safety,
+          providerMode: 'deepseek_ckey_live',
+        });
+
+        const stored = await usageEconomyStore.storeWelcomeReading({
+          guestSessionId: guestResolved.session.id,
+          idempotencyKey,
+          question,
+          spreadType,
+          cards: previewDraft.cards,
+          fullResponse: {
+            structured: result.structured,
+            meta: sanitizeMetaForConsumer(
+              result.meta as unknown as Record<string, unknown>,
+              false
+            ),
+          },
+          preview: previewDraft,
+          inputTokens: result.meta.inputTokens,
+          outputTokens: result.meta.outputTokens,
+          usageSource: result.meta.inputTokens > 0 && result.meta.outputTokens > 0 ? 'provider' : 'estimated',
+        });
+
+        // SECURITY INVARIANT (§8): Return ONLY `preview`, NEVER `fullResponse`!
+        res.json({
+          ok: true,
+          blockedBySafety: false,
+          preview: stored.preview,
+        });
+        return;
+      }
+
+      if (!stagingWelcomeEnabled) {
+        res.status(503).json({
+          ok: false,
+          error:
+            'Cổng AI trực tuyến chưa được cấu hình. Bạn có thể trải nghiệm Tarot Offline miễn phí ngay lập tức.',
+          errorCode: 'CKEY_NOT_CONFIGURED',
+          allowOfflineFallback: true,
+        });
+        return;
+      }
+
+      // Zero-cost Staging Symbolic Preview (explicitly labeled LIVE API NOT VERIFIED)
+      const staging = buildStagingSymbolicWelcomeReading({
+        question,
+        spreadType,
+        drawnCards: cardsValidation.cards,
+        safety,
+      });
+
+      const previewDraft = buildServerTrimmedWelcomePreview({
+        structured: staging.structured,
+        drawnCards: cardsValidation.cards,
+        safety,
+        providerMode: 'staging_symbolic_preview',
+        stagingNoticeVi: staging.stagingNoticeVi,
+      });
+
+      const stored = await usageEconomyStore.storeWelcomeReading({
+        guestSessionId: guestResolved.session.id,
+        idempotencyKey,
+        question,
+        spreadType,
+        cards: previewDraft.cards,
+        fullResponse: {
+          structured: staging.structured,
+          meta: {
+            provider: 'staging_symbolic_preview',
+            isMock: true,
+            style,
+            apiVerified: false,
+            responseTimeMs: 42,
+            safetyFlag: safety.level,
+            stagingNoticeVi: staging.stagingNoticeVi,
+          },
+        },
+        preview: previewDraft,
+        inputTokens: staging.estimatedInputTokens,
+        outputTokens: staging.estimatedOutputTokens,
+        usageSource: 'estimated',
+      });
+
+      // SECURITY INVARIANT (§8): Return ONLY `preview`, NEVER `fullResponse`!
+      res.json({
+        ok: true,
+        blockedBySafety: false,
+        preview: stored.preview,
+      });
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Không thể tạo bản xem trước AI lúc này — bạn có thể chuyển sang Tarot Offline miễn phí.';
+      if (!res.headersSent) {
+        res.status(503).json({
+          ok: false,
+          error: msg,
+          errorCode: 'WELCOME_EXECUTION_FAILED',
+          allowOfflineFallback: true,
+        });
+      }
+    } finally {
+      slot.release();
+    }
+  });
+
+  app.get('/api/welcome/:welcomeId/preview', publicRateLimit, async (req, res) => {
+    const guestResolved = await usageEconomyStore.createOrResolveGuestSession({
+      signedCookieValue: getGuestCookieValue(req),
+      clientIp: extractClientIp(req),
+    });
+    const result = await usageEconomyStore.getWelcomePreviewForGuest({
+      welcomeId: String(req.params.welcomeId ?? ''),
+      guestSessionId: guestResolved.session.id,
+    });
+    if (!result.ok) {
+      const status =
+        result.errorCode === 'WELCOME_EXPIRED'
+          ? 410
+          : result.errorCode === 'WELCOME_OWNERSHIP_MISMATCH'
+            ? 403
+            : 404;
+      res.status(status).json({ ok: false, error: result.errorVi, errorCode: result.errorCode });
+      return;
+    }
+    res.json({ ok: true, preview: result.preview });
+  });
+
+  // Zero-API-Cost, Zero-Free-Quota Unlock after user logs in (§9)
+  app.post('/api/welcome/:welcomeId/unlock', requireUserAuth, async (req: RequestWithAuth, res) => {
+    const guestCookie = getGuestCookieValue(req);
+    let guestSessionId: string | null = null;
+    if (guestCookie) {
+      const resolved = await usageEconomyStore.createOrResolveGuestSession({
+        signedCookieValue: guestCookie,
+        clientIp: extractClientIp(req),
+      });
+      guestSessionId = resolved.session.id;
+    }
+
+    const result = await usageEconomyStore.unlockWelcomeReadingForUser({
+      welcomeId: String(req.params.welcomeId ?? ''),
+      userId: req.auth!.user.id,
+      guestSessionId,
+    });
+
+    if (!result.ok) {
+      const status =
+        result.errorCode === 'WELCOME_EXPIRED'
+          ? 410
+          : result.errorCode === 'WELCOME_OWNERSHIP_MISMATCH'
+            ? 403
+            : result.errorCode === 'WELCOME_ALREADY_CLAIMED'
+              ? 409
+              : 404;
+      res.status(status).json({ ok: false, error: result.errorVi, errorCode: result.errorCode });
+      return;
+    }
+
+    res.json({
+      ok: true,
+      idempotentReplay: result.idempotentReplay,
+      reading: result.reading,
+      quota: result.quota,
+      zeroApiCostUnlocked: true,
+      zeroQuotaDeducted: true,
+    });
+  });
+
+  // Google OAuth entry point (§8 — clean handoff when configured, honest fallback notice when unconfigured)
+  app.get('/api/auth/google', (_req, res) => {
+    const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
+    const appUrl = process.env.APP_URL?.trim();
+    if (clientId && appUrl) {
+      const redirectUri = encodeURIComponent(`${appUrl}/api/auth/google/callback`);
+      const scope = encodeURIComponent('openid email profile');
+      const state = crypto.randomBytes(16).toString('hex');
+      res.redirect(
+        `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(clientId)}&redirect_uri=${redirectUri}&response_type=code&scope=${scope}&state=${state}`
+      );
+      return;
+    }
+    res.status(501).json({
+      ok: false,
+      errorCode: 'GOOGLE_OAUTH_NOT_CONFIGURED',
+      error:
+        'Đăng nhập Google OAuth chưa được cấu hình GOOGLE_CLIENT_ID trong môi trường này. Vui lòng dùng phương thức Email miễn phí ngay bên dưới để mở khóa trải bài lập tức.',
+    });
   });
 
   // =========================================================================
@@ -297,12 +674,16 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
     }
 
     setSessionCookie(res, result.rawToken);
-    const entitlement = await commercialDb.getEntitlement(result.user.id);
+    const [entitlement, quota] = await Promise.all([
+      commercialDb.getEntitlement(result.user.id),
+      usageEconomyStore.getQuotaSnapshot(result.user.id),
+    ]);
     res.status(201).json({
       ok: true,
       user: result.user,
       csrfToken: result.csrfToken,
       entitlement,
+      quota,
     });
   });
 
@@ -316,12 +697,16 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
     }
 
     setSessionCookie(res, result.rawToken);
-    const entitlement = await commercialDb.getEntitlement(result.user.id);
+    const [entitlement, quota] = await Promise.all([
+      commercialDb.getEntitlement(result.user.id),
+      usageEconomyStore.getQuotaSnapshot(result.user.id),
+    ]);
     res.json({
       ok: true,
       user: result.user,
       csrfToken: result.csrfToken,
       entitlement,
+      quota,
     });
   });
 
@@ -335,17 +720,29 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
 
   app.get('/api/auth/me', async (req: RequestWithAuth, res) => {
     if (!req.auth) {
-      res.json({ authenticated: false, user: null, entitlement: null });
+      res.json({ authenticated: false, user: null, entitlement: null, quota: null });
       return;
     }
-    const entitlement = await commercialDb.getEntitlement(req.auth.user.id);
+    const [entitlement, quota] = await Promise.all([
+      commercialDb.getEntitlement(req.auth.user.id),
+      usageEconomyStore.getQuotaSnapshot(req.auth.user.id),
+    ]);
     res.json({
       authenticated: true,
       user: req.auth.user,
       csrfToken: req.auth.csrfToken,
       entitlement,
+      quota,
       isAdmin: isRequestAdminAuthorized(req),
     });
+  });
+
+  app.get('/api/account/quota', requireUserAuth, async (req: RequestWithAuth, res) => {
+    const [quota, usageEvents] = await Promise.all([
+      usageEconomyStore.getQuotaSnapshot(req.auth!.user.id),
+      usageEconomyStore.listUserUsageEvents(req.auth!.user.id, 30),
+    ]);
+    res.json({ quota, usageEvents });
   });
 
   app.patch('/api/account/preferences', requireUserAuth, async (req: RequestWithAuth, res) => {
@@ -475,13 +872,15 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
   // 3. COMMERCE, PAYOS PAYMENTS & USAGE LEDGER (§23, §25, §26)
   // =========================================================================
   app.get('/api/payments/orders', requireUserAuth, async (req: RequestWithAuth, res) => {
-    const reconciliation = await paymentService.reconciliation.reconcileUserOrders(
-      req.auth!.user.id
-    );
+    const [reconciliation, quota] = await Promise.all([
+      paymentService.reconciliation.reconcileUserOrders(req.auth!.user.id),
+      usageEconomyStore.getQuotaSnapshot(req.auth!.user.id),
+    ]);
     res.json({
       payment: paymentService.getPublicStatus(),
       orders: reconciliation.orders,
       entitlement: reconciliation.entitlement,
+      quota,
       reconciledConsistent: reconciliation.reconciledConsistent,
     });
   });
@@ -499,7 +898,13 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
     });
 
     if (!result.ok) {
-      res.status(400).json({ ok: false, error: result.error });
+      const status =
+        'errorCode' in result && result.errorCode === 'SUBSCRIPTION_ACTIVE_CONFLICT' ? 409 : 400;
+      res.status(status).json({
+        ok: false,
+        error: result.error,
+        errorCode: 'errorCode' in result ? result.errorCode : 'ORDER_CREATION_FAILED',
+      });
       return;
     }
 
@@ -524,11 +929,14 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
       res.status(404).json({ error: 'Không tìm thấy đơn hàng.' });
       return;
     }
-    const entitlement = await commercialDb.getEntitlement(order.userId);
-    res.json({ order, entitlement, payment: paymentService.getPublicStatus() });
+    const [entitlement, quota] = await Promise.all([
+      commercialDb.getEntitlement(order.userId),
+      usageEconomyStore.getQuotaSnapshot(order.userId),
+    ]);
+    res.json({ order, entitlement, quota, payment: paymentService.getPublicStatus() });
   });
 
-  // Authoritative PayOS Webhook Receiver (strict signature verification + idempotent atomic grant)
+  // Authoritative PayOS Webhook Receiver (strict signature verification + idempotent atomic 30-day plan activation)
   app.post('/api/payments/webhook/payos', async (req, res) => {
     const payload = req.body as PayOSWebhookPayload;
     const outcome = await paymentService.handleWebhook(payload);
@@ -544,6 +952,8 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
       idempotentReplay: outcome.idempotentReplay,
       orderCode: outcome.order?.orderCode,
       status: outcome.order?.status,
+      planId: outcome.quota?.planId,
+      planExpiresAt: outcome.quota?.planExpiresAt,
     });
   });
 
@@ -571,21 +981,26 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
         idempotentReplay: outcome.idempotentReplay,
         order: outcome.order,
         entitlement: outcome.entitlement,
+        quota: outcome.quota,
         reason: outcome.reason,
         stagingNoticeVi:
-          'Đã chạy luồng xác minh chữ ký webhook HMAC-SHA256 và cấp lượt giao dịch trên môi trường Mock Staging (PAYMENT NOT VERIFIED cho tiền thật).',
+          'Đã chạy luồng xác minh chữ ký webhook HMAC-SHA256 và kích hoạt gói 30 ngày trên môi trường Mock Staging (PAYMENT NOT VERIFIED cho tiền thật).',
       });
     }
   );
 
   app.get('/api/ledger', requireUserAuth, async (req: RequestWithAuth, res) => {
-    const [entitlement, ledger, reconciliation] = await Promise.all([
+    const [entitlement, quota, usageEvents, ledger, reconciliation] = await Promise.all([
       commercialDb.getEntitlement(req.auth!.user.id),
+      usageEconomyStore.getQuotaSnapshot(req.auth!.user.id),
+      usageEconomyStore.listUserUsageEvents(req.auth!.user.id, 30),
       paymentService.ledger.listUserLedger(req.auth!.user.id, 50),
       paymentService.reconciliation.reconcileUserOrders(req.auth!.user.id),
     ]);
     res.json({
       entitlement,
+      quota,
+      usageEvents,
       ledger,
       reconciledConsistent: reconciliation.reconciledConsistent,
     });
@@ -637,6 +1052,7 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
           : DEFAULT_GEMINI_MODEL;
 
     const { intelligenceMode, hybridDepth, experimentArm } = parseIntelligenceParams(req.body);
+    const budgetMode: IntelligenceBudgetMode = normalizeBudgetMode(req.body?.budgetMode);
 
     const cardsValidation = validateDrawnCardsPayload(req.body?.drawnCards, spreadType);
     if (!cardsValidation.ok) {
@@ -644,8 +1060,8 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
       return;
     }
 
-    // Paid Cloud AI (DeepSeek CKEY) authorization, Usage Ledger reservation & Cost Protection
-    let reservedLedgerId: string | null = null;
+    // Smart Token-Based Atomic Quota Reservation & Global CKEY Cost Protection (§2–§5)
+    let reservedQuotaId: string | null = null;
     let paidActorId: string | null = null;
     let requestFingerprint: string | null = null;
     const clientIp = extractClientIp(req);
@@ -657,27 +1073,12 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
       if (!authenticatedUser && !isAdmin) {
         res.status(401).json({
           error:
-            'Vui lòng đăng nhập tài khoản để sử dụng lượt Hybrid AI, hoặc chọn chế độ Offline miễn phí ngay trên bàn bài.',
+            'Vui lòng đăng nhập miễn phí để dùng Hybrid AI theo quota 5 giờ & tuần (150đ/5h · 200đ/tuần), hoặc trải nghiệm Tarot Offline miễn phí.',
           errorCategory: 'auth_error',
           errorCode: 'AUTH_REQUIRED',
           allowOfflineFallback: true,
         });
         return;
-      }
-
-      if (!isAdmin && authenticatedUser) {
-        const preEnt = await commercialDb.getEntitlement(authenticatedUser.id);
-        if (preEnt.remainingTurns < 1) {
-          res.status(402).json({
-            error:
-              'Tài khoản của bạn hiện không còn lượt Hybrid AI. Bạn vẫn có thể đọc bài miễn phí bằng chế độ Offline hoặc chọn gói lượt phù hợp.',
-            errorCategory: 'budget_error',
-            errorCode: 'INSUFFICIENT_TURNS',
-            entitlement: preEnt,
-            allowOfflineFallback: true,
-          });
-          return;
-        }
       }
 
       if (adminOnlyLocked && !isAdmin) {
@@ -703,60 +1104,66 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
       requestFingerprint = crypto
         .createHash('sha1')
         .update(
-          `reading:${paidActorId}:${question}:${cardsValidation.cards
+          `reading:${paidActorId}:${budgetMode}:${question}:${cardsValidation.cards
             .map((c) => `${c.cardId}:${c.orientation}`)
             .join(',')}`
         )
         .digest('hex');
 
-      // 1. Cost protection check (kill switch, circuit breaker, global budgets, RPM, concurrency)
+      // 1. Atomic Dual-Limit Quota Check & Pre-Flight Reservation (5H + Weekly Monday 00:00 ICT)
+      if (!isAdmin && authenticatedUser) {
+        const reserve = await usageEconomyStore.reserveQuotaAtomic({
+          userId: authenticatedUser.id,
+          idempotencyKey: rawIdemp,
+          actionType: 'READING',
+          budgetMode,
+          questionChars: question.length,
+          cardCount: cardsValidation.cards.length,
+        });
+        if (!reserve.ok) {
+          const status =
+            reserve.errorCode === 'DUPLICATE_IN_FLIGHT'
+              ? 409
+              : reserve.errorCode === 'FREE_CLOUD_AI_PAUSED'
+                ? 503
+                : 402;
+          res.status(status).json({
+            error: reserve.errorVi,
+            errorCategory: 'budget_error',
+            errorCode: reserve.errorCode,
+            quota: reserve.quota,
+            resetAt: reserve.resetAt,
+            suggestedModes: reserve.suggestedModes ?? [],
+            allowOfflineFallback: true,
+          });
+          return;
+        }
+        reservedQuotaId = reserve.reservation?.id ?? null;
+      }
+
+      // 2. Global CKEY Cost Protection Check (kill switch, circuit breaker, global daily/monthly USD)
       const costCheck = costProtectionGuard.acquirePaidAiSlot({
         userId: paidActorId,
         rawIp: clientIp,
         requestFingerprint,
       });
       if (!costCheck.allowed) {
+        let refundedQuota = undefined;
+        if (reservedQuotaId) {
+          const ref = await usageEconomyStore.refundQuotaAtomic({
+            reservationId: reservedQuotaId,
+            errorCode: costCheck.errorCode ?? 'COST_GUARD_BLOCKED',
+          });
+          refundedQuota = ref.quota ?? undefined;
+        }
         res.status(costCheck.httpStatus ?? 503).json({
           error: costCheck.errorVi,
           errorCategory: 'budget_error',
           errorCode: costCheck.errorCode,
+          ...(refundedQuota ? { quota: refundedQuota } : {}),
           allowOfflineFallback: costCheck.allowOfflineFallback,
         });
         return;
-      }
-
-      // 2. For non-admin consumer users: atomically reserve 1 purchased turn in Usage Ledger!
-      if (!isAdmin && authenticatedUser) {
-        const reserve = await paymentService.ledger.reserveTurn({
-          userId: authenticatedUser.id,
-          idempotencyKey: rawIdemp,
-          actionType: 'READING',
-          requestFingerprint,
-          dailyUserCap: costProtectionGuard.getSnapshot().config.perUserDailyRequestLimit,
-        });
-        if (!reserve.ok) {
-          costProtectionGuard.releasePaidAiSlot({
-            userId: paidActorId,
-            requestFingerprint,
-            succeeded: false,
-            providerFailure: false,
-          });
-          const status =
-            reserve.errorCode === 'INSUFFICIENT_TURNS'
-              ? 402
-              : reserve.errorCode === 'DUPLICATE_IN_FLIGHT'
-                ? 409
-                : 429;
-          res.status(status).json({
-            error: reserve.errorVi,
-            errorCategory: 'budget_error',
-            errorCode: reserve.errorCode,
-            entitlement: reserve.entitlement,
-            allowOfflineFallback: true,
-          });
-          return;
-        }
-        reservedLedgerId = reserve.ledgerEntry?.id ?? null;
       }
     }
 
@@ -773,6 +1180,7 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
         intelligenceMode: isAdmin ? intelligenceMode : 'hybrid_ai',
         hybridDepth: 'fast',
         experimentArm: isAdmin ? experimentArm : 'C_full_hybrid',
+        budgetMode,
         safety,
         abortSignal,
       });
@@ -790,21 +1198,38 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
         });
       }
 
-      let updatedEntitlement = undefined;
-      if (reservedLedgerId) {
+      let updatedQuota = undefined;
+      let usageReceipt = undefined;
+      if (reservedQuotaId) {
         if (isComplete) {
-          updatedEntitlement = await paymentService.ledger.settleTurn({
-            ledgerId: reservedLedgerId,
+          const settled = await usageEconomyStore.settleQuotaAtomic({
+            reservationId: reservedQuotaId,
             providerModel: result.meta.model,
             inputTokens: result.meta.inputTokens,
             outputTokens: result.meta.outputTokens,
+            fallbackPromptChars: question.length + 2800,
+            fallbackResponseChars: (result.structured.reading ?? '').length + 600,
           });
+          updatedQuota = settled.quota ?? undefined;
+          if (settled.reservation) {
+            usageReceipt = {
+              budgetMode,
+              reservedPoints: settled.reservation.reservedPoints,
+              actualPoints: settled.reservation.actualPoints,
+              refundedExcessPoints: settled.refundedExcessPoints,
+              usageSource: settled.reservation.usageSource,
+              formulaVersion: settled.reservation.formulaVersion,
+            };
+          }
         } else {
-          // Honest refund policy (§26): never keep a turn if API returned truncated/incomplete output!
-          updatedEntitlement = await paymentService.ledger.refundTurn({
-            ledgerId: reservedLedgerId,
+          // Honest refund (§4): refund user quota on truncated/incomplete response while keeping operational cost logged!
+          const refunded = await usageEconomyStore.refundQuotaAtomic({
+            reservationId: reservedQuotaId,
             errorCode: 'INCOMPLETE_OR_TRUNCATED_RESPONSE',
+            providerInputTokens: result.meta.inputTokens,
+            providerOutputTokens: result.meta.outputTokens,
           });
+          updatedQuota = refunded.quota ?? undefined;
         }
       }
 
@@ -821,11 +1246,12 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
         blockedBySafety: false,
         structured: result.structured,
         meta: sanitizeMetaForConsumer(result.meta as unknown as Record<string, unknown>, isAdmin),
-        ...(updatedEntitlement ? { entitlement: updatedEntitlement } : {}),
-        ...(reservedLedgerId && !isComplete
+        ...(updatedQuota ? { quota: updatedQuota } : {}),
+        ...(usageReceipt ? { usageReceipt } : {}),
+        ...(reservedQuotaId && !isComplete
           ? {
               turnRefundedNoticeVi:
-                'Phản hồi có dấu hiệu chưa trọn vẹn nên hệ thống đã tự động hoàn lại 1 lượt vào tài khoản của bạn.',
+                'Phản hồi có dấu hiệu bị cắt ngắn chưa hoàn chỉnh nên hệ thống đã tự động hoàn lại toàn bộ điểm quota cho bạn.',
             }
           : {}),
         ...(isAdmin ? { telemetry: telemetryStore.getSnapshot() } : {}),
@@ -851,12 +1277,13 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
         });
       }
 
-      let refundedEntitlement = undefined;
-      if (reservedLedgerId) {
-        refundedEntitlement = await paymentService.ledger.refundTurn({
-          ledgerId: reservedLedgerId,
+      let refundedQuota = undefined;
+      if (reservedQuotaId) {
+        const ref = await usageEconomyStore.refundQuotaAtomic({
+          reservationId: reservedQuotaId,
           errorCode,
         });
+        refundedQuota = ref.quota ?? undefined;
       }
 
       telemetryStore.recordError({
@@ -872,11 +1299,11 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
           errorCode,
           provider: providerMode,
           allowOfflineFallback: true,
-          ...(refundedEntitlement
+          ...(refundedQuota
             ? {
-                entitlement: refundedEntitlement,
+                quota: refundedQuota,
                 turnRefundedNoticeVi:
-                  'Yêu cầu gặp lỗi kỹ thuật — hệ thống đã tự động hoàn lại lượt vào tài khoản của bạn. Bạn có thể chuyển sang Offline miễn phí.',
+                  'Yêu cầu gặp lỗi kỹ thuật — hệ thống đã tự động hoàn lại toàn bộ điểm quota đã giữ trước. Bạn có thể chuyển sang Tarot Offline miễn phí.',
               }
             : {}),
           ...(isAdmin ? { telemetry: telemetryStore.getSnapshot() } : {}),
@@ -928,9 +1355,11 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
           : DEFAULT_GEMINI_MODEL;
 
     const { intelligenceMode, hybridDepth, experimentArm } = parseIntelligenceParams(req.body);
+    const budgetMode: IntelligenceBudgetMode = normalizeBudgetMode(req.body?.budgetMode);
     const history: ConversationTurn[] = Array.isArray(req.body?.history)
       ? req.body.history.slice(-12)
       : [];
+    const historyChars = history.reduce((acc, t) => acc + (t.content?.length ?? 0), 0);
 
     const cardsValidation = validateDrawnCardsPayload(req.body?.drawnCards, spreadType);
     if (!cardsValidation.ok) {
@@ -938,7 +1367,7 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
       return;
     }
 
-    let reservedLedgerId: string | null = null;
+    let reservedQuotaId: string | null = null;
     let paidActorId: string | null = null;
     let requestFingerprint: string | null = null;
     const clientIp = extractClientIp(req);
@@ -949,7 +1378,7 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
 
       if (!authenticatedUser && !isAdmin) {
         res.status(401).json({
-          error: 'Vui lòng đăng nhập tài khoản để hỏi tiếp nối bằng Hybrid AI.',
+          error: 'Vui lòng đăng nhập miễn phí để hỏi tiếp nối bằng Hybrid AI.',
           errorCategory: 'auth_error',
           errorCode: 'AUTH_REQUIRED',
           allowOfflineFallback: true,
@@ -977,8 +1406,39 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
 
       requestFingerprint = crypto
         .createHash('sha1')
-        .update(`followup:${paidActorId}:${followUpMessage}:${history.length}`)
+        .update(`followup:${paidActorId}:${budgetMode}:${followUpMessage}:${history.length}`)
         .digest('hex');
+
+      if (!isAdmin && authenticatedUser) {
+        const reserve = await usageEconomyStore.reserveQuotaAtomic({
+          userId: authenticatedUser.id,
+          idempotencyKey: rawIdemp,
+          actionType: 'FOLLOWUP',
+          budgetMode,
+          questionChars: followUpMessage.length,
+          cardCount: cardsValidation.cards.length,
+          historyChars,
+        });
+        if (!reserve.ok) {
+          const status =
+            reserve.errorCode === 'DUPLICATE_IN_FLIGHT'
+              ? 409
+              : reserve.errorCode === 'FREE_CLOUD_AI_PAUSED'
+                ? 503
+                : 402;
+          res.status(status).json({
+            error: reserve.errorVi,
+            errorCategory: 'budget_error',
+            errorCode: reserve.errorCode,
+            quota: reserve.quota,
+            resetAt: reserve.resetAt,
+            suggestedModes: reserve.suggestedModes ?? [],
+            allowOfflineFallback: true,
+          });
+          return;
+        }
+        reservedQuotaId = reserve.reservation?.id ?? null;
+      }
 
       const costCheck = costProtectionGuard.acquirePaidAiSlot({
         userId: paidActorId,
@@ -986,40 +1446,22 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
         requestFingerprint,
       });
       if (!costCheck.allowed) {
+        let refundedQuota = undefined;
+        if (reservedQuotaId) {
+          const ref = await usageEconomyStore.refundQuotaAtomic({
+            reservationId: reservedQuotaId,
+            errorCode: costCheck.errorCode ?? 'COST_GUARD_BLOCKED',
+          });
+          refundedQuota = ref.quota ?? undefined;
+        }
         res.status(costCheck.httpStatus ?? 503).json({
           error: costCheck.errorVi,
           errorCategory: 'budget_error',
           errorCode: costCheck.errorCode,
+          ...(refundedQuota ? { quota: refundedQuota } : {}),
           allowOfflineFallback: costCheck.allowOfflineFallback,
         });
         return;
-      }
-
-      if (!isAdmin && authenticatedUser) {
-        const reserve = await paymentService.ledger.reserveTurn({
-          userId: authenticatedUser.id,
-          idempotencyKey: rawIdemp,
-          actionType: 'FOLLOWUP',
-          requestFingerprint,
-          dailyUserCap: costProtectionGuard.getSnapshot().config.perUserDailyRequestLimit,
-        });
-        if (!reserve.ok) {
-          costProtectionGuard.releasePaidAiSlot({
-            userId: paidActorId,
-            requestFingerprint,
-            succeeded: false,
-            providerFailure: false,
-          });
-          res.status(reserve.errorCode === 'INSUFFICIENT_TURNS' ? 402 : 409).json({
-            error: reserve.errorVi,
-            errorCategory: 'budget_error',
-            errorCode: reserve.errorCode,
-            entitlement: reserve.entitlement,
-            allowOfflineFallback: true,
-          });
-          return;
-        }
-        reservedLedgerId = reserve.ledgerEntry?.id ?? null;
       }
     }
 
@@ -1038,6 +1480,7 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
         intelligenceMode: isAdmin ? intelligenceMode : 'hybrid_ai',
         hybridDepth: 'fast',
         experimentArm: isAdmin ? experimentArm : 'C_full_hybrid',
+        budgetMode,
         safety,
         abortSignal,
       });
@@ -1055,19 +1498,38 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
         });
       }
 
-      let updatedEntitlement = undefined;
-      if (reservedLedgerId) {
-        updatedEntitlement = isComplete
-          ? await paymentService.ledger.settleTurn({
-              ledgerId: reservedLedgerId,
-              providerModel: result.meta.model,
-              inputTokens: result.meta.inputTokens,
-              outputTokens: result.meta.outputTokens,
-            })
-          : await paymentService.ledger.refundTurn({
-              ledgerId: reservedLedgerId,
-              errorCode: 'INCOMPLETE_OR_TRUNCATED_RESPONSE',
-            });
+      let updatedQuota = undefined;
+      let usageReceipt = undefined;
+      if (reservedQuotaId) {
+        if (isComplete) {
+          const settled = await usageEconomyStore.settleQuotaAtomic({
+            reservationId: reservedQuotaId,
+            providerModel: result.meta.model,
+            inputTokens: result.meta.inputTokens,
+            outputTokens: result.meta.outputTokens,
+            fallbackPromptChars: followUpMessage.length + historyChars + 1800,
+            fallbackResponseChars: (result.structured.reading ?? '').length + 400,
+          });
+          updatedQuota = settled.quota ?? undefined;
+          if (settled.reservation) {
+            usageReceipt = {
+              budgetMode,
+              reservedPoints: settled.reservation.reservedPoints,
+              actualPoints: settled.reservation.actualPoints,
+              refundedExcessPoints: settled.refundedExcessPoints,
+              usageSource: settled.reservation.usageSource,
+              formulaVersion: settled.reservation.formulaVersion,
+            };
+          }
+        } else {
+          const ref = await usageEconomyStore.refundQuotaAtomic({
+            reservationId: reservedQuotaId,
+            errorCode: 'INCOMPLETE_OR_TRUNCATED_RESPONSE',
+            providerInputTokens: result.meta.inputTokens,
+            providerOutputTokens: result.meta.outputTokens,
+          });
+          updatedQuota = ref.quota ?? undefined;
+        }
       }
 
       telemetryStore.recordSuccess({
@@ -1083,7 +1545,8 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
         blockedBySafety: false,
         structured: result.structured,
         meta: sanitizeMetaForConsumer(result.meta as unknown as Record<string, unknown>, isAdmin),
-        ...(updatedEntitlement ? { entitlement: updatedEntitlement } : {}),
+        ...(updatedQuota ? { quota: updatedQuota } : {}),
+        ...(usageReceipt ? { usageReceipt } : {}),
         ...(isAdmin ? { telemetry: telemetryStore.getSnapshot() } : {}),
       });
     } catch (err) {
@@ -1105,12 +1568,13 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
           providerFailure: statusCode >= 500 || statusCode === 429 || statusCode === 402,
         });
       }
-      let refundedEntitlement = undefined;
-      if (reservedLedgerId) {
-        refundedEntitlement = await paymentService.ledger.refundTurn({
-          ledgerId: reservedLedgerId,
+      let refundedQuota = undefined;
+      if (reservedQuotaId) {
+        const ref = await usageEconomyStore.refundQuotaAtomic({
+          reservationId: reservedQuotaId,
           errorCode,
         });
+        refundedQuota = ref.quota ?? undefined;
       }
 
       telemetryStore.recordError({
@@ -1124,11 +1588,93 @@ export async function createExpressApp(options?: { enableViteDev?: boolean }) {
           error: errorMessage,
           errorCode,
           allowOfflineFallback: true,
-          ...(refundedEntitlement ? { entitlement: refundedEntitlement } : {}),
+          ...(refundedQuota ? { quota: refundedQuota } : {}),
           ...(isAdmin ? { telemetry: telemetryStore.getSnapshot() } : {}),
         });
       }
     }
+  });
+
+  // =========================================================================
+  // 4B. ADMIN REVENUE & COST CONTROL DASHBOARD APIs (§15 — STRICTLY RBAC)
+  // =========================================================================
+  app.get('/api/admin/economy/overview', requireAdminAuth, async (_req, res) => {
+    const [totalUsers, revenueVnd] = await Promise.all([
+      commercialDb.getTotalUsersCount(),
+      commercialDb.getTotalPaidRevenueVnd(),
+    ]);
+    const costSnap = costProtectionGuard.getSnapshot();
+    const overview = await usageEconomyStore.getAdminEconomyOverview({
+      totalRegisteredUsers: totalUsers,
+      paidOrdersRevenueVnd: revenueVnd,
+      remainingDailyBudgetUsd: Math.max(0, costSnap.config.globalDailyUsdCap - costSnap.dailyEstimatedUsd),
+      remainingMonthlyBudgetUsd: Math.max(
+        0,
+        costSnap.config.globalMonthlyUsdCap - costSnap.monthlyEstimatedUsd
+      ),
+    });
+    res.json({
+      ok: true,
+      overview,
+      catalog: usageEconomyStore.getActiveCatalog(),
+      costProtection: costSnap,
+    });
+  });
+
+  app.post('/api/admin/economy/config', requireAdminAuth, async (req: RequestWithAuth, res) => {
+    const body = req.body ?? {};
+    const updatedConfig = usageEconomyStore.updateRuntimeConfig({
+      formula: body.formula,
+      planOverrides: body.planOverrides,
+      welcomeReadingPaused:
+        typeof body.welcomeReadingPaused === 'boolean' ? body.welcomeReadingPaused : undefined,
+      freeCloudAiPaused:
+        typeof body.freeCloudAiPaused === 'boolean' ? body.freeCloudAiPaused : undefined,
+      welcomeDailyBudgetUsd:
+        typeof body.welcomeDailyBudgetUsd === 'number' ? body.welcomeDailyBudgetUsd : undefined,
+      welcomeDailyMaxRequests:
+        typeof body.welcomeDailyMaxRequests === 'number' ? body.welcomeDailyMaxRequests : undefined,
+      estimatedPaymentFeePercent:
+        typeof body.estimatedPaymentFeePercent === 'number'
+          ? body.estimatedPaymentFeePercent
+          : undefined,
+    });
+
+    if (
+      typeof body.globalDailyUsdCap === 'number' ||
+      typeof body.globalMonthlyUsdCap === 'number' ||
+      typeof body.globalDailyRequestLimit === 'number' ||
+      typeof body.globalMonthlyRequestLimit === 'number'
+    ) {
+      costProtectionGuard.updateBudgetCaps({
+        globalDailyUsdCap: body.globalDailyUsdCap,
+        globalMonthlyUsdCap: body.globalMonthlyUsdCap,
+        globalDailyRequestLimit: body.globalDailyRequestLimit,
+        globalMonthlyRequestLimit: body.globalMonthlyRequestLimit,
+      });
+    }
+
+    if (typeof body.killSwitchActive === 'boolean') {
+      costProtectionGuard.setKillSwitch(body.killSwitchActive);
+    }
+
+    await commercialDb.recordAuditLog({
+      actorUserId: req.auth?.user.id ?? null,
+      action: 'ADMIN_ECONOMY_CONFIG_UPDATED',
+      target: 'economy_runtime_config',
+      metadata: {
+        welcomeReadingPaused: updatedConfig.welcomeReadingPaused,
+        freeCloudAiPaused: updatedConfig.freeCloudAiPaused,
+        killSwitchActive: costProtectionGuard.getSnapshot().killSwitchActive,
+      },
+    });
+
+    res.json({
+      ok: true,
+      config: updatedConfig,
+      catalog: usageEconomyStore.getActiveCatalog(),
+      costProtection: costProtectionGuard.getSnapshot(),
+    });
   });
 
   // =========================================================================

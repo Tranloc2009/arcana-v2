@@ -70,8 +70,11 @@ import { fetchApiStatus } from "../lib/apiClient";
 import {
   fetchConsumerPublicConfig,
   fetchCurrentAuth,
+  initGuestSession,
+  requestWelcomeReading,
   type ConsumerAuthState,
   type ConsumerPublicConfig,
+  type WelcomeUnlockApiResponse,
 } from "../lib/commercialClient";
 import {
   AccountPanel,
@@ -80,16 +83,26 @@ import {
   type LegalTopicId,
 } from "../components/CommercialPanels";
 import { PremiumReadingView } from "../components/PremiumReadingView";
+import { WelcomePreviewCard } from "../components/WelcomePreviewCard";
 import { HybridDeveloperLabModal } from "../hybrid/HybridDeveloperLabModal";
 import {
   DEFAULT_HYBRID_ENGINE_SETTINGS,
   executeAdaptedReading,
+  formatStructuredReadingForArcana,
   mapArcanaDrawToDrawnCards,
+  mapArcanaSpreadToSpreadType,
+  mapArcanaStyleToReadingStyle,
   resolveEffectiveEngineMode,
   type AdaptedTurnMetadata,
   type EngineMode,
   type HybridEngineSettings,
 } from "../hybrid/readingEngineAdapter";
+import {
+  formatResetCountdownVi,
+  INTELLIGENCE_BUDGET_PROFILES,
+  type IntelligenceBudgetMode,
+  type WelcomePreviewPayload,
+} from "../shared/usageEconomy";
 import {
   countUnicodeChars,
   MAX_FOLLOWUP_LENGTH,
@@ -218,7 +231,14 @@ const INITIAL_TELEMETRY: ConnectionTelemetry = {
 function loadSavedHybridSettings(): HybridEngineSettings {
   try {
     const raw = localStorage.getItem("arcana-hybrid-engine-v2");
-    if (!raw) return DEFAULT_HYBRID_ENGINE_SETTINGS;
+    if (!raw) {
+      // Guest-first onboarding (§6): start ready for free AI Welcome Preview (easy 1-click switch to Offline)
+      return {
+        ...DEFAULT_HYBRID_ENGINE_SETTINGS,
+        engineMode: "hybrid_ai",
+        budgetMode: "standard",
+      };
+    }
     const parsed = JSON.parse(raw) as Partial<HybridEngineSettings>;
     return {
       engineMode:
@@ -226,7 +246,7 @@ function loadSavedHybridSettings(): HybridEngineSettings {
         parsed.engineMode === "ai_only" ||
         parsed.engineMode === "offline"
           ? parsed.engineMode
-          : DEFAULT_HYBRID_ENGINE_SETTINGS.engineMode,
+          : "hybrid_ai",
       provider:
         parsed.provider === "deepseek_ckey" ||
         parsed.provider === "gemini" ||
@@ -241,9 +261,15 @@ function loadSavedHybridSettings(): HybridEngineSettings {
         parsed.hybridDepth === "deep" || parsed.hybridDepth === "fast"
           ? parsed.hybridDepth
           : DEFAULT_HYBRID_ENGINE_SETTINGS.hybridDepth,
+      budgetMode:
+        parsed.budgetMode === "fast" ||
+        parsed.budgetMode === "standard" ||
+        parsed.budgetMode === "deep"
+          ? parsed.budgetMode
+          : "standard",
     };
   } catch {
-    return DEFAULT_HYBRID_ENGINE_SETTINGS;
+    return { ...DEFAULT_HYBRID_ENGINE_SETTINGS, engineMode: "hybrid_ai", budgetMode: "standard" };
   }
 }
 
@@ -331,9 +357,14 @@ export function ArcanaApp() {
     authenticated: false,
     user: null,
     csrfToken: null,
-    entitlement: null,
+    quota: null,
     isAdmin: false,
   });
+  const [guestState, setGuestState] = S<{
+    welcomeAvailable: boolean;
+    welcomeUsed: boolean;
+  }>({ welcomeAvailable: true, welcomeUsed: false });
+  const [welcomePreview, setWelcomePreview] = S<WelcomePreviewPayload | null>(null);
   const [legalTopic, setLegalTopic] = S<LegalTopicId>("limits");
   const [corpusReport, setCorpusReport] = S<CorpusImportReport | null>(null);
   const [availableModels, setAvailableModels] = S<ModelOption[]>(
@@ -346,6 +377,9 @@ export function ArcanaApp() {
     message: string;
     pendingText: string;
     canFallbackOffline: boolean;
+    errorCode?: string;
+    resetAt?: string | null;
+    suggestedModes?: Array<{ mode: IntelligenceBudgetMode; labelVi: string; estimatedPoints: number }>;
   } | null>(null);
   const [confirmPurge, setConfirmPurge] = S(false);
   const [confirmDeleteId, setConfirmDeleteId] = S<string | null>(null);
@@ -374,6 +408,18 @@ export function ArcanaApp() {
       .then((st) => {
         if (!active) return;
         setAuth(st);
+        if (!st.authenticated) {
+          initGuestSession()
+            .then((g) => {
+              if (active) {
+                setGuestState({
+                  welcomeAvailable: g.welcomeAvailable,
+                  welcomeUsed: g.welcomeUsed,
+                });
+              }
+            })
+            .catch(() => {});
+        }
         if (st.isAdmin) {
           fetchApiStatus()
             .then((res) => {
@@ -788,6 +834,7 @@ export function ArcanaApp() {
     const isFreshSession = !session || session.id !== data.id;
     if (isFreshSession) {
       setTurnMetaMap({});
+      setWelcomePreview(null);
     }
     P("read");
     Fold(false);
@@ -804,6 +851,61 @@ export function ArcanaApp() {
       ...hybridSettings,
       ...overrideSettings,
     };
+
+    const isGuestWelcomeFlow =
+      !auth.authenticated &&
+      !auth.isAdmin &&
+      !privacy.current &&
+      !privateMode &&
+      !text &&
+      !isClarifierUpdate &&
+      effectiveEngineSettings.engineMode === "hybrid_ai";
+
+    if (isGuestWelcomeFlow) {
+      try {
+        const drawnCards = mapArcanaDrawToDrawnCards(data.picked, data.roles);
+        const spreadType = mapArcanaSpreadToSpreadType(data.spread, drawnCards.length);
+        const style = mapArcanaStyleToReadingStyle(data.style, data.depth);
+        const normalizedQuestion =
+          normalizeUnicodeInput(data.question).trim().length >= 4
+            ? normalizeUnicodeInput(data.question).trim()
+            : "Thông điệp dành cho tôi hôm nay";
+        const wRes = await requestWelcomeReading({
+          question: normalizedQuestion,
+          spreadType,
+          drawnCards,
+          style,
+          idempotencyKey: `wlc_${data.id}`,
+        });
+        if (pending.current !== requestId) return;
+        if (wRes.blockedBySafety && wRes.safety) {
+          const hotlines = wRes.safety.hotlinesVi?.length
+            ? `\n\nNguồn hỗ trợ khẩn cấp: ${wRes.safety.hotlinesVi.join(" · ")}`
+            : "";
+          const safetyText = `${wRes.safety.reasonVi}\n\n${wRes.safety.guidanceVi}${hotlines}`;
+          T({ ...data, messages: [safetyText] });
+          Y(false);
+          return;
+        }
+        if (wRes.preview) {
+          setWelcomePreview(wRes.preview);
+          setGuestState((prev) => ({ ...prev, welcomeUsed: true, welcomeAvailable: false }));
+          Y(false);
+          return;
+        }
+        throw new Error(wRes.error || "Không thể tạo bản xem trước AI lúc này.");
+      } catch (err) {
+        if (pending.current !== requestId) return;
+        const msg =
+          err instanceof Error
+            ? err.message
+            : "Trải nghiệm xem trước AI tạm gián đoạn — chuyển sang chế độ Offline miễn phí.";
+        setGuestState((prev) => ({ ...prev, welcomeAvailable: false }));
+        tell(msg);
+        Y(false);
+        return interpret("", { engineMode: "offline" });
+      }
+    }
 
     const runOfflineWorker = (offlineReq: {
       session: Session;
@@ -890,21 +992,26 @@ export function ArcanaApp() {
 
     if (!outcome.ok) {
       if (outcome.telemetry) setTelemetry(outcome.telemetry);
+      if (outcome.quota) {
+        setAuth((prev) => ({ ...prev, quota: outcome.quota ?? prev.quota }));
+      }
       Y(false);
       if (outcome.aborted) return;
-      // Preserve all cards on the 3D table and offer clean recovery options
       setReadingError({
         message: outcome.error,
         pendingText: text,
         canFallbackOffline: outcome.canFallbackOffline,
+        errorCode: outcome.errorCode,
+        resetAt: outcome.resetAt,
+        suggestedModes: outcome.suggestedModes,
       });
       tell(outcome.error);
       return;
     }
 
     if (outcome.telemetry) setTelemetry(outcome.telemetry);
-    if (outcome.entitlement) {
-      setAuth((prev) => ({ ...prev, entitlement: outcome.entitlement ?? prev.entitlement }));
+    if (outcome.quota) {
+      setAuth((prev) => ({ ...prev, quota: outcome.quota ?? prev.quota }));
     }
     if (outcome.turnRefundedNoticeVi) {
       tell(outcome.turnRefundedNoticeVi);
@@ -940,6 +1047,38 @@ export function ArcanaApp() {
     T(next);
     Y(false);
     if (daily && !privacy.current) save(next).catch(() => tell(storeError));
+  }
+
+  function handleWelcomeUnlocked(
+    nextAuth: ConsumerAuthState,
+    unlocked: NonNullable<WelcomeUnlockApiResponse["reading"]>,
+  ) {
+    setAuth(nextAuth);
+    setWelcomePreview(null);
+    const structured = unlocked.fullResponse?.structured;
+    if (!session || !structured) return;
+    const formatted = formatStructuredReadingForArcana(structured, false);
+    const isStaging = unlocked.providerMode === "staging_symbolic_preview";
+    const meta: AdaptedTurnMetadata = {
+      effectiveMode: "hybrid_ai",
+      requestedMode: "hybrid_ai",
+      forcedByPrivacy: false,
+      providerLabel: isStaging
+        ? "Welcome Reading · Bản xem trước Corpus V5 (Staging)"
+        : "Welcome Reading · ARCANA Hybrid AI",
+      isOffline: false,
+      isMock: isStaging,
+      apiVerified: !isStaging,
+      model: isStaging ? "corpus-v5-staging" : hybridSettings.model,
+      responseTimeMs: 0,
+      structured,
+    };
+    const nextSession: Session = {
+      ...session,
+      messages: [formatted],
+    };
+    setTurnMetaMap({ 0: meta });
+    T(nextSession);
   }
   function act(id: number) {
     if (home) return start();
@@ -1096,8 +1235,8 @@ export function ArcanaApp() {
                 ["Nhật ký", BookOpen],
                 ["Gói dịch vụ", Crown],
                 [
-                  auth.authenticated && auth.entitlement
-                    ? `Tài khoản (${auth.entitlement.remainingTurns})`
+                  auth.authenticated && auth.quota
+                    ? `Tài khoản · ${auth.quota.planCode}`
                     : "Tài khoản",
                   User,
                 ],
@@ -1227,20 +1366,39 @@ export function ArcanaApp() {
                 >
                   <Sparkles size={14} /> Hybrid AI
                   <span className="arcana-turns-chip">
-                    {auth.authenticated && auth.entitlement
-                      ? `${auth.entitlement.remainingTurns} lượt`
-                      : "1 lượt/phiên"}
+                    {auth.authenticated && auth.quota
+                      ? `${auth.quota.planCode} · ${100 - Math.max(auth.quota.fiveHour.percentUsed, auth.quota.weekly.percentUsed)}%`
+                      : guestState.welcomeAvailable
+                        ? "Xem trước miễn phí"
+                        : "Gói Free miễn phí"}
                   </span>
                 </button>
               </div>
+              {!privateMode && hybridSettings.engineMode === "hybrid_ai" && auth.authenticated && (
+                <div className="arcana-budget-row" role="group" aria-label="Chế độ chiều sâu AI">
+                  {(["fast", "standard", "deep"] as IntelligenceBudgetMode[]).map((m) => {
+                    const prof = INTELLIGENCE_BUDGET_PROFILES[m];
+                    const active = (hybridSettings.budgetMode ?? "standard") === m;
+                    return (
+                      <button
+                        key={m}
+                        type="button"
+                        className={`arcana-budget-pill ${active ? "is-active" : ""}`}
+                        onClick={() => updateHybridSettings({ budgetMode: m })}
+                        title={prof.shortDescVi}
+                      >
+                        <strong>{prof.labelVi}</strong>
+                        <small>{prof.consumptionHintVi.replace("Tiêu hao ", "")}</small>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               {!privateMode && hybridSettings.engineMode === "hybrid_ai" && (
                 <p className="arcana-hybrid-disclosure">
-                  Chế độ Hybrid AI gửi nội dung câu hỏi và lá bài phiên này qua dịch vụ AI bên ngoài (1 lượt/phiên).
                   {!auth.authenticated
-                    ? " Đăng nhập trong mục Tài khoản hoặc dùng Offline miễn phí bất kỳ lúc nào."
-                    : auth.entitlement && auth.entitlement.remainingTurns < 1
-                      ? " Bạn đang có 0 lượt — có thể dùng Offline miễn phí hoặc xem Gói dịch vụ."
-                      : ""}
+                    ? "Xem trước lời giải AI miễn phí. Đăng nhập miễn phí để đọc toàn bộ. Nội dung câu hỏi và các lá bài của phiên hiện tại sẽ được gửi tới nhà cung cấp AI đám mây."
+                    : `Luận giải AI trực tuyến gửi câu hỏi & lá bài phiên này tới cổng AI đám mây (chế độ ${INTELLIGENCE_BUDGET_PROFILES[hybridSettings.budgetMode ?? "standard"].labelVi}). Quota tính theo độ dài thực tế, tự reset theo chu kỳ 5 giờ & thứ Hai 00:00.`}
                 </p>
               )}
               <div className="controls">
@@ -1367,46 +1525,62 @@ export function ArcanaApp() {
                         )}
                         <span className="hybrid-badge-text">{badgeText}</span>
                       </span>
-                      {auth.authenticated && auth.entitlement ? (
-                        <small>{auth.entitlement.remainingTurns} lượt AI</small>
+                      {auth.authenticated && auth.quota ? (
+                        <small>
+                          {auth.quota.planCode} · 5h {auth.quota.fiveHour.percentUsed}% · Tuần{" "}
+                          {auth.quota.weekly.percentUsed}%
+                        </small>
                       ) : null}
                     </div>
                   );
                 })()}
                 <div className="chat" ref={chat}>
                   <p className="question">{session.question}</p>
-                  {(() => {
-                    const drawnForView = mapArcanaDrawToDrawnCards(
-                      session.picked,
-                      session.roles,
-                    );
-                    const lastReaderIdx =
-                      session.messages.length % 2 === 1
-                        ? session.messages.length - 1
-                        : session.messages.length - 2;
-                    return session.messages.map((m, i) => {
-                      const isUserTurn = i % 2 === 1;
-                      const tMeta = !isUserTurn ? turnMetaMap[i] : undefined;
-                      return (
-                        <React.Fragment key={i}>
-                          {isUserTurn ? (
-                            <p className="question">{m}</p>
-                          ) : (
-                            <PremiumReadingView
-                              structured={tMeta?.structured}
-                              fallbackText={m}
-                              drawnCards={drawnForView}
-                              question={session.question}
-                              isLatestTurn={i === lastReaderIdx}
-                              busy={busy}
-                              onSelectFollowUp={(suggestion) => ask(suggestion)}
-                              compact
-                            />
-                          )}
-                        </React.Fragment>
+                  {welcomePreview && !auth.authenticated ? (
+                    <WelcomePreviewCard
+                      preview={welcomePreview}
+                      publicConfig={publicConfig}
+                      onUnlocked={handleWelcomeUnlocked}
+                      onSwitchOffline={() => {
+                        setWelcomePreview(null);
+                        interpret("", { engineMode: "offline" });
+                      }}
+                      onNotify={tell}
+                    />
+                  ) : (
+                    (() => {
+                      const drawnForView = mapArcanaDrawToDrawnCards(
+                        session.picked,
+                        session.roles,
                       );
-                    });
-                  })()}
+                      const lastReaderIdx =
+                        session.messages.length % 2 === 1
+                          ? session.messages.length - 1
+                          : session.messages.length - 2;
+                      return session.messages.map((m, i) => {
+                        const isUserTurn = i % 2 === 1;
+                        const tMeta = !isUserTurn ? turnMetaMap[i] : undefined;
+                        return (
+                          <React.Fragment key={i}>
+                            {isUserTurn ? (
+                              <p className="question">{m}</p>
+                            ) : (
+                              <PremiumReadingView
+                                structured={tMeta?.structured}
+                                fallbackText={m}
+                                drawnCards={drawnForView}
+                                question={session.question}
+                                isLatestTurn={i === lastReaderIdx}
+                                busy={busy}
+                                onSelectFollowUp={(suggestion) => ask(suggestion)}
+                                compact
+                              />
+                            )}
+                          </React.Fragment>
+                        );
+                      });
+                    })()
+                  )}
                   {busy && (
                     <button
                       onClick={() => {
@@ -1421,15 +1595,37 @@ export function ArcanaApp() {
                     <div role="alert" className="hybrid-error-box">
                       <div className="hybrid-error-head">
                         <AlertTriangle />
-                        <span>{readingError.message}</span>
+                        <div>
+                          <span>{readingError.message}</span>
+                          {readingError.resetAt && (
+                            <div className="arcana-muted-note" style={{ marginTop: 4 }}>
+                              Thời điểm reset gần nhất: {formatResetCountdownVi(readingError.resetAt)}
+                            </div>
+                          )}
+                        </div>
                       </div>
                       <div className="hybrid-error-actions">
-                        <button
-                          className="gold"
-                          onClick={() => interpret(readingError.pendingText)}
-                        >
-                          Thử lại
-                        </button>
+                        {readingError.suggestedModes && readingError.suggestedModes.length > 0 ? (
+                          readingError.suggestedModes.map((sm) => (
+                            <button
+                              key={sm.mode}
+                              className="gold"
+                              onClick={() => {
+                                updateHybridSettings({ budgetMode: sm.mode });
+                                interpret(readingError.pendingText, { budgetMode: sm.mode });
+                              }}
+                            >
+                              Dùng chế độ {sm.labelVi} (~{sm.estimatedPoints}đ)
+                            </button>
+                          ))
+                        ) : (
+                          <button
+                            className="gold"
+                            onClick={() => interpret(readingError.pendingText)}
+                          >
+                            Thử lại
+                          </button>
+                        )}
                         {readingError.canFallbackOffline && (
                           <>
                             <button
@@ -1439,12 +1635,10 @@ export function ArcanaApp() {
                                 })
                               }
                             >
-                              Đọc bằng Offline miễn phí
+                              Tiếp tục Tarot Offline miễn phí
                             </button>
-                            <button
-                              onClick={() => open("Gói dịch vụ")}
-                            >
-                              Xem gói lượt Hybrid AI
+                            <button onClick={() => open("Gói dịch vụ")}>
+                              Xem các gói nâng cấp
                             </button>
                           </>
                         )}
@@ -1627,8 +1821,8 @@ export function ArcanaApp() {
             publicConfig={publicConfig}
             auth={auth}
             onRequireAuth={() => open("Tài khoản")}
-            onEntitlementUpdated={(ent) =>
-              setAuth((prev) => ({ ...prev, entitlement: ent }))
+            onQuotaUpdated={(quota) =>
+              setAuth((prev) => ({ ...prev, quota }))
             }
             onOpenLegal={(topic) => {
               setLegalTopic(topic);
@@ -1639,10 +1833,9 @@ export function ArcanaApp() {
         )}
       {panel === "Tài khoản" &&
         popup(
-          "Tài khoản & Quyền riêng tư",
+          "Tài khoản & Quota sử dụng",
           <AccountPanel
             auth={auth}
-            publicConfig={publicConfig}
             onAuthChange={(next) => setAuth(next)}
             onOpenPricing={() => open("Gói dịch vụ")}
             onOpenLegal={(topic) => {
@@ -1663,10 +1856,7 @@ export function ArcanaApp() {
       {panel === "Pháp lý & Hỗ trợ" &&
         popup(
           "Thông tin pháp lý & Hỗ trợ",
-          <LegalPanel
-            topic={legalTopic}
-            onSelectTopic={(t) => setLegalTopic(t)}
-          />,
+          <LegalPanel initialTopic={legalTopic} />,
         )}
       {panel === "Cài đặt" &&
         popup(

@@ -1,13 +1,17 @@
 /**
- * THE ARCANA 5.0 — Server-Authoritative Product Catalog (VND)
+ * THE ARCANA 5.0 — Smart Usage Economy · Product Catalog V2 (VND)
  *
- * Commercial Ethics Guarantees (§23 & §24):
- * - Single source of truth for prices and entitlements (frontend NEVER chooses price).
- * - Non-recurring one-time service packs in v5.0 (NO auto-renewal).
- * - NO fake countdown timers, NO fake discounts, NO fake purchase counters.
- * - Paid packages provide deeper Hybrid AI analysis turns & spread features —
- *   NEVER claim paid readings predict the future more accurately than Free Offline.
- * - Service entitlements are non-transferable and non-withdrawable reading credits.
+ * Replaces fixed-turn packs completely with transparent 30-day non-recurring
+ * AI Usage Point plans featuring dual limits (5-Hour Rolling Session + Weekly
+ * Monday 00:00 Asia/Ho_Chi_Minh).
+ *
+ * Commercial Ethics Guarantees:
+ * - Server-authoritative prices, durations, and limits (Admin-configurable, never client-chosen).
+ * - Internal unit is AI Usage Points — NOT money, NOT withdrawable, NOT transferable.
+ * - ARCANA PLUS is highlighted strictly on practical quota/value balance.
+ * - NO fake discounts, NO fake countdown timers, NO fake buyer counts, NO auto-renewal.
+ * - Paid plans expand AI usage quota and analysis capacity — NEVER claim paid readings
+ *   predict the future more accurately than Free Offline or Free AI.
  */
 
 export type ProductPackageId =
@@ -18,106 +22,203 @@ export type ProductPackageId =
 
 export interface ProductPackageSpec {
   id: ProductPackageId;
+  code: 'FREE' | 'MINI' | 'PLUS' | 'PREMIUM';
   name: string;
   taglineVi: string;
+  tierRank: number;
   priceVnd: number;
   currency: 'VND';
-  hybridAiTurns: number;
+  /** Null for FREE (never expires); 30 days for paid plans */
+  durationDays: number | null;
+  /** Rolling 5-hour session AI Usage Points limit */
+  fiveHourLimit: number;
+  /** Weekly AI Usage Points limit (resets Monday 00:00 Asia/Ho_Chi_Minh, no rollover) */
+  weeklyLimit: number;
   purchasable: boolean;
   autoRenew: false;
   recommended?: boolean;
   spreadAccess: 'basic' | 'deep' | 'advanced';
   featuresVi: string[];
   honestDisclosureVi: string;
+  refundPolicyShortVi: string;
 }
 
-export const PRODUCT_CATALOG: readonly ProductPackageSpec[] = [
+export interface PlanOverridePatch {
+  priceVnd?: number;
+  durationDays?: number | null;
+  fiveHourLimit?: number;
+  weeklyLimit?: number;
+  recommended?: boolean;
+}
+
+export const DEFAULT_PRODUCT_CATALOG: readonly ProductPackageSpec[] = [
   {
     id: 'arcana_free',
+    code: 'FREE',
     name: 'ARCANA FREE',
-    taglineVi: 'Trải nghiệm trọn vẹn phòng Tarot 3D và luận giải Offline miễn phí',
+    taglineVi: 'Trải nghiệm trọn vẹn phòng 3D, Offline không giới hạn và AI miễn phí theo quota',
+    tierRank: 0,
     priceVnd: 0,
     currency: 'VND',
-    hybridAiTurns: 0,
+    durationDays: null,
+    fiveHourLimit: 150,
+    weeklyLimit: 200,
     purchasable: false,
     autoRenew: false,
     spreadAccess: 'basic',
     featuresVi: [
-      'Trải nghiệm phòng Tarot 3D & không gian ASMR đầy đủ',
-      'Luận giải Offline trên thiết bị miễn phí không giới hạn (0 kết nối API)',
-      'Nhật ký trải bài lưu cục bộ trên thiết bị',
-      'Các kiểu trải bài cơ bản (1 lá, 3 lá, Tình yêu, Học tập, Sự nghiệp)',
+      '150 điểm sử dụng AI mỗi 5 giờ · 200 điểm mỗi tuần (tự reset thứ Hai 00:00)',
+      'Trải nghiệm phòng Tarot 3D, ASMR & luận giải Offline không giới hạn',
+      'Đầy đủ luận giải Hybrid AI trong quota: gạch đầu dòng, Golden Insight, hỏi tiếp',
+      'Không cần nhập thẻ thanh toán, không khóa tính năng nền tảng',
     ],
     honestDisclosureVi:
-      'Bản miễn phí cung cấp đầy đủ trải nghiệm Tarot 3D và luận giải biểu tượng Offline mà không cần thanh toán.',
+      'Điểm sử dụng AI là đơn vị đo lường tài nguyên luận giải nội bộ, không phải tiền hay tài sản chuyển nhượng.',
+    refundPolicyShortVi: 'Gói miễn phí không phát sinh thanh toán.',
   },
   {
     id: 'arcana_mini',
+    code: 'MINI',
     name: 'ARCANA MINI',
-    taglineVi: 'Gói khởi đầu gọn nhẹ cho 3 lượt phân tích Hybrid AI',
-    priceVnd: 9000,
+    taglineVi: 'Mở rộng quota AI gấp 5 lần mỗi tuần cho nhu cầu hỏi đều đặn trong 30 ngày',
+    tierRank: 1,
+    priceVnd: 19000,
     currency: 'VND',
-    hybridAiTurns: 3,
+    durationDays: 30,
+    fiveHourLimit: 400,
+    weeklyLimit: 1000,
     purchasable: true,
     autoRenew: false,
     spreadAccess: 'basic',
     featuresVi: [
-      '3 lượt luận giải Hybrid AI (dùng cho luận giải chính hoặc hỏi tiếp nối)',
-      'Phân tích sâu ngữ cảnh tiếng Việt, 10.960+ tri thức Tarot & Golden Insight',
-      'Hoàn lượt tự động nếu phát sinh lỗi kỹ thuật hoặc phản hồi chưa hoàn chỉnh',
+      '400 điểm mỗi 5 giờ · 1.000 điểm mỗi tuần (hiệu lực 30 ngày)',
+      'Linh hoạt chọn chế độ Nhanh, Tiêu chuẩn hoặc Chuyên sâu theo từng câu hỏi',
+      'Hoàn điểm tự động nếu API gặp lỗi kỹ thuật hoặc phản hồi bị cắt ngắn',
       'Thanh toán một lần qua VietQR — không tự động gia hạn',
     ],
     honestDisclosureVi:
-      'Gói trả phí cung cấp số lượt và độ sâu phân tích AI cao hơn; không cam kết tiên đoán tương lai chính xác hơn bản miễn phí.',
+      'Gói mở rộng giới hạn điểm sử dụng AI trong 30 ngày; khi hết hạn sẽ tự động trở về ARCANA FREE mà không thu thêm phí.',
+    refundPolicyShortVi:
+      'Hoàn điểm tự động khi lỗi kỹ thuật; hỗ trợ đối soát hoàn tiền giao dịch nếu thanh toán lỗi hoặc trùng đơn.',
   },
   {
     id: 'arcana_plus',
+    code: 'PLUS',
     name: 'ARCANA PLUS',
-    taglineVi: 'Cân bằng tối ưu cho người xem thường xuyên và trải bài chuyên sâu',
-    priceVnd: 29000,
+    taglineVi: 'Cân bằng tối ưu cho người hỏi thường xuyên, trải bài dài và hỏi tiếp nhiều lượt',
+    tierRank: 2,
+    priceVnd: 39000,
     currency: 'VND',
-    hybridAiTurns: 12,
+    durationDays: 30,
+    fiveHourLimit: 800,
+    weeklyLimit: 2500,
     purchasable: true,
     autoRenew: false,
     recommended: true,
     spreadAccess: 'deep',
     featuresVi: [
-      '12 lượt luận giải Hybrid AI & hỏi tiếp nối trên cùng trải bài',
-      'Mở rộng trải bài chuyên sâu (4 lá, 5 lá chuyên sâu)',
-      'Lưu phiên luận giải vào tài khoản theo lựa chọn quyền riêng tư của bạn',
+      '800 điểm mỗi 5 giờ · 2.500 điểm mỗi tuần (hiệu lực 30 ngày)',
+      'Thoải mái sử dụng chế độ Tiêu chuẩn & Chuyên sâu cho trải bài 3–5 lá và hỏi tiếp',
+      'Lưu phiên luận giải theo lựa chọn quyền riêng tư của tài khoản',
       'Thanh toán một lần qua VietQR — không tự động gia hạn',
     ],
     honestDisclosureVi:
-      'Lượt sử dụng là quyền dùng dịch vụ luận giải trên THE ARCANA, không quy đổi tiền mặt và không tự gia hạn.',
+      'Được đề xuất dựa trên tỷ lệ quota tuần/chi phí thực tế (2.500 điểm/tuần). Không cam kết tiên đoán tương lai chính xác hơn bản miễn phí.',
+    refundPolicyShortVi:
+      'Hoàn điểm tự động khi API lỗi; hỗ trợ hoàn tiền đối soát nếu đơn đã trừ tiền nhưng không kích hoạt được gói.',
   },
   {
     id: 'arcana_premium',
+    code: 'PREMIUM',
     name: 'ARCANA PREMIUM',
-    taglineVi: 'Trọn vẹn chiều sâu phân tích với 30 lượt Hybrid AI và tùy chỉnh chuyên sâu',
-    priceVnd: 59000,
+    taglineVi: 'Giới hạn cao nhất cho trải bài chuyên sâu 10 lá và hội thoại phân tích mở rộng',
+    tierRank: 3,
+    priceVnd: 69000,
     currency: 'VND',
-    hybridAiTurns: 30,
+    durationDays: 30,
+    fiveHourLimit: 1500,
+    weeklyLimit: 6000,
     purchasable: true,
     autoRenew: false,
     spreadAccess: 'advanced',
     featuresVi: [
-      '30 lượt luận giải Hybrid AI & hội thoại nối tiếp chuyên sâu',
-      'Đầy đủ trải bài nâng cao (Celtic Cross 10 lá & trải bài tùy chỉnh)',
-      'Tùy chỉnh phong cách luận giải & độ sâu trình bày chuyên sâu',
+      '1.500 điểm mỗi 5 giờ · 6.000 điểm mỗi tuần (hiệu lực 30 ngày)',
+      'Phù hợp cho trải bài Celtic Cross 10 lá, chế độ Chuyên sâu và hỏi tiếp nhiều vòng',
+      'Đầy đủ tùy chỉnh phong cách trình bày & nhật ký cá nhân theo quyền riêng tư',
       'Thanh toán một lần qua VietQR — không tự động gia hạn',
     ],
     honestDisclosureVi:
-      'Bản trả phí nâng cao trải nghiệm phân tích biểu tượng và ngữ cảnh; Tarot không thay thế quyết định cá nhân, y tế hay tài chính.',
+      'Điểm sử dụng AI giúp phân bổ tài nguyên xử lý công bằng theo độ dài thực tế của phiên; Tarot không thay thế tư vấn y tế, pháp lý hay tài chính.',
+    refundPolicyShortVi:
+      'Hoàn điểm tự động khi sự cố kỹ thuật; đối soát hoàn tiền giao dịch lỗi trong 3–5 ngày làm việc.',
   },
 ] as const;
 
+/** Default immutable reference export for frontend SSR/initial render before /api/catalog loads */
+export const PRODUCT_CATALOG: readonly ProductPackageSpec[] = DEFAULT_PRODUCT_CATALOG;
+
 export const PRODUCT_CATALOG_MAP: Record<ProductPackageId, ProductPackageSpec> = Object.fromEntries(
-  PRODUCT_CATALOG.map((p) => [p.id, p])
+  DEFAULT_PRODUCT_CATALOG.map((p) => [p.id, p])
 ) as Record<ProductPackageId, ProductPackageSpec>;
 
-export function getPurchasablePackage(packageId: string): ProductPackageSpec | null {
-  const pkg = PRODUCT_CATALOG_MAP[packageId as ProductPackageId];
-  if (!pkg || !pkg.purchasable || pkg.priceVnd <= 0 || pkg.hybridAiTurns <= 0) {
+export function mergeProductCatalog(
+  overrides?: Partial<Record<ProductPackageId, PlanOverridePatch>>
+): ProductPackageSpec[] {
+  return DEFAULT_PRODUCT_CATALOG.map((base) => {
+    const patch = overrides?.[base.id];
+    if (!patch) return { ...base, featuresVi: [...base.featuresVi] };
+    const fiveHourLimit =
+      typeof patch.fiveHourLimit === 'number' && patch.fiveHourLimit >= 20
+        ? Math.round(patch.fiveHourLimit)
+        : base.fiveHourLimit;
+    const weeklyLimit =
+      typeof patch.weeklyLimit === 'number' && patch.weeklyLimit >= fiveHourLimit
+        ? Math.round(patch.weeklyLimit)
+        : Math.max(base.weeklyLimit, fiveHourLimit);
+    const priceVnd =
+      base.id === 'arcana_free'
+        ? 0
+        : typeof patch.priceVnd === 'number' && patch.priceVnd >= 1000
+          ? Math.round(patch.priceVnd)
+          : base.priceVnd;
+    const durationDays =
+      base.id === 'arcana_free'
+        ? null
+        : typeof patch.durationDays === 'number' && patch.durationDays >= 1 && patch.durationDays <= 365
+          ? Math.round(patch.durationDays)
+          : base.durationDays;
+
+    const updatedFeatures = [...base.featuresVi];
+    updatedFeatures[0] =
+      base.id === 'arcana_free'
+        ? `${fiveHourLimit.toLocaleString('vi-VN')} điểm sử dụng AI mỗi 5 giờ · ${weeklyLimit.toLocaleString('vi-VN')} điểm mỗi tuần (tự reset thứ Hai 00:00)`
+        : `${fiveHourLimit.toLocaleString('vi-VN')} điểm mỗi 5 giờ · ${weeklyLimit.toLocaleString('vi-VN')} điểm mỗi tuần (hiệu lực ${durationDays ?? 30} ngày)`;
+
+    return {
+      ...base,
+      priceVnd,
+      durationDays,
+      fiveHourLimit,
+      weeklyLimit,
+      recommended: typeof patch.recommended === 'boolean' ? patch.recommended : base.recommended,
+      featuresVi: updatedFeatures,
+    };
+  });
+}
+
+export function getPlanSpec(
+  packageId: string,
+  catalog: readonly ProductPackageSpec[] = DEFAULT_PRODUCT_CATALOG
+): ProductPackageSpec | null {
+  return catalog.find((p) => p.id === packageId) ?? null;
+}
+
+export function getPurchasablePackage(
+  packageId: string,
+  catalog: readonly ProductPackageSpec[] = DEFAULT_PRODUCT_CATALOG
+): ProductPackageSpec | null {
+  const pkg = getPlanSpec(packageId, catalog);
+  if (!pkg || !pkg.purchasable || pkg.priceVnd <= 0 || !pkg.durationDays) {
     return null;
   }
   return pkg;
@@ -126,4 +227,9 @@ export function getPurchasablePackage(packageId: string): ProductPackageSpec | n
 export function formatVnd(amount: number): string {
   if (amount <= 0) return '0đ';
   return `${amount.toLocaleString('vi-VN')}đ`;
+}
+
+export function formatDurationVi(durationDays: number | null): string {
+  if (durationDays === null) return 'Không hết hạn';
+  return `${durationDays} ngày · Không tự gia hạn`;
 }

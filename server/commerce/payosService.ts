@@ -2,10 +2,10 @@ import crypto from 'node:crypto';
 import { PayOS } from '@payos/node';
 import {
   getPurchasablePackage,
-  PRODUCT_CATALOG,
   type ProductPackageId,
   type ProductPackageSpec,
 } from '../../src/shared/productCatalog';
+import type { UsageQuotaSnapshot } from '../../src/shared/usageEconomy';
 import {
   commercialDb,
   type CommercialDatabaseStore,
@@ -13,6 +13,7 @@ import {
   type OrderRecord,
   type PaymentProviderKind,
 } from '../db/commercialStore';
+import { usageEconomyStore, type UsageEconomyStore } from '../economy/usageEconomyStore';
 
 const ORDER_EXPIRY_MS = 15 * 60 * 1000; // 15 minutes VietQR window
 
@@ -115,10 +116,15 @@ export class WebhookVerifier {
 
 export class OrderService {
   private readonly db: CommercialDatabaseStore;
+  private readonly economy: UsageEconomyStore;
   private orderSeq = 0;
 
-  constructor(db: CommercialDatabaseStore = commercialDb) {
+  constructor(
+    db: CommercialDatabaseStore = commercialDb,
+    economy: UsageEconomyStore = usageEconomyStore
+  ) {
     this.db = db;
+    this.economy = economy;
   }
 
   /** Generates a unique PayOS-safe positive integer orderCode (<= Number.MAX_SAFE_INTEGER) */
@@ -129,7 +135,7 @@ export class OrderService {
   }
 
   resolveAuthoritativePackage(packageId: string): ProductPackageSpec | null {
-    return getPurchasablePackage(packageId);
+    return getPurchasablePackage(packageId, this.economy.getActiveCatalog());
   }
 
   async createPendingOrder(params: {
@@ -137,11 +143,18 @@ export class OrderService {
     packageId: string;
     provider: PaymentProviderKind;
     expiresInMs?: number;
-  }): Promise<{ ok: true; order: OrderRecord; pkg: ProductPackageSpec } | { ok: false; error: string }> {
-    const pkg = this.resolveAuthoritativePackage(params.packageId);
-    if (!pkg) {
-      return { ok: false, error: 'Gói dịch vụ không hợp lệ hoặc không thể mua trực tiếp.' };
+  }): Promise<
+    | { ok: true; order: OrderRecord; pkg: ProductPackageSpec; isUpgrade: boolean }
+    | { ok: false; error: string; errorCode?: string }
+  > {
+    const eligibility = await this.economy.checkPurchaseEligibility(
+      params.userId,
+      params.packageId as ProductPackageId
+    );
+    if (!eligibility.ok) {
+      return { ok: false, error: eligibility.errorVi, errorCode: eligibility.errorCode };
     }
+    const pkg = eligibility.pkg;
 
     const now = Date.now();
     const order: OrderRecord = {
@@ -149,7 +162,10 @@ export class OrderService {
       userId: params.userId,
       packageId: pkg.id,
       amountVnd: pkg.priceVnd, // Strictly from server product catalog — NEVER from client!
-      turnsGranted: pkg.hybridAiTurns,
+      turnsGranted: 0, // Smart Usage Economy: plans grant 30-day dual quota limits, not fixed turns
+      durationDays: pkg.durationDays ?? 30,
+      fiveHourLimitSnapshot: pkg.fiveHourLimit,
+      weeklyLimitSnapshot: pkg.weeklyLimit,
       status: 'PENDING',
       provider: params.provider,
       paymentLinkId: null,
@@ -164,23 +180,32 @@ export class OrderService {
     };
 
     const created = await this.db.createOrder(order);
-    return { ok: true, order: created, pkg };
+    return { ok: true, order: created, pkg, isUpgrade: eligibility.isUpgrade };
   }
 }
 
 export class EntitlementService {
   private readonly db: CommercialDatabaseStore;
+  private readonly economy: UsageEconomyStore;
 
-  constructor(db: CommercialDatabaseStore = commercialDb) {
+  constructor(
+    db: CommercialDatabaseStore = commercialDb,
+    economy: UsageEconomyStore = usageEconomyStore
+  ) {
     this.db = db;
+    this.economy = economy;
   }
 
   getCatalog() {
-    return PRODUCT_CATALOG;
+    return this.economy.getActiveCatalog();
   }
 
   async getUserEntitlement(userId: string): Promise<EntitlementRecord> {
     return this.db.getEntitlement(userId);
+  }
+
+  async getUserQuotaSnapshot(userId: string): Promise<UsageQuotaSnapshot> {
+    return this.economy.getQuotaSnapshot(userId);
   }
 }
 
@@ -261,6 +286,7 @@ export class ReconciliationService {
 
 export class PaymentService {
   private readonly db: CommercialDatabaseStore;
+  private readonly economy: UsageEconomyStore;
   readonly orders: OrderService;
   readonly entitlements: EntitlementService;
   readonly ledger: UsageLedgerService;
@@ -272,10 +298,12 @@ export class PaymentService {
 
   constructor(options?: {
     db?: CommercialDatabaseStore;
+    economy?: UsageEconomyStore;
     checksumKey?: string;
     forceMockStaging?: boolean;
   }) {
     this.db = options?.db ?? commercialDb;
+    this.economy = options?.economy ?? usageEconomyStore;
     const clientId = process.env.PAYOS_CLIENT_ID?.trim();
     const apiKey = process.env.PAYOS_API_KEY?.trim();
     const checksumKey = options?.checksumKey ?? process.env.PAYOS_CHECKSUM_KEY?.trim();
@@ -291,8 +319,8 @@ export class PaymentService {
       this.livePaymentVerified = false;
     }
 
-    this.orders = new OrderService(this.db);
-    this.entitlements = new EntitlementService(this.db);
+    this.orders = new OrderService(this.db, this.economy);
+    this.entitlements = new EntitlementService(this.db, this.economy);
     this.ledger = new UsageLedgerService(this.db);
     this.reconciliation = new ReconciliationService(this.db);
     this.verifier = new WebhookVerifier({
@@ -361,7 +389,7 @@ export class PaymentService {
         expiredAt: Math.floor(new Date(order.expiresAt).getTime() / 1000),
         items: [
           {
-            name: `${pkg.name} (${pkg.hybridAiTurns} lượt Hybrid AI)`,
+            name: `${pkg.name} (${pkg.durationDays ?? 30} ngày · ${pkg.fiveHourLimit}đ/5h · ${pkg.weeklyLimit}đ/tuần)`,
             quantity: 1,
             price: order.amountVnd,
           },
@@ -383,14 +411,14 @@ export class PaymentService {
       pkg,
       stagingNoticeVi:
         this.providerMode === 'payos_mock_staging'
-          ? 'Đơn hàng thử nghiệm (Mock payOS Staging) — lượt sử dụng CHỈ được cấp sau khi webhook xác minh chữ ký hợp lệ, không cấp từ returnUrl.'
+          ? 'Đơn hàng thử nghiệm (Mock payOS Staging) — gói 30 ngày CHỈ được kích hoạt sau khi webhook xác minh chữ ký hợp lệ, không kích hoạt từ returnUrl.'
           : undefined,
     };
   }
 
   /**
    * Processes PayOS webhook with strict signature verification, order/amount/expiry matching,
-   * and atomic idempotent entitlement grant.
+   * and atomic idempotent 30-day plan entitlement activation (preserving current window usage).
    */
   async handleWebhook(payload: PayOSWebhookPayload): Promise<{
     ok: boolean;
@@ -399,6 +427,7 @@ export class PaymentService {
     reason?: string;
     order?: OrderRecord;
     entitlement?: EntitlementRecord;
+    quota?: UsageQuotaSnapshot;
   }> {
     const verification = await this.verifier.verify(payload);
     if (!verification.valid || !verification.data) {
@@ -460,12 +489,29 @@ export class PaymentService {
       };
     }
 
+    // Activate 30-day paid plan strictly ONCE (never re-activate or reset usage on duplicate webhook!)
+    let quota: UsageQuotaSnapshot | undefined;
+    if (settled.order) {
+      if (!settled.idempotentReplay) {
+        quota = await this.economy.activatePaidPlanAtomic({
+          userId: settled.order.userId,
+          packageId: settled.order.packageId,
+          durationDays: settled.order.durationDays,
+          fiveHourLimitSnapshot: settled.order.fiveHourLimitSnapshot,
+          weeklyLimitSnapshot: settled.order.weeklyLimitSnapshot,
+        });
+      } else {
+        quota = await this.economy.getQuotaSnapshot(settled.order.userId);
+      }
+    }
+
     return {
       ok: true,
       httpStatus: 200,
       idempotentReplay: settled.idempotentReplay,
       order: settled.order,
       entitlement: settled.entitlement,
+      quota,
     };
   }
 

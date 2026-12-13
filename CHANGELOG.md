@@ -1,5 +1,18 @@
 # CHANGELOG — THE ARCANA COMMERCIAL EDITION
 
+## [5.1.0] — THE ARCANA 5.0 Smart Usage Economy (Token-Based Quota × 5-Hour & Weekly ICT Limits × Guest Welcome Preview & Zero-Cost Unlock)
+- **Product Catalog V2 (`src/shared/productCatalog.ts`, `migrations/002_smart_usage_economy.sql`)**:
+  - Replaced fixed-turn packs completely with transparent 30-day non-recurring AI Usage Point plans (`FREE 0đ · 150/200`, `MINI 19.000đ · 400/1.000`, `PLUS 39.000đ · 800/2.500` recommended, `PREMIUM 69.000đ · 1.500/6.000`), all editable dynamically from Admin Dashboard without retroactively cutting active 30-day entitlements.
+- **Smart Token-Based Usage Engine & Dual Limits (`src/shared/usageEconomy.ts`, `server/economy/usageEconomyStore.ts`)**:
+  - Implemented versioned formula (`weightedTokens = inputTokens + 4 × effectiveOutputTokens`, `usagePoints = ceil(weightedTokens / 60)`), no double-counting of reasoning tokens already in output, bounded conservative estimation labeled `estimated`, rolling 5-hour session window, Monday 00:00 `Asia/Ho_Chi_Minh` weekly reset (no rollover), atomic pre-flight reservation → actual settlement / excess refund / full failure refund (while logging real operational spend of failed calls), and 30-day upgrade preservation + auto-revert to FREE on expiry.
+- **Adaptive Intelligence Budget (`fast` / `standard` / `deep`)**:
+  - Wired `"Nhanh"`, `"Tiêu chuẩn"` (default), and `"Chuyên sâu"` into `hybridOrchestrator.ts`, `tokenBudgetManager.ts`, and `ArcanaApp.tsx` with friendly consumption hints and conscious lighter-mode recovery suggestions when quota is insufficient for heavier modes.
+- **Guest-First Onboarding, Welcome Preview & Zero-Cost Unlock (`server/economy/welcomePreviewBuilder.ts`, `src/components/WelcomePreviewCard.tsx`, `server.ts`)**:
+  - Guests enter the 3D room directly with `"Bắt đầu trải bài"` without forced login, receive a strictly server-trimmed preview (2–3 concrete points + pure skeleton locked area — zero full response leaked to client + unmasked safety alerts), and unlock the full reading after free registration/login (`LoginUnlockCard`) with **0 extra DeepSeek calls** and **0 Free quota deducted**, protected by signed HttpOnly `arcana_guest` cookie, 60-minute TTL, cross-guest ownership checks, IP spam rate limiting, and separate Welcome daily budget.
+- **Usage Dashboard & Admin Revenue/Cost Control (`src/components/UsageDashboard.tsx`, `src/components/AdminEconomyPanel.tsx`, `docs/COST_ANALYSIS_AND_ECONOMY_V5.md`)**:
+  - Built AI-service style Usage Dashboard (5H & Weekly progress bars with 0–69% / 70–89% / 90–100% severity colors, exact reset times, expandable consumption breakdown) and Admin-only Revenue & Cost Control panel (all 16 privacy-safe KPIs + dynamic plan/budget/pause/kill-switch controls).
+- **Verification**: Added `server/smartUsageEconomy.test.ts` covering all §17 security & regression invariants (`99/99` tests PASS across 12 suites), plus full Desktop (`1280×800`) & Mobile (`390×844`) Browser QA with 0 console/page errors.
+
 ## [5.0.0] — THE ARCANA 5.0 Commercial Edition (Vietnam Market · Corpus V5 · Intelligence V5 · Commerce & OWASP Hardening)
 - **P0 Root Cause Fixes (`src/shared/inputLimits.ts`, `src/shared/intentRouter4.ts`, `src/shared/readingResponse4.ts`, `src/arcana/ArcanaApp.tsx`)**:
   - Removed frontend `maxLength={400}` silent truncation and synchronized single-source-of-truth Unicode NFC input validation (`2,500` chars) across question & follow-up inputs, UI counters, backend API, and prompt builders.

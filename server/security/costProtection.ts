@@ -302,15 +302,46 @@ export class CostProtectionGuard {
       } else if (dailyRatio >= 0.7) {
         this.pushAlert('warning_70', `Lưu ý chi phí AI: đã dùng ${Math.round(dailyRatio * 100)}% hạn mức ngày.`);
       }
-    } else if (params.providerFailure) {
-      this.consecutiveProviderFailures += 1;
-      if (this.consecutiveProviderFailures >= this.config.circuitBreakerFailureThreshold) {
-        this.circuitOpenUntilMs = Date.now() + this.config.circuitBreakerCooldownMs;
-        this.pushAlert(
-          'circuit_open',
-          `Circuit Breaker kích hoạt sau ${this.consecutiveProviderFailures} lỗi liên tiếp từ nhà cung cấp AI.`
-        );
+    } else {
+      // Operational cost accounting (§4): even when user quota is refunded on a failed/truncated
+      // API response, any real tokens billed by the provider MUST still count against operating budget!
+      if ((params.inputTokens ?? 0) > 0 || (params.outputTokens ?? 0) > 0) {
+        const failedCost =
+          ((params.inputTokens ?? 0) / 1_000_000) * this.config.estimatedInputUsdPerMillion +
+          ((params.outputTokens ?? 0) / 1_000_000) * this.config.estimatedOutputUsdPerMillion;
+        this.dailyEstimatedUsd += failedCost;
+        this.monthlyEstimatedUsd += failedCost;
       }
+      if (params.providerFailure) {
+        this.consecutiveProviderFailures += 1;
+        if (this.consecutiveProviderFailures >= this.config.circuitBreakerFailureThreshold) {
+          this.circuitOpenUntilMs = Date.now() + this.config.circuitBreakerCooldownMs;
+          this.pushAlert(
+            'circuit_open',
+            `Circuit Breaker kích hoạt sau ${this.consecutiveProviderFailures} lỗi liên tiếp từ nhà cung cấp AI.`
+          );
+        }
+      }
+    }
+  }
+
+  updateBudgetCaps(patch: {
+    globalDailyUsdCap?: number;
+    globalMonthlyUsdCap?: number;
+    globalDailyRequestLimit?: number;
+    globalMonthlyRequestLimit?: number;
+  }): void {
+    if (typeof patch.globalDailyUsdCap === 'number' && patch.globalDailyUsdCap >= 0) {
+      this.config.globalDailyUsdCap = patch.globalDailyUsdCap;
+    }
+    if (typeof patch.globalMonthlyUsdCap === 'number' && patch.globalMonthlyUsdCap >= 0) {
+      this.config.globalMonthlyUsdCap = patch.globalMonthlyUsdCap;
+    }
+    if (typeof patch.globalDailyRequestLimit === 'number' && patch.globalDailyRequestLimit >= 0) {
+      this.config.globalDailyRequestLimit = Math.round(patch.globalDailyRequestLimit);
+    }
+    if (typeof patch.globalMonthlyRequestLimit === 'number' && patch.globalMonthlyRequestLimit >= 0) {
+      this.config.globalMonthlyRequestLimit = Math.round(patch.globalMonthlyRequestLimit);
     }
   }
 

@@ -57,6 +57,9 @@ export interface OrderRecord {
   packageId: ProductPackageId;
   amountVnd: number;
   turnsGranted: number;
+  durationDays?: number;
+  fiveHourLimitSnapshot?: number;
+  weeklyLimitSnapshot?: number;
   status: OrderStatus;
   provider: PaymentProviderKind;
   paymentLinkId: string | null;
@@ -1200,6 +1203,28 @@ export class CommercialDatabaseStore {
     if (this.auditLogs.length > 500) this.auditLogs.shift();
   }
 
+  async getTotalUsersCount(): Promise<number> {
+    if (this.pool) {
+      const { rows } = await this.pool.query(`SELECT COUNT(*)::int AS cnt FROM users`);
+      return Number(rows[0]?.cnt ?? 0);
+    }
+    return this.users.size;
+  }
+
+  async getTotalPaidRevenueVnd(): Promise<number> {
+    if (this.pool) {
+      const { rows } = await this.pool.query(
+        `SELECT COALESCE(SUM(amount_vnd), 0)::bigint AS total FROM orders WHERE status = 'PAID'`
+      );
+      return Number(rows[0]?.total ?? 0);
+    }
+    let sum = 0;
+    for (const o of this.orders.values()) {
+      if (o.status === 'PAID') sum += o.amountVnd;
+    }
+    return sum;
+  }
+
   private mapOrderRow(row: Record<string, unknown>): OrderRecord {
     return {
       orderCode: Number(row.order_code),
@@ -1207,6 +1232,11 @@ export class CommercialDatabaseStore {
       packageId: String(row.package_id) as ProductPackageId,
       amountVnd: Number(row.amount_vnd),
       turnsGranted: Number(row.turns_granted),
+      durationDays: row.duration_days !== undefined ? Number(row.duration_days) : 30,
+      fiveHourLimitSnapshot:
+        row.five_hour_limit_snapshot !== undefined ? Number(row.five_hour_limit_snapshot) : undefined,
+      weeklyLimitSnapshot:
+        row.weekly_limit_snapshot !== undefined ? Number(row.weekly_limit_snapshot) : undefined,
       status: String(row.status) as OrderStatus,
       provider: String(row.provider) as PaymentProviderKind,
       paymentLinkId: row.payment_link_id ? String(row.payment_link_id) : null,

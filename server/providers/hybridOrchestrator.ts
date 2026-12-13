@@ -28,6 +28,12 @@ import { evaluateReadingQuality4 } from '../../src/shared/qualityEvaluator4';
 import { buildStructured4FromLegacy } from '../../src/shared/readingResponse4';
 import { validateAndSanitizeReading } from '../../src/shared/tarotEngine';
 import { buildTarotExpertSynthesis } from '../../src/shared/tarotExpertKnowledge';
+import {
+  DEFAULT_INTELLIGENCE_BUDGET_MODE,
+  INTELLIGENCE_BUDGET_PROFILES,
+  normalizeBudgetMode,
+  type IntelligenceBudgetMode,
+} from '../../src/shared/usageEconomy';
 import type {
   AIProviderMode,
   ConversationTurn,
@@ -430,7 +436,11 @@ export async function executeReadingPipeline(params: {
   /** Intelligence 4.0 toggle for Arm C (no few-shot) vs Arm D (dynamic few-shot) comparison */
   useFewShot?: boolean;
   promptVersionOverride?: string;
+  /** Adaptive Intelligence Budget mode: fast (Nhanh), standard (Tiêu chuẩn), deep (Chuyên sâu) */
+  budgetMode?: IntelligenceBudgetMode;
 }): Promise<OrchestratedReadingResult> {
+  const budgetMode = normalizeBudgetMode(params.budgetMode ?? DEFAULT_INTELLIGENCE_BUDGET_MODE);
+  const budgetProfile = INTELLIGENCE_BUDGET_PROFILES[budgetMode];
   const { intelligenceMode, experimentArm } = resolveExperimentArm({
     intelligenceMode: params.intelligenceMode,
     experimentArm: params.experimentArm,
@@ -534,6 +544,7 @@ export async function executeReadingPipeline(params: {
           drawnCards: params.drawnCards,
           context,
           includePsychologyLayers: experimentArm === 'C_full_hybrid',
+          maxCompressedPassages: budgetProfile.maxCorpusEntries,
           intentAnalysis4,
         });
 
@@ -545,6 +556,7 @@ export async function executeReadingPipeline(params: {
 
   const shouldUseFewShot =
     experimentArm === 'C_full_hybrid' &&
+    budgetProfile.maxFewShotTokens > 0 &&
     (params.useFewShot ?? trainingLabStore.isFewShotEnabled());
 
   const fewShotResult = selectDynamicFewShotExamples({
@@ -553,8 +565,8 @@ export async function executeReadingPipeline(params: {
     drawnCards: params.drawnCards,
     intent: intentAnalysis4,
     records: trainingLabStore.getAllTrainingRecords(),
-    maxExamples: 2,
-    tokenBudget: 420,
+    maxExamples: budgetMode === 'deep' ? 2 : 1,
+    tokenBudget: budgetProfile.maxFewShotTokens,
   });
 
   const goldenCandidate: GoldenInsightItem | null = retrieval.wowSelected
@@ -590,6 +602,8 @@ export async function executeReadingPipeline(params: {
         corpusPassages: retrieval.compressedPassages.map((p) => p.excerpt),
         fewShotBlock: fewShotResult.promptBlock,
         historySummary: '',
+        maxInputTokensTarget: budgetProfile.maxInputTokenTarget,
+        maxFewShotTokens: budgetProfile.maxFewShotTokens,
       });
       const budgetedCorpus = retrieval.compressedPassages.slice(
         0,
@@ -892,7 +906,10 @@ export async function executeFollowUpPipeline(params: {
   abortSignal?: AbortSignal;
   storeOverride?: LoadedCorpusStore;
   providerOverride?: TarotAIProvider;
+  budgetMode?: IntelligenceBudgetMode;
 }): Promise<OrchestratedReadingResult> {
+  const budgetMode = normalizeBudgetMode(params.budgetMode ?? DEFAULT_INTELLIGENCE_BUDGET_MODE);
+  const budgetProfile = INTELLIGENCE_BUDGET_PROFILES[budgetMode];
   const { intelligenceMode, experimentArm } = resolveExperimentArm({
     intelligenceMode: params.intelligenceMode,
     experimentArm: params.experimentArm,
@@ -939,7 +956,7 @@ export async function executeFollowUpPipeline(params: {
           drawnCards: params.drawnCards,
           context,
           includePsychologyLayers: experimentArm === 'C_full_hybrid',
-          maxCompressedPassages: 6,
+          maxCompressedPassages: budgetProfile.maxCorpusEntries,
           intentAnalysis4,
         });
 
@@ -950,7 +967,11 @@ export async function executeFollowUpPipeline(params: {
   if (experimentArm !== 'A_ai_only') {
     if (params.providerMode === 'deepseek_ckey' || experimentArm === 'C_full_hybrid') {
       systemInstructionOverride = activePromptEntry.systemPrompt;
-      const historySummary = summarizeHistoryLocally(params.history, 4, 280);
+      const historySummary = summarizeHistoryLocally(
+        params.history,
+        budgetProfile.maxHistoryTurns,
+        280
+      );
       const budgetPlan = allocatePromptTokenBudget({
         systemPrompt: systemInstructionOverride,
         userQuestionAndCardsBlock: `${params.originalQuestion}\n${params.followUpMessage}\n${tarotExpert.promptBlockVi}`,
@@ -958,6 +979,8 @@ export async function executeFollowUpPipeline(params: {
         corpusPassages: retrieval.compressedPassages.map((p) => p.excerpt),
         fewShotBlock: null,
         historySummary: historySummary.summaryText,
+        maxInputTokensTarget: budgetProfile.maxInputTokenTarget,
+        maxFewShotTokens: 0,
       });
       promptOverride = buildFollowUpPrompt4({
         originalQuestion: params.originalQuestion,

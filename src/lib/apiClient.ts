@@ -19,6 +19,7 @@ import type {
   SpreadType,
   TarotReadingStructured,
 } from '../shared/types';
+import type { IntelligenceBudgetMode, UsageQuotaSnapshot } from '../shared/usageEconomy';
 
 export interface StatusResponse {
   telemetry: ConnectionTelemetry;
@@ -111,15 +112,17 @@ export interface ReadingApiResponse {
   structured?: TarotReadingStructured;
   meta?: ReadingResponseMeta;
   telemetry?: ConnectionTelemetry;
-  entitlement?: {
-    userId: string;
-    remainingTurns: number;
-    reservedTurns: number;
-    lifetimeGrantedTurns: number;
-    lifetimeUsedTurns: number;
-    activeTier: string;
-    updatedAt: string;
+  quota?: UsageQuotaSnapshot;
+  usageReceipt?: {
+    budgetMode: IntelligenceBudgetMode;
+    reservedPoints: number;
+    actualPoints: number;
+    refundedExcessPoints: number;
+    usageSource: 'provider' | 'estimated';
+    formulaVersion: string;
   };
+  resetAt?: string | null;
+  suggestedModes?: Array<{ mode: IntelligenceBudgetMode; labelVi: string; estimatedPoints: number }>;
   turnRefundedNoticeVi?: string;
   error?: string;
   errorCategory?: DeepSeekErrorCategory;
@@ -140,6 +143,9 @@ export interface ApiErrorWithMeta extends Error {
   telemetry?: ConnectionTelemetry;
   errorCategory?: DeepSeekErrorCategory;
   errorCode?: string;
+  quota?: UsageQuotaSnapshot;
+  resetAt?: string | null;
+  suggestedModes?: Array<{ mode: IntelligenceBudgetMode; labelVi: string; estimatedPoints: number }>;
 }
 
 function buildHeaders(
@@ -351,6 +357,7 @@ export async function requestTarotReading(
     intelligenceMode?: IntelligenceMode;
     hybridDepth?: HybridDepth;
     experimentArm?: ExperimentArm;
+    budgetMode?: IntelligenceBudgetMode;
     idempotencyKey?: string;
   },
   signal?: AbortSignal,
@@ -376,6 +383,9 @@ export async function requestTarotReading(
     err.telemetry = data.telemetry;
     err.errorCategory = data.errorCategory;
     err.errorCode = data.errorCode;
+    err.quota = data.quota;
+    err.resetAt = data.resetAt;
+    err.suggestedModes = data.suggestedModes;
     throw err;
   }
   return data;
@@ -395,6 +405,7 @@ export async function requestFollowUpReading(
     intelligenceMode?: IntelligenceMode;
     hybridDepth?: HybridDepth;
     experimentArm?: ExperimentArm;
+    budgetMode?: IntelligenceBudgetMode;
     idempotencyKey?: string;
   },
   signal?: AbortSignal,
@@ -420,6 +431,9 @@ export async function requestFollowUpReading(
     err.telemetry = data.telemetry;
     err.errorCategory = data.errorCategory;
     err.errorCode = data.errorCode;
+    err.quota = data.quota;
+    err.resetAt = data.resetAt;
+    err.suggestedModes = data.suggestedModes;
     throw err;
   }
   return data;

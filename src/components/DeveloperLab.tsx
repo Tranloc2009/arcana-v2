@@ -42,6 +42,7 @@ import type {
   ReadingStyle,
   TarotReadingStructured,
 } from '../shared/types';
+import { AdminEconomyPanel } from './AdminEconomyPanel';
 import { CorpusStatusPanel } from './CorpusStatusPanel';
 import { DeveloperIntelligencePanel } from './DeveloperIntelligencePanel';
 import { ReadingDisplay } from './ReadingDisplay';
@@ -64,7 +65,7 @@ interface DeveloperLabProps {
   onTelemetryUpdate: (telemetry: ConnectionTelemetry) => void;
 }
 
-type LabTab = 'single' | 'abc' | 'corpus' | 'training';
+type LabTab = 'single' | 'abc' | 'corpus' | 'training' | 'economy';
 
 interface BenchmarkRunResult {
   scenarioId: string;
@@ -507,7 +508,22 @@ export function DeveloperLab({
           }`}
         >
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-          Training Lab 4.0 (300 mẫu)
+          Training Lab V5 (1.200 mẫu)
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={labTab === 'economy'}
+          onClick={() => setLabTab('economy')}
+          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-medium transition-colors ${
+            labTab === 'economy'
+              ? 'border border-[#D9BD83]/70 bg-[#211332] text-[#D9BD83]'
+              : 'border border-transparent text-[#F4EFE6]/70 hover:text-[#F4EFE6]'
+          }`}
+        >
+          <Database className="h-3.5 w-3.5" aria-hidden="true" />
+          Kinh tế &amp; Chi phí AI
         </button>
       </div>
 
@@ -519,11 +535,14 @@ export function DeveloperLab({
         />
       )}
 
-      {/* TAB 4: TRAINING LAB 4.0 */}
+      {/* TAB 4: TRAINING LAB V5 */}
       {labTab === 'training' && <TrainingLabPanel />}
 
+      {/* TAB 5: ADMIN REVENUE & COST CONTROL */}
+      {labTab === 'economy' && <AdminEconomyPanel />}
+
       {/* TAB 1 & TAB 2: SCENARIO RUNNER OR CONTROLLED A/B/C */}
-      {labTab !== 'corpus' && labTab !== 'training' && (
+      {labTab !== 'corpus' && labTab !== 'training' && labTab !== 'economy' && (
         <>
           {/* Category filter bar */}
           <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Nhóm tình huống kiểm thử">
