@@ -599,7 +599,8 @@ export type TrainingCategory4 =
   | 'career'
   | 'self_direction'
   | 'decision'
-  | 'follow_up';
+  | 'follow_up'
+  | 'general';
 
 export interface TrainingRecord4 {
   id: string;

@@ -24,12 +24,16 @@ function tokenize(text: string): Set<string> {
 }
 
 /**
- * Dynamic Few-Shot Engine (100% local, zero paid API calls):
- * - Selects ONLY from `split === 'dev'` + operator-curated examples.
- * - STRICTLY EXCLUDES `split === 'holdout'` (and `validation`) to prevent data leakage!
- * - Caps at 1–3 concise examples within a strict token budget.
- * - Wraps examples with an explicit anti-fact-leakage boundary so the model learns
- *   reasoning & presentation style ONLY and NEVER copies facts/cards from examples.
+ * Dynamic Few-Shot Engine V5 (100% local, zero paid API calls):
+ * - Selects ONLY from `split === 'dev'` + operator-curated dev examples.
+ * - STRICTLY EXCLUDES `split === 'holdout'` and `split === 'validation'` to prevent leakage.
+ * - Adaptive example budget (§16):
+ *     * 0 examples for simple straightforward queries (saves input tokens)
+ *     * 1 concise example when misclassification risk exists (e.g. new person vs future partner,
+ *       past crush vs ex, negation, healing opt-out)
+ *     * At most 2 examples for complex multi-clause / multi-entity / correction queries
+ * - Hard token budget cap: <= 420 tokens.
+ * - Explicit anti-fact-leakage boundary so model never copies facts from examples.
  */
 export function selectDynamicFewShotExamples(params: {
   enabled: boolean;
@@ -40,19 +44,44 @@ export function selectDynamicFewShotExamples(params: {
   maxExamples?: number;
   tokenBudget?: number;
 }): DynamicFewShotResult {
-  const maxExamples = Math.min(3, Math.max(1, params.maxExamples ?? 2));
-  const tokenBudget = params.tokenBudget ?? 420;
+  const tokenBudget = Math.min(420, Math.max(200, params.tokenBudget ?? 420));
   const excludedHoldoutCount = params.records.filter(
     (r) => r.split === 'holdout' || r.split === 'validation'
   ).length;
 
-  if (!params.enabled) {
+  // Determine adaptive example count (0 / 1 / max 2)
+  const normQ = normalizeVietnameseText(params.question);
+  const hasMisclassRisk =
+    params.intent.primaryIntent === 'future_partner' ||
+    params.intent.primaryIntent === 'ex_partner' ||
+    params.intent.neverLabelAsExPartner ||
+    params.intent.suppressUnsolicitedHealing ||
+    params.intent.relationshipState === 'new_person_talking' ||
+    params.intent.relationshipState === 'new_person_present' ||
+    params.intent.relationshipState === 'getting_to_know' ||
+    params.intent.relationshipState === 'past_unrequited_crush' ||
+    /\b(khong muon|chua tung|nguoi moi|dinh chinh)\b/.test(normQ);
+
+  const isComplexQuery =
+    params.question.length >= 160 ||
+    params.intent.secondaryIntents.length >= 1 ||
+    params.intent.excludedTopics.length >= 1 ||
+    params.intent.timelineMarkers.length >= 2;
+
+  const adaptiveMax = !hasMisclassRisk && !isComplexQuery
+    ? 0
+    : isComplexQuery && hasMisclassRisk
+      ? 2
+      : 1;
+  const maxExamples = Math.min(2, params.maxExamples !== undefined ? Math.min(params.maxExamples, adaptiveMax) : adaptiveMax);
+
+  if (!params.enabled || maxExamples === 0) {
     return {
       promptBlock: '',
       trace: {
-        enabled: false,
+        enabled: params.enabled,
         selectedIds: [],
-        candidateCount: 0,
+        candidateCount: params.enabled ? params.records.filter((r) => r.split === 'dev').length : 0,
         estimatedTokens: 0,
         tokenBudget,
         excludedHoldoutCount,
@@ -71,6 +100,17 @@ export function selectDynamicFewShotExamples(params: {
     // 1. Primary intent / category match (strongest signal)
     if (rec.expectedIntent === params.intent.primaryIntent) score += 10;
     if (params.intent.secondaryIntents.includes(rec.expectedIntent)) score += 4;
+
+    // 1b. Relationship state alignment (V5)
+    const recRelState = (rec as unknown as { expectedRelationshipState?: string }).expectedRelationshipState;
+    if (
+      recRelState &&
+      params.intent.relationshipState &&
+      params.intent.relationshipState !== 'none' &&
+      recRelState === params.intent.relationshipState
+    ) {
+      score += 6;
+    }
 
     // 2. Operator curated examples get mild boost if same intent
     if (rec.source === 'operator_curated' && rec.expectedIntent === params.intent.primaryIntent) {

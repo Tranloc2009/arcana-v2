@@ -203,7 +203,7 @@ export function classifyRelationshipEntityState(
 
   // Distinguish talking / getting-to-know / present / crush
   const hasTalkingCue =
-    /\b(?:dang nhan tin|nhan tin qua lai|nhan tin moi ngay|nhan tin dao nay|dang noi chuyen|noi chuyen voi|tro chuyen voi|dang tro chuyen|chat voi|goi dien|call moi toi|hay tra loi tin nhan|rep tin nhan)\b/.test(
+    /\b(?:dang nhan tin|hay nhan tin|nhan tin moi toi|nhan tin qua lai|nhan tin moi ngay|nhan tin dao nay|dang noi chuyen|noi chuyen voi|tro chuyen voi|dang tro chuyen|chat voi|goi dien|call moi toi|hay tra loi tin nhan|rep tin nhan)\b/.test(
       normFull
     );
   const hasGettingToKnowCue =
@@ -738,11 +738,11 @@ export function analyzeIntent4(params: {
     }
 
     if (
-      /\b(?:dinh huong ban than|tuong lai cua minh|con duong sap toi|minh nen lam gi|phat trien ban than|giai doan toi cua minh|mat phuong huong|lac loi|ban than minh|tu nhan thuc|hieu ban than|muc tieu song)\b/.test(
+      /\b(?:dinh huong ban than|tuong lai cua minh|con duong sap toi|minh nen lam gi|phat trien ban than|giai doan toi cua minh|mat phuong huong|lac loi|ban than minh|tu nhan thuc|hieu ban than|muc tieu song|nang luong tinh than|trang thai cam xuc|nhu cau that cua ban than|kiet suc|tu trach|co don|goc nhin phan tu|binh tinh va ro rang)\b/.test(
         t
       )
     ) {
-      scores.self_direction += 6 * w;
+      scores.self_direction += 7.5 * w;
     }
 
     // Secondary love/relationship evidence within active clause
@@ -780,6 +780,12 @@ export function analyzeIntent4(params: {
     ) {
       scores.current_love += 4.5 * w;
     }
+  }
+
+  // When active question explicitly asks about unmet future partner / tình duyên tương lai,
+  // incidental mentions of "công việc / học tập" as meeting context or background must not hijack it
+  if (relClass.state === 'unmet_future_partner' && relClass.hasUnmetFuturePartnerAsk) {
+    scores.future_partner += 8;
   }
 
   // If user clearly has an existing new person ("người mới đang nhắn tin / tìm hiểu / đã xuất hiện"),

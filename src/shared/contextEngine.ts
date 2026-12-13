@@ -27,7 +27,11 @@ export function normalizeVietnameseText(input: string): string {
 }
 
 const TEEN_CODE_REPLACEMENTS: Array<[RegExp, string]> = [
-  [/\b(ko|k|kh|hok|hong)\b/g, 'khong'],
+  [/\b(ko|k|kh|hok|hong|khum|k0|khg)\b/g, 'khong'],
+  [/\b(tui|mik|mnh)\b/g, 'minh'],
+  [/\b(qlai)\b/g, 'quay lai'],
+  [/\b(ctay)\b/g, 'chia tay'],
+  [/\b(mqh)\b/g, 'moi quan he'],
   [/\b(dc|duoc)\b/g, 'duoc'],
   [/\bnt\b/g, 'nhan tin'],
   [/\bntn\b/g, 'nhu the nao'],
@@ -123,6 +127,15 @@ function detectPolarityAndModality(normClause: string): {
   polarity: PolarityType;
   modality: ModalityType;
 } {
+  // Explicit negation MUST be checked before outdated/time markers so a past marker
+  // like "từ năm ngoái" NEVER masks "không muốn quay lại"!
+  if (
+    /\b(khong phai|khong he|khong muon|khong con|khong gian|khong dinh|chua tung|khong co y dinh|chu khong phai|khong can)\b/.test(
+      normClause
+    )
+  ) {
+    return { polarity: 'negative', modality: 'negated' };
+  }
   // Reported speech
   if (/\b(noi la|bao la|nghe noi|nghe ke|bao rang|nhan la|hua la|hua rang)\b/.test(normClause)) {
     return { polarity: 'positive', modality: 'reported_speech' };
@@ -138,14 +151,6 @@ function detectPolarityAndModality(normClause: string): {
   // Hypothetical
   if (/\b(neu|gia su|lo nhu|biet dau|co khi nao|khong biet co)\b/.test(normClause)) {
     return { polarity: 'positive', modality: 'hypothetical' };
-  }
-  // Explicit negation
-  if (
-    /\b(khong phai|khong he|khong muon|khong con|khong gian|khong dinh|chua tung|khong co y dinh|chu khong phai|khong can)\b/.test(
-      normClause
-    )
-  ) {
-    return { polarity: 'negative', modality: 'negated' };
   }
   // Desire / wish
   if (/\b(muon|mong|hy vong|uoc gi|can mot|muon biet|muon ro)\b/.test(normClause)) {

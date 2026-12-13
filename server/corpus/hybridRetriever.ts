@@ -429,7 +429,7 @@ export class HybridKnowledgeRetriever {
         const userIntent = params.intentAnalysis4?.primaryIntent;
         const userRelState = params.intentAnalysis4?.relationshipState;
 
-        // Hard relationship-state guard: never serve unmet future_partner record to an existing new person or vice versa
+        // Hard relationship-state & contextual eligibility guards for derived_v5
         if (
           entryRelState === 'unmet_future_partner' &&
           userRelState &&
@@ -439,14 +439,52 @@ export class HybridKnowledgeRetriever {
           continue;
         }
         if (
-          (entryRelState === 'new_person_talking' || entryRelState === 'new_person_present') &&
+          (entryRelState === 'new_person_talking' ||
+            entryRelState === 'new_person_present' ||
+            entryRelState === 'getting_to_know' ||
+            entryRelState === 'past_unrequited_crush') &&
           userRelState === 'unmet_future_partner'
         ) {
           continue;
         }
         if (
+          entry.topic === 'unrequited_love' &&
+          userRelState !== 'past_unrequited_crush' &&
+          userRelState !== 'current_crush'
+        ) {
+          continue;
+        }
+        if (
+          entry.topic === 'unofficial_relationship' &&
+          userRelState !== 'getting_to_know' &&
+          userRelState !== 'new_person_talking'
+        ) {
+          continue;
+        }
+        if (
           entry.topic === 'self_awareness' &&
-          params.intentAnalysis4?.suppressUnsolicitedHealing
+          (params.intentAnalysis4?.suppressUnsolicitedHealing ||
+            params.intentAnalysis4?.psychologyCalibration === 'symbolic_first')
+        ) {
+          continue;
+        }
+        if (
+          entry.topic === 'multi_entity_queries' &&
+          params.context.entities.length < 2
+        ) {
+          continue;
+        }
+        if (
+          entry.topic === 'decision_conflict' &&
+          userIntent !== 'decision' &&
+          !params.intentAnalysis4?.secondaryIntents?.includes('decision')
+        ) {
+          continue;
+        }
+        if (
+          entry.topic === 'personal_direction' &&
+          userIntent !== 'self_direction' &&
+          !params.intentAnalysis4?.secondaryIntents?.includes('self_direction')
         ) {
           continue;
         }
@@ -536,23 +574,32 @@ export class HybridKnowledgeRetriever {
 
       // Channel 2: Intent & Relationship State Match
       let intentScore = 0;
-      if (entry.topic === params.context.topic && params.context.topic !== 'general') {
-        intentScore += 2.2;
+      const normEntryTopic =
+        entry.topic === 'relationship' || entry.topic === 'relationships'
+          ? 'love'
+          : entry.topic === 'work'
+            ? 'career'
+            : entry.topic;
+      if (normEntryTopic === params.context.topic && params.context.topic !== 'general') {
+        intentScore += 3.2;
       }
       const entryIntent = String(entry.metadata?.intent ?? '');
       const entryRelState = String(entry.metadata?.relationshipState ?? '');
       if (params.intentAnalysis4?.primaryIntent && entryIntent === params.intentAnalysis4.primaryIntent) {
-        intentScore += 3.2;
+        intentScore += 4.2;
       }
       if (
         params.intentAnalysis4?.relationshipState &&
         params.intentAnalysis4.relationshipState !== 'none' &&
         entryRelState === params.intentAnalysis4.relationshipState
       ) {
-        intentScore += 4.0;
+        intentScore += 5.0;
       }
       if (entry.layer === 'derived_v5' && intentScore > 0) {
-        intentScore += 1.0;
+        intentScore += 0.4;
+      } else if (entry.layer !== 'derived_v5' && normEntryTopic === params.context.topic) {
+        // Keep immutable 10K source entries competitive alongside derived V5 entries
+        intentScore += 2.2;
       }
       if (intentScore > 0) chIntent.push({ idx, score: intentScore });
 
@@ -597,9 +644,9 @@ export class HybridKnowledgeRetriever {
     const rrfScores = new Map<number, number>();
     const channels: Array<{ name: string; weight: number; list: Array<{ idx: number; score: number }> }> = [
       { name: 'exact_card', weight: 1.0, list: chExact },
-      { name: 'intent_state', weight: 1.25, list: chIntent },
-      { name: 'vn_phrase', weight: 1.1, list: chPhrase },
-      { name: 'bm25', weight: 1.2, list: chBm25 },
+      { name: 'intent_state', weight: 1.75, list: chIntent },
+      { name: 'vn_phrase', weight: 1.15, list: chPhrase },
+      { name: 'bm25', weight: 1.25, list: chBm25 },
       { name: 'char_ngram', weight: 0.75, list: chNgram },
       { name: 'kg_traversal', weight: 0.9, list: chKg },
     ];

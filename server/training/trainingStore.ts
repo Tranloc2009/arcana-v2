@@ -13,11 +13,14 @@ import type {
   TrainingRecord4,
 } from '../../src/shared/types';
 import {
-  GOLDEN_DATASET_VERSION,
-  GOLDEN_TRAINING_DATASET_300,
-  getGoldenDatasetSummary,
-} from './goldenDataset300';
-import { PREFERENCE_TRAINING_PAIRS_12 } from './preferencePairs';
+  getMegaDatasetSummary1200,
+  MEGA_DATASET_V5_VERSION,
+  MEGA_TRAINING_DATASET_1200,
+} from './megaDataset1200';
+import {
+  getPreferencePairs240Summary,
+  PREFERENCE_PAIRS_V5_240,
+} from './preferencePairs240';
 
 interface PersistedTrainingLabState {
   activePromptVersion: string;
@@ -163,7 +166,7 @@ export class TrainingLabStore {
   }
 
   getAllTrainingRecords(): TrainingRecord4[] {
-    return [...this.state.customExamples, ...GOLDEN_TRAINING_DATASET_300];
+    return [...this.state.customExamples, ...MEGA_TRAINING_DATASET_1200];
   }
 
   addOrUpdateCustomExample(input: {
@@ -243,10 +246,11 @@ export class TrainingLabStore {
    */
   getSnapshot() {
     return {
-      dataset: getGoldenDatasetSummary(),
-      datasetVersion: GOLDEN_DATASET_VERSION,
-      preferencePairsCount: PREFERENCE_TRAINING_PAIRS_12.length,
-      preferencePairs: PREFERENCE_TRAINING_PAIRS_12,
+      dataset: getMegaDatasetSummary1200(),
+      datasetVersion: MEGA_DATASET_V5_VERSION,
+      preferencePairsCount: PREFERENCE_PAIRS_V5_240.length,
+      preferencePairsSummary: getPreferencePairs240Summary(),
+      preferencePairs: PREFERENCE_PAIRS_V5_240.slice(0, 48),
       activePromptVersion: this.getActivePrompt().version,
       activePrompt: this.getActivePrompt(),
       promptVersions: this.getAllPromptVersions(),

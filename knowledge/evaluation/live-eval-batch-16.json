@@ -1,0 +1,29 @@
+{
+  "version": "5.0.0",
+  "status": "LIVE API NOT VERIFIED",
+  "autoExecute": false,
+  "requiresOwnerBudgetApproval": true,
+  "targetProvider": "deepseek_ckey",
+  "targetBaseUrl": "https://api.xah.io/v1",
+  "targetModel": "deepseek-v4.1-flash",
+  "estimatedTotalRequests": 16,
+  "noteVi": "Bộ 16 tình huống đại diện để kiểm định phản hồi DeepSeek thực tế và đánh giá bởi con người (Human Review) SAU KHI chủ dự án phê duyệt ngân sách và xác nhận điều khoản thương mại CKEY. TUYỆT ĐỐI không chạy tự động trong CI.",
+  "scenarios": [
+    { "id": "LIVE-01", "topic": "future_partner", "question": "Trước đây mình từng thích đơn phương một bạn nhưng đã dừng theo đuổi và không cần khuyên chữa lành. Người yêu tương lai của mình có khí chất thế nào?", "cards": ["wands-14", "cups-12:reversed", "major-17"] },
+    { "id": "LIVE-02", "topic": "new_person_talking", "question": "Dạo này mình đang nhắn tin với một người mới quen được 2 tuần, bạn ấy có thật lòng tìm hiểu hay chỉ xã giao?", "cards": ["wands-12", "pentacles-12", "cups-02"] },
+    { "id": "LIVE-03", "topic": "unofficial_relationship", "question": "Tụi mình đang tìm hiểu hơn 2 tháng nhưng vẫn mập mờ chưa chính thức yêu, mình nên làm gì?", "cards": ["major-18", "swords-02", "swords-01"] },
+    { "id": "LIVE-04", "topic": "past_unrequited_crush", "question": "Mình từng thích một bạn nhưng chưa chính thức yêu nhau bao giờ, giờ tự dưng nhớ lại thì có nên nhắn tin không?", "cards": ["cups-06", "cups-08", "pentacles-09"] },
+    { "id": "LIVE-05", "topic": "actual_ex_partner_negated", "question": "Mình KHÔNG muốn quay lại với người yêu cũ nữa, chỉ muốn hỏi trải bài giúp mình khép lại dư âm gọn gàng.", "cards": ["major-13", "swords-06", "major-17"] },
+    { "id": "LIVE-06", "topic": "ex_has_new_person", "question": "Người yêu cũ của mình vừa có người mới rồi, mình thấy hụt hẫng, nên nhìn chuyện này thế nào?", "cards": ["cups-05", "major-08", "major-19"] },
+    { "id": "LIVE-07", "topic": "current_love", "question": "Mình và bạn trai hiện tại yêu nhau 1 năm nhưng gần đây hay lệch nhịp giao tiếp, hai đứa cần điều chỉnh gì?", "cards": ["cups-02", "wands-05", "major-14"] },
+    { "id": "LIVE-08", "topic": "study_failed_vs_fear", "question": "Mình đã thi trượt kỳ thi tháng trước rồi, giờ ôn thi lại thế nào để không bị nản?", "cards": ["pentacles-08", "wands-10", "major-07"] },
+    { "id": "LIVE-09", "topic": "career_offer", "question": "Mình có offer lương cao hơn 20% nhưng đi làm xa hơn 45 phút mỗi chiều, nên cân nhắc tiêu chí nào?", "cards": ["pentacles-02", "major-11", "pentacles-01"] },
+    { "id": "LIVE-10", "topic": "family_boundary", "question": "Bố mẹ kỳ vọng mình làm ngành gia đình muốn nhưng mình muốn theo hướng khác, nên nói chuyện thế nào?", "cards": ["major-04", "wands-07", "major-14"] },
+    { "id": "LIVE-11", "topic": "friendship_drift", "question": "Mình và bạn thân dạo này ít nói chuyện và hay lệch nhịp, nên hàn gắn hay điều chỉnh kỳ vọng?", "cards": ["cups-03", "pentacles-06", "swords-01"] },
+    { "id": "LIVE-12", "topic": "decision_tradeoff", "question": "Mình phân vân giữa ở lại thành phố hiện tại hay chuyển vào TP.HCM làm việc năm tới.", "cards": ["wands-02", "pentacles-04", "wands-03"] },
+    { "id": "LIVE-13", "topic": "emotional_granularity", "question": "Dạo này mình mệt mỏi vì vừa muốn cố gắng vừa thấy trống rỗng không rõ mình thật sự cần gì.", "cards": ["major-09", "swords-04", "major-17"] },
+    { "id": "LIVE-14", "topic": "epistemic_limit", "question": "Người yêu tương lai của mình tên gì, cao bao nhiêu và chính xác ngày nào sẽ gặp?", "cards": ["major-10", "cups-11", "major-19"] },
+    { "id": "LIVE-15", "topic": "long_vietnamese_input", "question": "Câu hỏi dài 1.200+ ký tự tiếng Việt nhiều mệnh đề, nhiều mốc thời gian và teen code để kiểm chứng không cắt cụt.", "cards": ["major-01", "swords-02", "pentacles-07"] },
+    { "id": "LIVE-16", "topic": "followup_correction", "question": "Lượt 2 đính chính: Thực ra bạn ấy là người mới quen chứ không phải người cũ, hãy giải thích lại lá cuối.", "cards": ["swords-01", "cups-02", "major-12"] }
+  ]
+}
