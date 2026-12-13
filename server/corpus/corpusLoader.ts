@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import {
   normalizeCardIdToHyphen,
   normalizeVietnameseText,
@@ -1120,16 +1121,149 @@ function extractNlpTermsIntoMap(raw: unknown, out: Record<string, string>): numb
 export class ArcanaCorpusManager {
   private readonly workspaceRoot: string;
   private readonly corpusDir: string;
+  private readonly customCorpusDir?: string;
   private readonly attachmentsDir: string;
   private store: LoadedCorpusStore;
 
   constructor(workspaceRoot = process.cwd(), customCorpusDir?: string) {
     this.workspaceRoot = path.resolve(workspaceRoot);
-    this.corpusDir = path.resolve(
-      customCorpusDir ?? process.env.ARCANA_CORPUS_DIR ?? path.join(this.workspaceRoot, 'data', 'corpus')
-    );
+    this.customCorpusDir = customCorpusDir;
+    this.corpusDir = this.resolveEffectiveCorpusDir(customCorpusDir);
     this.attachmentsDir = path.join(this.workspaceRoot, 'public', 'assets', 'aistudio');
     this.store = this.loadAndVerify();
+  }
+
+  private resolveEffectiveCorpusDir(customCorpusDir?: string): string {
+    if (customCorpusDir) return path.resolve(customCorpusDir);
+    if (process.env.ARCANA_CORPUS_DIR) return path.resolve(process.env.ARCANA_CORPUS_DIR);
+    const sourceV31 = path.join(this.workspaceRoot, 'knowledge', 'source-v3.1');
+    if (fs.existsSync(path.join(sourceV31, 'manifest.json'))) {
+      return sourceV31;
+    }
+    return path.join(this.workspaceRoot, 'data', 'corpus');
+  }
+
+  private tryLoadCompiledRuntimeBundle(): LoadedCorpusStore | null {
+    // Only fall back to compiled production bundle when no explicit customCorpusDir was requested
+    if (this.customCorpusDir || process.env.ARCANA_CORPUS_DIR) return null;
+    const manifestPath = path.join(
+      this.workspaceRoot,
+      'knowledge',
+      'manifests',
+      'corpus-v5-manifest.json'
+    );
+    const bundlePath = path.join(
+      this.workspaceRoot,
+      'knowledge',
+      'runtime',
+      'corpus-v5-runtime.json.gz'
+    );
+    if (!fs.existsSync(manifestPath) || !fs.existsSync(bundlePath)) return null;
+    try {
+      const manifestRaw = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as {
+        runtimeBundleSha256?: string;
+        schemaVersion?: string;
+      };
+      const gzBuffer = fs.readFileSync(bundlePath);
+      const actualSha = crypto.createHash('sha256').update(gzBuffer).digest('hex');
+      if (manifestRaw.runtimeBundleSha256 && actualSha !== manifestRaw.runtimeBundleSha256) {
+        return null;
+      }
+      const parsed = JSON.parse(zlib.gunzipSync(gzBuffer).toString('utf8')) as Omit<
+        LoadedCorpusStore,
+        'symbolicConnections'
+      > & {
+        symbolicConnections: Array<[string, CorpusSymbolicConnection]>;
+      };
+      return {
+        ...parsed,
+        symbolicConnections: new Map(parsed.symbolicConnections ?? []),
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  private mergeDerivedV5IfPresent(store: LoadedCorpusStore): LoadedCorpusStore {
+    // Do not merge external derived files into explicit isolated test fixtures unless the corpus is full 10K
+    if (store.report.status !== 'CORPUS_READY' || store.entries.length < 10000) {
+      return store;
+    }
+    const derivedPath = path.join(
+      this.workspaceRoot,
+      'knowledge',
+      'derived-v5',
+      'derived_knowledge_v5.json'
+    );
+    if (!fs.existsSync(derivedPath)) return store;
+    try {
+      const raw = JSON.parse(fs.readFileSync(derivedPath, 'utf8')) as {
+        version?: string;
+        records?: Array<{
+          id: string;
+          sourceType: string;
+          category: string;
+          cardIds: string[];
+          orientation: CardOrientation | 'mixed';
+          spreadCompatibility: string[];
+          intent: string;
+          relationshipState?: string;
+          coreProposition: string;
+          requiredFacts: string[];
+          excludedContexts: string[];
+          counterEvidence: string[];
+          epistemicLimitations: string;
+          recommendedExpression: string;
+          provenance: Record<string, unknown>;
+        }>;
+      };
+      if (!Array.isArray(raw.records) || raw.records.length === 0) return store;
+      const existingIds = new Set(store.entries.map((e) => e.id));
+      const added: CorpusKnowledgeEntry[] = [];
+      for (const rec of raw.records) {
+        if (!rec.id || existingIds.has(rec.id)) continue;
+        existingIds.add(rec.id);
+        added.push({
+          id: rec.id,
+          cardIds: rec.cardIds.map(normalizeCardIdToHyphen),
+          originalCardIds: rec.cardIds,
+          orientation: rec.orientation === 'mixed' ? 'any' : rec.orientation,
+          topic: rec.category,
+          layer: 'derived_v5',
+          content: `${rec.coreProposition} ${rec.recommendedExpression}`.trim(),
+          requiredFacts: rec.requiredFacts ?? [],
+          excludedContexts: rec.excludedContexts ?? [],
+          counterEvidence: rec.counterEvidence ?? [],
+          keywords: [
+            rec.category,
+            rec.intent,
+            ...(rec.relationshipState ? [rec.relationshipState] : []),
+            ...(rec.requiredFacts ?? []),
+          ],
+          metadata: {
+            sourceType: rec.sourceType,
+            spreadCompatibility: rec.spreadCompatibility,
+            intent: rec.intent,
+            relationshipState: rec.relationshipState,
+            epistemicLimitations: rec.epistemicLimitations,
+            recommendedExpression: rec.recommendedExpression,
+            provenance: rec.provenance,
+            derivedLayerVersion: raw.version ?? '5.0.0',
+          },
+        });
+      }
+      if (added.length === 0) return store;
+      return {
+        ...store,
+        entries: [...store.entries, ...added],
+        report: {
+          ...store.report,
+          honestNoticeVi: `${store.report.honestNoticeVi} + ${added.length} bản ghi tri thức dẫn xuất V5 (nguồn gốc 10.000 bản ghi giữ nguyên vẹn).`,
+        },
+      };
+    } catch {
+      return store;
+    }
   }
 
   getStore(): LoadedCorpusStore {
@@ -1164,6 +1298,10 @@ export class ArcanaCorpusManager {
     const loadedAt = new Date().toISOString();
 
     if (!manifest) {
+      const compiledBundle = this.tryLoadCompiledRuntimeBundle();
+      if (compiledBundle) {
+        return compiledBundle;
+      }
       const emptyReport: CorpusImportReport = {
         manifestName: 'ARCANA-KNOWLEDGE-CORPUS-10K-V3.1-RC2-HOTFIX',
         manifestVersion: 'unknown',
@@ -1770,6 +1908,55 @@ export class ArcanaCorpusManager {
       const res = loadJsonWithStatus(path.join(this.corpusDir, rel));
       if (!res.readable || !res.data) continue;
       resonanceReadableFiles += 1;
+
+      // Special handling for grounding_rules.json pillars / prohibited tactics / reassurance protocol
+      if (rel.includes('grounding_rules') && res.data && typeof res.data === 'object' && !Array.isArray(res.data)) {
+        const gObj = res.data as Record<string, unknown>;
+        const pillars = toStringArray(gObj.healthyAttractionPillars);
+        pillars.forEach((p, idx) => {
+          psychologicalMechanisms.push({
+            id: `grounding_pillar_${idx + 1}`,
+            name: `Nguyên tắc thu hút lành mạnh #${idx + 1}`,
+            kind: 'grounding_rule',
+            descriptionVi: p,
+            guidanceVi: p,
+            triggers: ['grounding', 'ethics', 'healthy_attraction'],
+            sourceFile: rel,
+          });
+        });
+        const prohibited = toStringArray(gObj.prohibitedGrowthTactics);
+        prohibited.forEach((p, idx) => {
+          psychologicalMechanisms.push({
+            id: `grounding_prohibited_${idx + 1}`,
+            name: `Cấm khai thác bất an #${idx + 1}`,
+            kind: 'falsification_guardrail',
+            descriptionVi: p,
+            guidanceVi: `Tuyệt đối tránh: ${p}`,
+            triggers: ['anti_manipulation', 'ethics'],
+            sourceFile: rel,
+          });
+        });
+        if (gObj.reassuranceLoopProtocol && typeof gObj.reassuranceLoopProtocol === 'object') {
+          const proto = gObj.reassuranceLoopProtocol as Record<string, unknown>;
+          const ruleText = firstNonEmptyString([
+            proto.distinctionRule,
+            proto.whenReassuranceLoopDetected,
+          ]);
+          if (ruleText) {
+            psychologicalMechanisms.push({
+              id: 'grounding_reassurance_loop',
+              name: 'Giao thức nhận diện vòng lặp tìm trấn an',
+              kind: 'grounding_rule',
+              descriptionVi: ruleText,
+              guidanceVi:
+                firstNonEmptyString([proto.whenReassuranceLoopDetected, ruleText]) || ruleText,
+              triggers: toStringArray(proto.detectionSignals),
+              sourceFile: rel,
+            });
+          }
+        }
+      }
+
       const rawItems = extractStructuredRecords(res.data, [
         'mechanisms',
         'humanNeeds',
@@ -1780,6 +1967,7 @@ export class ArcanaCorpusManager {
         'resonanceRules',
         'groundingRules',
         'memoryRules',
+        'continuityPatterns',
         'formats',
         'templates',
         'items',
@@ -1789,6 +1977,10 @@ export class ArcanaCorpusManager {
         const desc = firstNonEmptyString([
           item.descriptionVi,
           item.description,
+          item.psychologicalBasis,
+          item.roleInTarotExperience,
+          item.thesisShift,
+          item.integrationStyle,
           item.mechanism,
           item.principle,
           item.rule,
@@ -1796,7 +1988,9 @@ export class ArcanaCorpusManager {
           item.guidance,
           item.template,
           item.text,
+          item.labelVi,
           item.titleVi,
+          item.nameVi,
           item.name,
         ]);
         if (!desc) continue;
@@ -1808,19 +2002,32 @@ export class ArcanaCorpusManager {
               ? 'resonance_rule'
               : String(item.type ?? item.category ?? item._containerKey ?? '')
                     .toLowerCase()
-                    .includes('falsif') ||
-                  String(item.name ?? item.id ?? '')
+                    .match(/falsif|guardrail|qa_/) ||
+                  String(item.name ?? item.nameEn ?? item.id ?? '')
                     .toLowerCase()
                     .match(/barnum|forer|bias/)
                 ? 'falsification_guardrail'
                 : 'constructive';
         psychologicalMechanisms.push({
           id: String(item.id ?? item.ruleId ?? `${path.basename(rel, '.json')}_${idx + 1}`),
-          name: String(item.nameVi ?? item.titleVi ?? item.name ?? item.title ?? item.id ?? 'Resonance Mechanism'),
+          name: String(
+            item.nameVi ??
+              item.labelVi ??
+              item.titleVi ??
+              item.scenario ??
+              item.name ??
+              item.title ??
+              item.id ??
+              'Resonance Mechanism'
+          ),
           kind,
           descriptionVi: desc,
           guidanceVi:
             firstNonEmptyString([
+              item.ethicalDesignApplication,
+              item.conclusionDirection,
+              item.integrationStyle,
+              item.thesisShift,
               item.applicationGuide,
               item.howToApply,
               item.readerGuidance,
@@ -1832,6 +2039,8 @@ export class ArcanaCorpusManager {
           triggers: Array.from(
             new Set([
               ...toStringArray(item.triggers),
+              ...toStringArray(item.trigger ? [item.trigger] : []),
+              ...toStringArray(item.emergenceConditions),
               ...toStringArray(item.signals),
               ...toStringArray(item.keywords),
               ...toStringArray(item.requiredFacts),
@@ -1842,7 +2051,7 @@ export class ArcanaCorpusManager {
       }
     }
 
-    // 7. Load Emotional Expression Library (`psychological_resonance/emotional_vocabulary.json` — 526 expressions)
+    // 7. Load Emotional Expression Library (`psychological_resonance/emotional_vocabulary.json` — 526 expressions + 8 nuance pairs)
     const emotionFiles = discoverFiles(
       this.corpusDir,
       manifestPaths,
@@ -1857,17 +2066,38 @@ export class ArcanaCorpusManager {
       const res = loadJsonWithStatus(path.join(this.corpusDir, rel));
       if (!res.readable || !res.data) continue;
       emotionReadableFiles += 1;
-      const rawItems = extractStructuredRecords(res.data, [
-        'vocabulary',
-        'emotions',
-        'emotionGroups',
-        'nuancePairs',
-        'pairs',
-        'expressions',
-        'categories',
-        'entries',
-        'items',
-      ]);
+
+      const rawObj =
+        res.data && typeof res.data === 'object' && !Array.isArray(res.data)
+          ? (res.data as Record<string, unknown>)
+          : null;
+      const explicitLists: Array<Record<string, unknown>> = [];
+      if (rawObj) {
+        if (Array.isArray(rawObj.expressions)) {
+          for (const e of rawObj.expressions) {
+            if (e && typeof e === 'object') explicitLists.push(e as Record<string, unknown>);
+          }
+        }
+        if (Array.isArray(rawObj.nuancePairs)) {
+          for (const p of rawObj.nuancePairs) {
+            if (p && typeof p === 'object') explicitLists.push(p as Record<string, unknown>);
+          }
+        }
+      }
+      const rawItems =
+        explicitLists.length > 0
+          ? explicitLists
+          : extractStructuredRecords(res.data, [
+              'expressions',
+              'nuancePairs',
+              'vocabulary',
+              'emotions',
+              'emotionGroups',
+              'pairs',
+              'categories',
+              'entries',
+              'items',
+            ]);
       for (let idx = 0; idx < rawItems.length; idx += 1) {
         const item = rawItems[idx];
         const exprs = Array.from(
@@ -1877,18 +2107,37 @@ export class ArcanaCorpusManager {
             ...toStringArray(item.phrases),
             ...toStringArray(item.examples),
             ...toStringArray(item.vietnameseExpressions),
+            ...(typeof item.vietnameseExpression === 'string' ? [item.vietnameseExpression] : []),
+            ...(typeof item.keyDistinctionVi === 'string' ? [item.keyDistinctionVi] : []),
             ...(typeof item.expression === 'string' ? [item.expression] : []),
             ...(typeof item.text === 'string' ? [item.text] : []),
           ])
         );
         if (exprs.length === 0) continue;
         totalEmotionalExpressionLines += exprs.length;
+        const pairLabel =
+          typeof item.stateA === 'string' && typeof item.stateB === 'string'
+            ? `${item.stateA} ↔ ${item.stateB}`
+            : typeof item.nuancePair === 'string'
+              ? item.nuancePair
+              : typeof item.contrastWith === 'string'
+                ? item.contrastWith
+                : undefined;
         emotionalExpressions.push({
-          id: String(item.id ?? item._mapKey ?? `emo_${idx + 1}`),
+          id: String(item.id ?? item.pairId ?? item._mapKey ?? `emo_${idx + 1}`),
           emotion: String(
-            item.emotion ?? item.emotionVi ?? item.name ?? item.category ?? item.label ?? item._mapKey ?? 'general'
+            item.emotion ??
+              item.emotionVi ??
+              item.emotionGroup ??
+              item.nuanceTag ??
+              item.stateA ??
+              item.name ??
+              item.category ??
+              item.label ??
+              item._mapKey ??
+              'general'
           ),
-          nuancePair: typeof item.nuancePair === 'string' ? item.nuancePair : typeof item.contrastWith === 'string' ? item.contrastWith : undefined,
+          nuancePair: pairLabel,
           expressions: exprs,
           avoidCliches: toStringArray(item.avoidCliches ?? item.clichesToAvoid ?? item.bannedPhrases),
         });
@@ -1983,10 +2232,19 @@ export class ArcanaCorpusManager {
       ]);
       for (let idx = 0; idx < rawItems.length; idx += 1) {
         const item = rawItems[idx];
+        const logicObj =
+          item.reasoningLogic && typeof item.reasoningLogic === 'object'
+            ? (item.reasoningLogic as Record<string, unknown>)
+            : null;
+        const logicSteps = logicObj ? toStringArray(logicObj.synthesisSteps).join(' ') : '';
         const guidanceVi = firstNonEmptyString([
+          item.vietnameseSynthesisGuidance,
           item.guidanceVi,
           item.guidance,
           item.synthesisGuidance,
+          logicObj?.vietnameseGuidance,
+          logicObj?.mechanism,
+          logicSteps,
           item.interpretation,
           item.descriptionVi,
           item.description,
@@ -1996,6 +2254,13 @@ export class ArcanaCorpusManager {
           item.text,
         ]);
         if (!guidanceVi) continue;
+        const condObj =
+          item.conditions && typeof item.conditions === 'object' && !Array.isArray(item.conditions)
+            ? (item.conditions as Record<string, unknown>)
+            : null;
+        const condTriggers = condObj
+          ? Object.values(condObj).flatMap((v) => toStringArray(v))
+          : [];
         contextualReasoningRules.push({
           id: String(item.id ?? item.ruleId ?? `${cat}_${idx + 1}`),
           category: cat,
@@ -2005,6 +2270,7 @@ export class ArcanaCorpusManager {
             new Set([
               ...toStringArray(item.triggers),
               ...toStringArray(item.conditions),
+              ...condTriggers,
               ...toStringArray(item.suits),
               ...toStringArray(item.keywords),
             ])
@@ -2099,6 +2365,7 @@ export class ArcanaCorpusManager {
       relationshipReadableFiles += 1;
       const rawItems = extractStructuredRecords(res.data, [
         'states',
+        'behavioralSignalMatrix',
         'relationshipStates',
         'dynamics',
         'patterns',
@@ -2106,28 +2373,63 @@ export class ArcanaCorpusManager {
       ]);
       for (let idx = 0; idx < rawItems.length; idx += 1) {
         const item = rawItems[idx];
+        const hypotheses = Array.isArray(item.multiHypothesisAnalysis)
+          ? (item.multiHypothesisAnalysis as Array<Record<string, unknown>>)
+              .map((h) => String(h.hypothesis ?? h.description ?? '').trim())
+              .filter(Boolean)
+          : toStringArray(item.possibleHypotheses);
+        const reframing =
+          typeof item.cardReframingGuidance === 'string'
+            ? item.cardReframingGuidance
+            : item.cardReframingGuidance && typeof item.cardReframingGuidance === 'object'
+              ? Object.values(item.cardReframingGuidance as Record<string, unknown>)
+                  .map((v) => String(v ?? '').trim())
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .join(' ')
+              : '';
         const desc = firstNonEmptyString([
           item.descriptionVi,
           item.description,
+          item.behaviorVi,
           item.summary,
           item.coreDynamic,
+          hypotheses[0],
+          item.labelVi,
           item.guidanceVi,
           item.guidance,
         ]);
         if (!desc) continue;
         relationshipStates.push({
-          id: String(item.id ?? item.stateId ?? `rel_${idx + 1}`),
-          stateName: String(item.nameVi ?? item.titleVi ?? item.state ?? item.name ?? `state_${idx + 1}`),
+          id: String(item.id ?? item.stateId ?? item.signalId ?? `rel_${idx + 1}`),
+          stateName: String(
+            item.labelVi ??
+              item.nameVi ??
+              item.titleVi ??
+              item.behaviorVi ??
+              item.state ??
+              item.name ??
+              `state_${idx + 1}`
+          ),
           descriptionVi: desc,
           behavioralSignals: Array.from(
             new Set([
               ...toStringArray(item.behavioralSignals),
+              ...toStringArray(item.requiredFacts),
               ...toStringArray(item.signals),
               ...toStringArray(item.indicators),
               ...toStringArray(item.keywords),
             ])
           ),
-          guidanceVi: firstNonEmptyString([item.guidanceVi, item.guidance, item.readerGuidance, desc]) || desc,
+          guidanceVi:
+            firstNonEmptyString([
+              item.guidanceVi,
+              item.guidance,
+              item.readerGuidance,
+              reframing,
+              hypotheses.slice(0, 2).join(' | '),
+              desc,
+            ]) || desc,
         });
       }
     }
@@ -2551,7 +2853,7 @@ export class ArcanaCorpusManager {
       ? `CORPUS_READY: Đã xác thực ${verifiedManifestFiles}/${manifest.totalFiles} tệp SHA-256, nạp ${dedupedEntries.length.toLocaleString('vi-VN')} đoạn tri thức lõi, ${signatureInsights.length} Signature Insights, ${wowPatterns.length} WOW Patterns, ${totalPsychologyRules} quy tắc tâm lý và ${convLoaded.examples.length} hội thoại mẫu (${allSchemaIssues.length} lỗi schema).`
       : `CORPUS_NOT_AVAILABLE: Xác thực được ${verifiedManifestFiles}/${manifest.totalFiles} tệp theo SHA-256; thiếu ${missingFiles.length} tệp (${dedupedEntries.length}/${manifest.coreEntries} đoạn lõi, ${wowPatterns.length}/64 WOW, ${totalPsychologyRules} quy tắc tâm lý). Hệ thống không tạo dữ liệu giả — hãy tải lên tệp ARCANA-KNOWLEDGE-CORPUS-10K-V3.1-RC2-HOTFIX.zip để kích hoạt đầy đủ.`;
 
-    return {
+    const loadedStore: LoadedCorpusStore = {
       report: {
         manifestName: manifest.name,
         manifestVersion: manifest.version,
@@ -2603,7 +2905,17 @@ export class ArcanaCorpusManager {
       knowledgeGraphEdges,
       genZNlpLexicon,
     };
+
+    return this.mergeDerivedV5IfPresent(loadedStore);
   }
+}
+
+export function serializeCorpusStoreToGzipBuffer(store: LoadedCorpusStore): Buffer {
+  const serializable = {
+    ...store,
+    symbolicConnections: Array.from(store.symbolicConnections.entries()),
+  };
+  return zlib.gzipSync(Buffer.from(JSON.stringify(serializable), 'utf8'), { level: 9 });
 }
 
 export const corpusManager = new ArcanaCorpusManager();

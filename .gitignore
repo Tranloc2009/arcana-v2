@@ -8,3 +8,4 @@ coverage/
 !.env.example
 data/.ckey-*
 data/corpus/
+knowledge/source-v3.1/

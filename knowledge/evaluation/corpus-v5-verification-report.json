@@ -1,0 +1,203 @@
+{
+  "generatedAt": "2026-12-13T12:47:15.768Z",
+  "status": "CORPUS_READY",
+  "sourceIntegrity": {
+    "verifiedFiles": 240,
+    "totalFiles": 240,
+    "checksumMismatches": 0,
+    "missingFiles": 0,
+    "schemaErrors": 0,
+    "duplicateIds": 0,
+    "coreEntries": 10000,
+    "emotionalGranularity": {
+      "sourceFile": "psychology/emotional_granularity.json",
+      "schemaUsed": "emotional_granularity.schema",
+      "sourceRecordsCount": 10,
+      "validatedRecordsCount": 10,
+      "adaptedRecordsCount": 10,
+      "indexedRecordsCount": 10,
+      "retrievableRecordsCount": 10,
+      "schemaErrorsCount": 0,
+      "fieldMapping": {
+        "id": "families[].id",
+        "principle": "families[].vietnameseName",
+        "vietnameseName": "families[].vietnameseName",
+        "primaryInterpretation": "families[].mirroringCue",
+        "guidanceVi": "families[].mirroringCue",
+        "mirroringCue": "families[].mirroringCue",
+        "nuances": "families[].nuances",
+        "triggers": "families[].nuances"
+      },
+      "recordIds": [
+        "ambivalence",
+        "fear_of_loss",
+        "unspoken_hurt",
+        "need_for_validation",
+        "exhaustion_and_burnout",
+        "regret_and_self_blame",
+        "hope_vs_doubt",
+        "feeling_unseen_or_disconnected",
+        "decision_fatigue",
+        "quiet_clarity"
+      ]
+    },
+    "auxiliary": {
+      "conversationExamples": 420,
+      "conversationHoldoutCount": 120,
+      "clarificationRules": 6,
+      "nlpLexiconTerms": 6411,
+      "atomicFactRules": 25,
+      "emotionalExpressions": 534,
+      "symbolicCards": 78,
+      "psychologicalMechanisms": 46,
+      "reasoningRules": 90,
+      "narrativeStrategies": 457,
+      "relationshipStates": 13,
+      "emotionalGranularityRecords": 10
+    }
+  },
+  "derivedV5Integrity": {
+    "version": "5.0.0",
+    "totalRecords": 960,
+    "uniqueCardsCovered": 75,
+    "categoryCounts": {
+      "new_person_getting_to_know": 60,
+      "unofficial_relationship": 60,
+      "unrequited_love": 60,
+      "future_partner": 60,
+      "affection_vs_attention": 60,
+      "decision_conflict": 60,
+      "study": 60,
+      "family": 60,
+      "friendship": 60,
+      "career": 60,
+      "personal_direction": 60,
+      "self_awareness": 60,
+      "multi_entity_queries": 60,
+      "conversation_corrections": 60,
+      "multi_timeline_queries": 60,
+      "negation_and_counterfactual": 60
+    },
+    "errors": []
+  },
+  "runtimeArtifact": {
+    "path": "knowledge/runtime/corpus-v5-runtime.json.gz",
+    "compressedBytes": 2723424,
+    "compressedMB": 2.6,
+    "sha256": "e7b5be4208330f796244c354a6cb9ddede0b9197ee5fd82c29ead82197e699d2"
+  },
+  "modules": [
+    {
+      "key": "core_entries",
+      "status": "LOADED",
+      "files": "11/11",
+      "loaded": 10000,
+      "unit": "đoạn tri thức",
+      "schemaErrors": 0
+    },
+    {
+      "key": "cards_registry",
+      "status": "LOADED",
+      "files": "5/5",
+      "loaded": 78,
+      "unit": "lá bài",
+      "schemaErrors": 0
+    },
+    {
+      "key": "signature_insights",
+      "status": "LOADED",
+      "files": "1/1",
+      "loaded": 960,
+      "unit": "insights",
+      "schemaErrors": 0
+    },
+    {
+      "key": "wow_patterns",
+      "status": "LOADED",
+      "files": "1/1",
+      "loaded": 64,
+      "unit": "patterns",
+      "schemaErrors": 0
+    },
+    {
+      "key": "psychology_rules",
+      "status": "LOADED",
+      "files": "1/1",
+      "loaded": 42,
+      "unit": "quy tắc tâm lý",
+      "schemaErrors": 0
+    },
+    {
+      "key": "emotional_granularity",
+      "status": "LOADED",
+      "files": "1/1",
+      "loaded": 10,
+      "unit": "nhóm sắc thái",
+      "schemaErrors": 0
+    },
+    {
+      "key": "psychological_resonance",
+      "status": "LOADED",
+      "files": "5/5",
+      "loaded": 46,
+      "unit": "cơ chế & quy tắc",
+      "schemaErrors": 0
+    },
+    {
+      "key": "emotional_vocabulary",
+      "status": "LOADED",
+      "files": "1/1",
+      "loaded": 534,
+      "unit": "biểu đạt cảm xúc",
+      "schemaErrors": 0
+    },
+    {
+      "key": "symbolic_connections",
+      "status": "LOADED",
+      "files": "1/1",
+      "loaded": 78,
+      "unit": "lá bài có biểu tượng",
+      "schemaErrors": 0
+    },
+    {
+      "key": "contextual_reasoning",
+      "status": "LOADED",
+      "files": "9/9",
+      "loaded": 103,
+      "unit": "quy tắc suy luận",
+      "schemaErrors": 0
+    },
+    {
+      "key": "narrative_reasoning",
+      "status": "LOADED",
+      "files": "10/10",
+      "loaded": 457,
+      "unit": "chiến lược kể chuyện",
+      "schemaErrors": 0
+    },
+    {
+      "key": "knowledge_graph",
+      "status": "LOADED",
+      "files": "2/2",
+      "loaded": 605,
+      "unit": "quan hệ đồ thị",
+      "schemaErrors": 0
+    },
+    {
+      "key": "nlp_and_atomic_facts",
+      "status": "LOADED",
+      "files": "22/22",
+      "loaded": 6436,
+      "unit": "từ khóa & quy tắc",
+      "schemaErrors": 0
+    },
+    {
+      "key": "conversation_library",
+      "status": "LOADED",
+      "files": "2/2",
+      "loaded": 420,
+      "unit": "hội thoại mẫu",
+      "schemaErrors": 0
+    }
+  ]
+}
