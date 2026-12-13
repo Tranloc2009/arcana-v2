@@ -1,0 +1,1107 @@
+{
+  "executedAt": "2026-12-13T14:02:26.822Z",
+  "status": "LIVE_API_BATCH_VERIFIED",
+  "targetBaseUrl": "https://api.xah.io/v1",
+  "targetModel": "deepseek-v4.1-flash",
+  "probe": {
+    "verified": true,
+    "modelReported": "deepseek-v4.1-flash",
+    "latencyMs": 2015,
+    "inputTokens": 11,
+    "outputTokens": 2,
+    "usageReported": true
+  },
+  "totals": {
+    "scenariosTotal": 16,
+    "succeeded": 16,
+    "failed": 0,
+    "completeCount": 16,
+    "groundingPassCount": 16,
+    "markdownValidCount": 16,
+    "avgLatencyMs": 11459,
+    "avgInputTokens": 4255,
+    "avgOutputTokens": 1090,
+    "avgUsagePoints": 144,
+    "avgQualityAutoScore": 94.6,
+    "totalInputTokens": 68083,
+    "totalOutputTokens": 17444,
+    "totalUsagePoints": 2305,
+    "estimatedTotalCostUsd": 0.037572,
+    "estimatedCostPerReadingUsd": 0.002348
+  },
+  "humanReviewStatus": "PENDING_OWNER_HUMAN_REVIEW",
+  "results": [
+    {
+      "id": "LIVE-01",
+      "topic": "future_partner",
+      "ok": true,
+      "questionChars": 149,
+      "cards": [
+        "wands-14:upright",
+        "cups-12:reversed",
+        "major-17:upright"
+      ],
+      "intentPrimary": "future_partner",
+      "relationshipState": "unmet_future_partner",
+      "responseTimeMs": 10792,
+      "modelReported": "deepseek-v4.1-flash",
+      "inputTokens": 4799,
+      "outputTokens": 1155,
+      "usageSource": "provider",
+      "usagePoints": 157,
+      "estimatedCostUsd": 0.002566,
+      "finishReason": "stop",
+      "isComplete": true,
+      "markdownValid": true,
+      "duplicateRemovedCount": 0,
+      "goldenInsightCount": 1,
+      "groundingPassed": true,
+      "groundingIssues": [],
+      "qualityAutoScore": 99,
+      "title": "Chân dung & năng lượng người yêu tương lai",
+      "overview": "Người yêu tương lai của bạn hiện lên với khí chất của một người có tầm nhìn và sức hút hành động rõ nét, nhưng bên trong lại mang nhịp cảm xúc khá lãng mạn và đôi phần dao động. Bức tranh tổng thể: bề ngoài tự tin, dứt khoát, bên trong tinh tế và dễ rung động — một sự kết hợp vừa cuốn hút vừa cần bạn tinh ý đọc đúng nhịp.",
+      "goldenInsights": [
+        "Các lá bài chỉ phản ánh xu hướng khí chất biểu tượng, không xác định danh tính, ngoại hình hay thời điểm gặp gỡ cụ thể của người yêu tương lai."
+      ],
+      "sectionsSummary": [
+        {
+          "title": "Năng lượng & tính cách nổi bật",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Dẫn dắt và quyết đoán: Vua Gậy (Xuôi) cho thấy một người có tầm nhìn riêng, dám chịu trách nhiệm cho hướng đi của mình, phong thái tự tin và biết truyền cảm hứng. Họ thường là người chủ động trong các mối quan hệ và công việc, nói là làm.",
+            "Lãng mạn nhưng thất thường: Kỵ Sĩ Cốc (Ngược) gợi một người có đời sống cảm xúc phong phú, dễ lý tưởng hóa đối phương và hào hứng lúc ban đầu, nhưng nhịp cảm xúc có thể lên xuống, đôi khi hứa theo cảm hứng nhiều hơn thực tế hành động."
+          ]
+        },
+        {
+          "title": "Cách hai người có thể gặp nhau",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Môi trường có mục tiêu chung: Năng lượng Lửa của Vua Gậy dễ nảy sinh kết nối trong bối cảnh học tập, dự án, hoạt động nhóm hoặc nơi có người dẫn dắt rõ ràng.",
+            "Kết nối qua cảm xúc và chia sẻ: Chất Nước của Kỵ Sĩ Cốc gợi khả năng gặp qua bạn bè, một buổi trò chuyện sâu, hoặc nơi có không khí lãng mạn, nghệ thuật."
+          ]
+        },
+        {
+          "title": "Động lực & điểm hòa hợp",
+          "bulletCount": 2,
+          "sampleBullets": [
+            "Bổ trợ tự nhiên: Vua Gậy mang lại sự vững vàng, Ngôi Sao mang lại sự nhẹ nhõm — hai năng lượng này tạo nên sự cân bằng giữa hành động và cảm xúc.",
+            "Điểm lệch nhịp cần tinh ý: Kỵ Sĩ Cốc (Ngược) đối lập với Vua Gậy — sức hút ban đầu có thể rất mạnh, nhưng bạn cần phân biệt giữa cảm xúc nhất thời và sự nhất quán dài lâu."
+          ]
+        },
+        {
+          "title": "Điều cần lưu ý trong tương lai",
+          "bulletCount": 2,
+          "sampleBullets": [
+            "Quan sát hành động hơn lời nói: Với Kỵ Sĩ Cốc (Ngược), hãy để thời gian cho thấy sự nhất quán của đối phương thay vì vội tin vào những hứa hẹn hào hứng lúc đầu.",
+            "Giữ nhịp tương tác rõ ràng: Vua Gậy tôn trọng sự thẳng thắn — trao đổi cởi mở về kỳ vọng sẽ giúp cả hai tránh hiểu lầm do nhịp cảm xúc lệch nhau."
+          ]
+        },
+        {
+          "title": "Điểm sáng cốt lõi",
+          "bulletCount": 0,
+          "sampleBullets": []
+        }
+      ]
+    },
+    {
+      "id": "LIVE-02",
+      "topic": "new_person_talking",
+      "ok": true,
+      "questionChars": 108,
+      "cards": [
+        "wands-12:upright",
+        "pentacles-12:upright",
+        "cups-02:upright"
+      ],
+      "intentPrimary": "crush_love",
+      "relationshipState": "new_person_talking",
+      "responseTimeMs": 11983,
+      "modelReported": "deepseek-v4.1-flash",
+      "inputTokens": 4694,
+      "outputTokens": 1305,
+      "usageSource": "provider",
+      "usagePoints": 166,
+      "estimatedCostUsd": 0.002703,
+      "finishReason": "stop",
+      "isComplete": true,
+      "markdownValid": true,
+      "duplicateRemovedCount": 0,
+      "goldenInsightCount": 1,
+      "groundingPassed": true,
+      "groundingIssues": [],
+      "qualityAutoScore": 94,
+      "title": "Giải mã động lực tình cảm & điểm mập mờ",
+      "overview": "Với hai tuần nhắn tin, trải bài cho thấy năng lượng khởi đầu khá tích cực: có nhiệt huyết thật, có cả sự chậm lại để xây nền. Câu trả lời ngắn gọn là nghiêng về \"thật lòng tìm hiểu\", nhưng độ sâu của nó còn đang trong giai đoạn hình thành chứ chưa phải cam kết rõ ràng.",
+      "goldenInsights": [
+        "Trải bài chỉ đọc được xu hướng năng lượng và nhịp tương tác đang diễn ra, không thể khẳng định chắc chắn ý định cuối cùng của người kia — điều đó chỉ rõ qua thời gian và qua những gì họ chọn làm."
+      ],
+      "sectionsSummary": [
+        {
+          "title": "Nhịp kết nối với người mới hiện tại",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Kỵ Sĩ Gậy (Xuôi) — nền tảng: Sự hào hứng ban đầu là thật, không giả tạo. Người này có xu hướng chủ động, dám mở lời, tạo đà kết nối. Nhưng năng lượng Lửa mạnh ở khởi động thường cần thời gian để chứng minh nó không chỉ là bốc lên rồi lắng.",
+            "Kỵ Sĩ Tiền (Xuôi) — hiện tại: Đây là điểm đáng chú ý nhất. Nhịp trò chuyện hiện tại có dấu hiệu chậm rãi, đều đặn hơn — kiểu quan tâm bằng hành động nhỏ, nhớ chi tiết, giữ lời. Đất không ồn ào, nhưng nếu để ý bạn sẽ thấy nó khác với sự xã giao lịch sự thông thường."
+          ]
+        },
+        {
+          "title": "Điểm cần quan sát khi tìm hiểu",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Khoảng cách Lửa – Đất: Hào hứng ban đầu (Gậy) và sự bền bỉ (Tiền) là hai tốc độ khác nhau. Nếu bạn chờ đối phương giữ nguyên độ \"nhiệt\" của tuần đầu, bạn dễ đọc nhầm sự chậm lại là nhạt dần.",
+            "Sự im lặng thiếu Khí: Trải bài không có lá Kiếm — nghĩa là chưa có nhiều trao đổi thẳng thắn, rõ ràng. Hiện tại cả hai đang dựa vào tín hiệu ngầm nhiều hơn lời nói trực tiếp."
+          ]
+        },
+        {
+          "title": "Khả năng tiến triển",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Nếu giữ nhịp hiện tại: Kỵ Sĩ Tiền + Hai Cốc là tổ hợp thuận cho việc xây dựng niềm tin từ từ. Kết nối có thể tiến sang giai đoạn hiểu nhau thật hơn, miễn là cả hai không vội gán nhãn.",
+            "Rủi ro lệch pha: Nếu một bên muốn nhanh (Gậy) còn bên kia giữ nhịp chậm (Tiền) mà không ai nói ra, khoảng cách sẽ tự lớn lên theo thời gian."
+          ]
+        },
+        {
+          "title": "Gợi ý thực tế",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Quan sát trong 2–3 tuần tới: Đối phương có chủ động khởi xướng cuộc trò chuyện không, hay chỉ phản hồi? Có nhớ chi tiết bạn kể không? Có giữ lời hẹn nhỏ không? Đó là dấu hiệu của Đất, đáng tin hơn lời nói hoa mỹ.",
+            "Đặt một câu hỏi mở, nhẹ: Ví dụ hỏi về điều họ đang tìm kiếm khi quen ai đó — không phải để \"kiểm tra\", mà để cả hai có dịp nói rõ nhịp mong muốn."
+          ]
+        },
+        {
+          "title": "Điểm sáng cốt lõi",
+          "bulletCount": 0,
+          "sampleBullets": []
+        }
+      ]
+    },
+    {
+      "id": "LIVE-03",
+      "topic": "unofficial_relationship",
+      "ok": true,
+      "questionChars": 89,
+      "cards": [
+        "major-18:upright",
+        "swords-02:upright",
+        "swords-01:upright"
+      ],
+      "intentPrimary": "crush_love",
+      "relationshipState": "getting_to_know",
+      "responseTimeMs": 11414,
+      "modelReported": "deepseek-v4.1-flash",
+      "inputTokens": 4741,
+      "outputTokens": 1278,
+      "usageSource": "provider",
+      "usagePoints": 165,
+      "estimatedCostUsd": 0.002686,
+      "finishReason": "stop",
+      "isComplete": true,
+      "markdownValid": true,
+      "duplicateRemovedCount": 0,
+      "goldenInsightCount": 1,
+      "groundingPassed": true,
+      "groundingIssues": [],
+      "qualityAutoScore": 94,
+      "title": "Giải mã động lực tình cảm & điểm mập mờ",
+      "overview": "Hơn hai tháng tìm hiểu mà vẫn chưa rõ danh phận — trải bài cho thấy bạn không cần chờ thêm tín hiệu mơ hồ nào nữa, mà cần một lần nói thẳng để biết mình đang đứng ở đâu. Năng lượng cốt lõi nằm ở sự chuyển dịch từ vùng sương mờ cảm xúc sang một câu trả lời rành mạch: điều bạn thiếu không phải thời gian, mà là sự rõ ràng.",
+      "goldenInsights": [
+        "Trải bài không thể xác định thời điểm hay quyết định cụ thể của người kia — chỉ có cuộc trao đổi trực tiếp mới làm rõ được điều đó."
+      ],
+      "sectionsSummary": [
+        {
+          "title": "Nhịp kết nối với người mới hiện tại",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Sương mờ nền tảng: Mặt Trăng cho thấy giai đoạn đầu bị chi phối bởi phỏng đoán — bạn đọc ẩn ý qua tin nhắn, tự suy diễn từ những dấu hiệu rời rạc, và cảm xúc lẫn giữa trực giác \"có gì đó\" và nỗi lo \"hay là không có gì\".",
+            "Hào hứng chưa phải cam kết: Sự chú ý ban đầu dễ khiến cả hai thấy gần gũi, nhưng đó chưa phải bằng chứng của mức độ sẵn sàng đầu tư lâu dài. Cần tách hai thứ này ra."
+          ]
+        },
+        {
+          "title": "Điểm cần quan sát khi tìm hiểu",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Độ nhất quán: Khi hào hứng lắng xuống, người đó còn chủ động nhắn, còn nhớ chuyện nhỏ của bạn, còn giữ nhịp đều không? Đó là thước đo chân thành thực tế hơn bất kỳ lời nói ngọt nào.",
+            "Khoảng cách giữa nói và làm: Hai Kiếm bịt mắt nhắc rằng đôi khi ta tự né nhìn điều mình đã thấy. Bạn có đang bỏ qua một chi tiết nào đó vì sợ nó phá vỡ hy vọng?"
+          ]
+        },
+        {
+          "title": "Khả năng tiến triển",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Nếu cả hai cùng mở lời: Át Kiếm cho thấy một cuộc trao đổi thẳng thắn có thể cắt ngang vòng lặp mập mờ và đưa ra câu trả lời rõ — dù kết quả là tiến tới hay dừng lại đúng lúc.",
+            "Nếu giữ nguyên nhịp hiện tại: Hai Kiếm nghiêng về khả năng kéo dài trạng thái lơ lửng, vì cả hai đều ngại đặt vấn đề. Sự mập mờ tự nó không tự tan."
+          ]
+        },
+        {
+          "title": "Gợi ý thực tế",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Đặt câu hỏi thẳng, không vòng vo: Một câu như \"Mình muốn biết bạn đang thấy mối quan hệ này thế nào, để mình biết đường đồng hành\" — rõ ràng, không trách móc, không đòi hỏi ngay lập tức.",
+            "Đặt tiêu chí cho chính mình: Trước khi hỏi, tự xác định bạn cần gì để thấy an tâm — tần suất liên lạc, sự chủ động, hay một lời xác nhận. Biết mình cần gì thì mới nhận ra câu trả lời có khớp không."
+          ]
+        },
+        {
+          "title": "Điểm sáng cốt lõi",
+          "bulletCount": 0,
+          "sampleBullets": []
+        }
+      ]
+    },
+    {
+      "id": "LIVE-04",
+      "topic": "past_unrequited_crush",
+      "ok": true,
+      "questionChars": 110,
+      "cards": [
+        "cups-06:upright",
+        "cups-08:upright",
+        "pentacles-09:upright"
+      ],
+      "intentPrimary": "crush_love",
+      "relationshipState": "past_unrequited_crush",
+      "responseTimeMs": 11424,
+      "modelReported": "deepseek-v4.1-flash",
+      "inputTokens": 4660,
+      "outputTokens": 1303,
+      "usageSource": "provider",
+      "usagePoints": 165,
+      "estimatedCostUsd": 0.002692,
+      "finishReason": "stop",
+      "isComplete": true,
+      "markdownValid": true,
+      "duplicateRemovedCount": 0,
+      "goldenInsightCount": 1,
+      "groundingPassed": true,
+      "groundingIssues": [],
+      "qualityAutoScore": 93,
+      "title": "Giải mã động lực tình cảm & điểm mập mờ",
+      "overview": "Trải bài nghiêng về câu trả lời: bạn có thể nhắn, nhưng hãy nhắn với tâm thế của một người đã đứng vững, không phải để chờ đợi một điều gì đó được xác lập lại. Ba lá đều Xuôi, hai lá thuộc bộ Cốc cho thấy cảm xúc đang dâng lên khá rõ — nhưng đích đến của trải bài lại là Đất, là sự tự chủ. Nói cách khác: nỗi nhớ này thật, chỉ có điều nó không cần biến thành một cuộc tái hợp.",
+      "goldenInsights": [
+        "Giữ tự trọng khi không được đáp lại không có nghĩa là trở nên lạnh lùng hay cay nghiệt; nó chỉ là biết lúc nào nên cất lại trái tim mình về đúng chỗ."
+      ],
+      "sectionsSummary": [
+        {
+          "title": "Cảm xúc và động lực hiện tại",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Hoài niệm dịu ngọt: Sáu Cốc phản ánh đúng điều bạn đang cảm — ký ức về một người từng khiến bạn rung động, khung cảnh cũ hiện về ấm áp và có phần lý tưởng hóa. Đây là cảm xúc thật, không phải bạn đang tự huyễn hoặc mình.",
+            "Một khoảng trống mơ hồ: Tám Cốc cho thấy bạn đã từng rời đi, hoặc ít nhất là lùi lại, vì điều đó không còn đủ sâu để níu bạn ở lại. Nỗi nhớ hiện tại có thể là dư âm của việc rời đi mà chưa thật sự khép lại trong lòng."
+          ]
+        },
+        {
+          "title": "Điều đang khiến mối quan hệ mập mờ",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Chưa từng có lời hứa: Vì hai bạn chưa từng chính thức yêu, nên không có gì để \"quay lại\" — chỉ có một khoảng lặng chưa được gọi tên. Điều này khiến bạn khó biết mình đang đứng ở đâu khi nhắn.",
+            "Khoảng cách giữa ký ức và hiện tại: Sáu Cốc là hình ảnh trong quá khứ; người bạn nhớ và người đang tồn tại hôm nay có thể đã khác nhiều. Trải bài không nói gì về việc họ đang nghĩ gì — chỉ nói về phía bạn."
+          ]
+        },
+        {
+          "title": "Khả năng tiến triển",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Nếu bạn nhắn như một lời thăm hỏi nhẹ: Sáu Cốc ủng hộ một tin nhắn ấm, ngắn, không kèm kỳ vọng — kiểu \"lâu rồi không gặp, dạo này ổn không\". Đây là hướng an toàn và tôn trọng cả hai.",
+            "Nếu bạn nhắn để tìm câu trả lời cho nỗi nhớ: Tám Cốc nhắc rằng bạn đã từng bước đi vì lý do nào đó — lý do ấy chưa chắc đã biến mất. Đừng dùng một tin nhắn để kiểm tra xem cảm xúc cũ còn hay không."
+          ]
+        },
+        {
+          "title": "Gợi ý thực tế",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Tự hỏi một câu: Nếu người kia trả lời hờ hững, bạn có thấy mình vẫn ổn không? Nếu câu trả lời là \"không\", hãy chờ thêm vài ngày trước khi nhắn.",
+            "Giữ tin nhắn nhẹ: Một lời hỏi thăm đơn giản, không nhắc đến quá khứ, không đặt câu hỏi về \"chúng ta\". Để họ có không gian trả lời thoải mái."
+          ]
+        },
+        {
+          "title": "Điểm sáng cốt lõi",
+          "bulletCount": 0,
+          "sampleBullets": []
+        }
+      ]
+    },
+    {
+      "id": "LIVE-05",
+      "topic": "actual_ex_partner_negated",
+      "ok": true,
+      "questionChars": 103,
+      "cards": [
+        "major-13:upright",
+        "swords-06:upright",
+        "major-17:upright"
+      ],
+      "intentPrimary": "ex_partner",
+      "relationshipState": "actual_ex_partner",
+      "responseTimeMs": 10709,
+      "modelReported": "deepseek-v4.1-flash",
+      "inputTokens": 4464,
+      "outputTokens": 1244,
+      "usageSource": "provider",
+      "usagePoints": 158,
+      "estimatedCostUsd": 0.002574,
+      "finishReason": "stop",
+      "isComplete": true,
+      "markdownValid": true,
+      "duplicateRemovedCount": 0,
+      "goldenInsightCount": 1,
+      "groundingPassed": true,
+      "groundingIssues": [],
+      "qualityAutoScore": 93,
+      "title": "Nhìn thẳng dư âm & ranh giới với người cũ",
+      "overview": "Trải bài xác nhận rất rõ: bạn đã bước qua một chương đã hoàn thành vai trò của nó, và hiện tại bạn đang trong giai đoạn chuyển giao lặng lẽ nhưng thực chất. Việc khép lại dư âm không đòi hỏi bạn phải quên sạch — nó đòi hỏi bạn đi tiếp mà không kéo theo những gì không còn thuộc về hiện tại.",
+      "goldenInsights": [
+        "Trải bài không thể xác định thời điểm hay quyết định chủ quan của người cũ — điều đó nằm ngoài phạm vi những gì ba lá bài phản ánh."
+      ],
+      "sectionsSummary": [
+        {
+          "title": "Lý do còn vướng bận",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Tử Thần (Xuôi): Một chương đã đóng lại đúng lúc, nhưng cái kết bao giờ cũng để lại dư âm — đó là quy luật tự nhiên, không phải dấu hiệu bạn còn muốn quay lại. Nút thắt nằm ở việc tiếc một chặng đời từng có giá trị, chứ không phải tiếc một mối quan hệ còn khả năng.",
+            "Sáu Kiếm (Xuôi): Bạn đã rời vùng sóng gió sang mặt nước êm hơn, nhưng trên thuyền vẫn còn sáu thanh kiếm — những ký ức, thói quen, câu hỏi chưa có lời đáp. Lưu luyến này là tàn dư của quán tính, không phải tín hiệu cần quay đầu."
+          ]
+        },
+        {
+          "title": "Khả năng kết nối lại",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Sáu Kiếm → Ngôi Sao: Mạch bài nghiêng hẳn về hành trình bước tiếp của bạn, không phải về việc người cũ có quay lại hay không. Năng lượng hiện tại là chuyển động về phía trước, không phải vòng lặp.",
+            "Nguyên tố Khí nổi trội: Đây là giai đoạn của nhận thức và hồi phục tinh thần hơn là hành động níu kéo. Bạn đang tỉnh táo hơn bạn tưởng."
+          ]
+        },
+        {
+          "title": "Góc nhìn thực tế",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Nhớ ≠ muốn xây lại: Ký ức đẹp xác nhận quá khứ từng có giá trị, nhưng không tự động chứng minh nếu quay lại thì kết quả sẽ khác. Hai điều này thường bị trộn lẫn trong giai đoạn chuyển giao.",
+            "Giữ liên lạc để thấy an toàn: Duy trì kết nối chỉ để có chỗ tựa quen thuộc giúp bạn tránh cô đơn ngắn hạn, nhưng lại kéo dài sợi dây phụ thuộc thói quen — điều này làm chậm quá trình khép lại."
+          ]
+        },
+        {
+          "title": "Gợi ý bước tiếp theo",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Đặt ranh giới cụ thể: Giới hạn tần suất và nội dung liên lạc, hoặc tạm dừng hẳn một thời gian — không phải để trừng phạt ai, mà để dư âm có không gian lắng xuống.",
+            "Đóng các câu hỏi treo: Viết ra những điều bạn từng muốn hỏi nhưng sẽ không hỏi nữa. Đặt bút xuống là cách Sáu Kiếm hoàn tất chuyến đò."
+          ]
+        },
+        {
+          "title": "Điểm sáng cốt lõi",
+          "bulletCount": 0,
+          "sampleBullets": []
+        }
+      ]
+    },
+    {
+      "id": "LIVE-06",
+      "topic": "ex_has_new_person",
+      "ok": true,
+      "questionChars": 92,
+      "cards": [
+        "cups-05:upright",
+        "major-08:upright",
+        "major-19:upright"
+      ],
+      "intentPrimary": "ex_partner",
+      "relationshipState": "actual_ex_partner",
+      "responseTimeMs": 12482,
+      "modelReported": "deepseek-v4.1-flash",
+      "inputTokens": 4266,
+      "outputTokens": 1193,
+      "usageSource": "provider",
+      "usagePoints": 151,
+      "estimatedCostUsd": 0.002464,
+      "finishReason": "stop",
+      "isComplete": true,
+      "markdownValid": true,
+      "duplicateRemovedCount": 0,
+      "goldenInsightCount": 1,
+      "groundingPassed": true,
+      "groundingIssues": [],
+      "qualityAutoScore": 93,
+      "title": "Nhìn thẳng dư âm & ranh giới với người cũ",
+      "overview": "Chuyện người cũ có người mới đang chạm vào đúng chỗ bạn còn để ngỏ, nên cảm giác hụt hẫng là thật và không cần phải giấu. Nhưng trải bài này không nói về việc bạn mất gì thêm — nó nói về việc bạn đang đứng ở đâu để nhìn lại.",
+      "goldenInsights": [
+        "Trải bài không xác định được thời điểm hay quyết định riêng của người cũ — chỉ phản ánh xu hướng năng lượng nơi bạn đang đứng."
+      ],
+      "sectionsSummary": [
+        {
+          "title": "Lý do còn vướng bận",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Năm Cốc (Xuôi): Ba chiếc cốc đổ nằm đó — kỳ vọng về một \"chúng ta\" đã không thành, và bạn vẫn đang nhìn vào phần đã đổ thay vì phần còn nguyên. Điều làm bạn hụt hẫng có thể không hẳn là người kia, mà là hình ảnh tương lai bạn từng gắn với họ giờ bị người khác lấp vào.",
+            "Thói quen bị cắt ngang: Có một phần đau đến từ việc một nhịp quen thuộc — người để kể chuyện, để nhớ, để so sánh — vừa chính thức khép lại. Cảm giác trống đó dễ bị đọc nhầm thành \"mình vẫn còn yêu nhiều đến thế\"."
+          ]
+        },
+        {
+          "title": "Khả năng kết nối lại",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Sức Mạnh (Xuôi): Năng lượng hiện tại nghiêng về kiên nhẫn và tự chủ hơn là hành động. Nếu có kết nối lại, nó sẽ đến từ sự điềm tĩnh của bạn, không phải từ một tin nhắn vội.",
+            "Mặt Trời (Xuôi): Xu hướng chung là rõ ràng — mọi thứ sẽ sáng tỏ, kể cả việc bạn nhận ra mình không còn muốn quay lại. Đây là lá của sự thật hiển hiện, không phải lá của đoàn tụ."
+          ]
+        },
+        {
+          "title": "Góc nhìn thực tế",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Tách nhớ và yêu: Cơn nhớ lúc này có thể lớn hơn tình cảm thật — bộ não phản ứng với việc mất một thói quen gắn bó, chứ không hẳn vì mối quan hệ đó từng làm bạn hạnh phúc.",
+            "Người mới không phải thước đo: Việc người cũ có người mới nói về nhịp sống của họ, không nói gì về giá trị của bạn hay về việc bạn đã \"thua\"."
+          ]
+        },
+        {
+          "title": "Gợi ý bước tiếp theo",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Giữ ranh giới thông tin: Hạn chế xem trang của họ và người mới trong vài tuần tới — không phải để trốn, mà để cảm xúc có chỗ lắng mà không bị khuấy liên tục.",
+            "Đặt tên cảm xúc: Mỗi lần hụt hẫng dâng lên, hỏi một câu: \"Mình đang nhớ người này, hay đang nhớ cảm giác được thuộc về?\" Câu trả lời sẽ khác nhau, và cả hai đều đáng được lắng nghe."
+          ]
+        },
+        {
+          "title": "Điểm sáng cốt lõi",
+          "bulletCount": 0,
+          "sampleBullets": []
+        }
+      ]
+    },
+    {
+      "id": "LIVE-07",
+      "topic": "current_love",
+      "ok": true,
+      "questionChars": 106,
+      "cards": [
+        "cups-02:upright",
+        "wands-05:upright",
+        "major-14:upright"
+      ],
+      "intentPrimary": "current_love",
+      "relationshipState": "current_partner",
+      "responseTimeMs": 9307,
+      "modelReported": "deepseek-v4.1-flash",
+      "inputTokens": 4180,
+      "outputTokens": 891,
+      "usageSource": "provider",
+      "usagePoints": 130,
+      "estimatedCostUsd": 0.002109,
+      "finishReason": "stop",
+      "isComplete": true,
+      "markdownValid": true,
+      "duplicateRemovedCount": 0,
+      "goldenInsightCount": 1,
+      "groundingPassed": true,
+      "groundingIssues": [],
+      "qualityAutoScore": 94,
+      "title": "Nhịp đập mối quan hệ hiện tại",
+      "overview": "Hai bạn đang ở giai đoạn chuyển nhịp tự nhiên của một năm yêu nhau: nền tảng cảm xúc vẫn vững, nhưng cách hai người nói và nghe đang lệch tốc độ. Điều cần điều chỉnh không phải là tình cảm, mà là nhịp giao tiếp — chậm lại một chút để nghe hết ý của nhau trước khi phản hồi.",
+      "goldenInsights": [
+        "Trải bài chỉ phản ánh xu hướng giao tiếp hiện tại, không xác định được thời điểm hay quyết định cụ thể của bạn trai bạn."
+      ],
+      "sectionsSummary": [
+        {
+          "title": "Nhịp đập mối quan hệ hiện tại",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Nền tảng đôi chiều: Hai Cốc cho thấy sự trao đổi cảm xúc giữa hai bạn vẫn có chiều sâu, vẫn có cảm giác được tôn trọng và lắng nghe — đây là vốn quý cần giữ.",
+            "Năng lượng đang dồn về phía hành động: Năm Gậy cho thấy gần đây hai bạn nói nhiều hơn, muốn giải quyết nhanh hơn, và mỗi người đều có luồng suy nghĩ riêng muốn đẩy tới."
+          ]
+        },
+        {
+          "title": "Điểm lệch nhịp cần chú ý",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Khác tốc độ xử lý: Một người có thể cần nói ra ngay để nhẹ lòng, người kia cần thời gian tiêu hóa rồi mới trả lời — dễ thành \"một người đợi, một người thấy bị bỏ lửng\".",
+            "Tranh luận tiểu tiết: Năm Gậy cảnh báo việc sa vào đúng/sai từng câu chữ mà quên mục tiêu chung là hiểu nhau."
+          ]
+        },
+        {
+          "title": "Gợi ý giữ nhịp bền vững",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Đặt nhịp trước khi nói: Thống nhất một câu mở đầu như \"mình đang muốn chia sẻ, bạn nghe giúp mình nhé\" hoặc \"cho mình chút thời gian rồi mình trả lời\" — Tiết Độ là nghệ thuật rót nước từ từ, không tràn.",
+            "Tách cảm xúc khỏi vấn đề: Khi bất đồng, nói rõ \"mình đang thấy...\" thay vì \"bạn làm mình...\", để cả hai cùng nhìn vấn đề thay vì phòng thủ."
+          ]
+        },
+        {
+          "title": "Điểm sáng cốt lõi",
+          "bulletCount": 0,
+          "sampleBullets": []
+        }
+      ]
+    },
+    {
+      "id": "LIVE-08",
+      "topic": "study_failed_vs_fear",
+      "ok": true,
+      "questionChars": 81,
+      "cards": [
+        "pentacles-08:upright",
+        "wands-10:upright",
+        "major-07:upright"
+      ],
+      "intentPrimary": "study",
+      "relationshipState": "none",
+      "responseTimeMs": 9236,
+      "modelReported": "deepseek-v4.1-flash",
+      "inputTokens": 4415,
+      "outputTokens": 860,
+      "usageSource": "provider",
+      "usagePoints": 131,
+      "estimatedCostUsd": 0.002138,
+      "finishReason": "stop",
+      "isComplete": true,
+      "markdownValid": true,
+      "duplicateRemovedCount": 0,
+      "goldenInsightCount": 1,
+      "groundingPassed": true,
+      "groundingIssues": [],
+      "qualityAutoScore": 96,
+      "title": "Bức tranh học tập & hướng bứt phá",
+      "overview": "Việc bạn thi trượt tháng trước là một cú va đã xảy ra, và câu hỏi bây giờ là làm sao ôn lại mà không tự làm mình kiệt sức. Trải bài cho thấy bạn không thiếu nền tảng luyện tập — cái đang cản bạn là cách bạn đang chất quá nhiều thứ lên vai cùng lúc.",
+      "goldenInsights": [
+        "Bạn không cần học nhiều hơn — bạn cần đặt xuống bớt để đôi tay còn đủ chỗ nắm lấy đúng thứ sẽ đưa mình qua kỳ thi."
+      ],
+      "sectionsSummary": [
+        {
+          "title": "Bức tranh hiện tại",
+          "bulletCount": 0,
+          "sampleBullets": []
+        },
+        {
+          "title": "Điểm mạnh",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Kỷ luật nền: Tám Tiền cho thấy bạn có khả năng ngồi lại, làm từng bước nhỏ và thực sự nâng chất lượng — đây là vốn liếng lớn nhất của bạn.",
+            "Chịu được khối lượng: Mười Gậy nói rằng bạn không ngại gánh nặng; sức bền của bạn có thật, chỉ là đang bị dùng sai chỗ."
+          ]
+        },
+        {
+          "title": "Rào cản",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Ôm đồm: Bạn đang gom quá nhiều tài liệu, quá nhiều môn, quá nhiều kế hoạch vào một lúc — đến mức không nhìn ra đâu là việc cốt lõi.",
+            "Mất tầm nhìn: Khi gánh nặng che mắt, bạn dễ học trong trạng thái \"cố cho xong\" thay vì biết mình đang tiến tới đâu."
+          ]
+        },
+        {
+          "title": "Hướng đi tiếp theo",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Tinh gọn trọng tâm: Tuần này, chọn đúng 2–3 đầu mục yếu nhất từ kết quả thi cũ và chỉ ôn những phần đó — bỏ phần đã vững ra khỏi danh sách.",
+            "Học theo khối nhỏ: Áp dụng Tám Tiền: mỗi phiên 25–40 phút, một kỹ năng duy nhất, có sản phẩm cụ thể (một bài tập, một đề mục đã hiểu) để thấy tiến bộ thật."
+          ]
+        },
+        {
+          "title": "Điểm sáng cốt lõi",
+          "bulletCount": 0,
+          "sampleBullets": []
+        }
+      ]
+    },
+    {
+      "id": "LIVE-09",
+      "topic": "career_offer",
+      "ok": true,
+      "questionChars": 97,
+      "cards": [
+        "pentacles-02:upright",
+        "major-11:upright",
+        "pentacles-01:upright"
+      ],
+      "intentPrimary": "career",
+      "relationshipState": "none",
+      "responseTimeMs": 9093,
+      "modelReported": "deepseek-v4.1-flash",
+      "inputTokens": 3402,
+      "outputTokens": 836,
+      "usageSource": "provider",
+      "usagePoints": 113,
+      "estimatedCostUsd": 0.001838,
+      "finishReason": "stop",
+      "isComplete": true,
+      "markdownValid": true,
+      "duplicateRemovedCount": 0,
+      "goldenInsightCount": 1,
+      "groundingPassed": true,
+      "groundingIssues": [],
+      "qualityAutoScore": 98,
+      "title": "Định vị công việc, cơ hội & bước đi thực tế",
+      "overview": "Câu hỏi của bạn không phải \"nên nhận hay không\", mà là \"lấy tiêu chí nào để cân\". Trải bài cho thấy bạn đang đứng ở một ngã ba khá tỉnh táo: nền tảng là khả năng xoay xở cân bằng, hiện tại là nhu cầu nhìn rõ ràng, và hướng tới là một khởi đầu thực tế đáng giá — miễn là bạn đặt đúng thước đo trước khi bước.",
+      "goldenInsights": [
+        "Trải bài không xác định được mức độ ổn định thực tế của nơi mới — điều đó chỉ rõ qua trao đổi trực tiếp và tham khảo người trong ngành."
+      ],
+      "sectionsSummary": [
+        {
+          "title": "Trạng thái công việc",
+          "bulletCount": 0,
+          "sampleBullets": []
+        },
+        {
+          "title": "Cơ hội và rủi ro",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Cơ hội thực: 20% lương là hạt giống cụ thể, không phải lời hứa suông — Át Tiền cho thấy đây là nền tảng vật chất có thể vun thêm nếu môi trường mới thật sự vững.",
+            "Rủi ro cần kiểm chứng: 45 phút mỗi chiều là chi phí ẩn — xăng xe, sức lực, thời gian mất đi mỗi ngày. Hãy quy đổi nó ra tiền và giờ để biết 20% kia có thực sự còn 20%."
+          ]
+        },
+        {
+          "title": "Gợi ý hành động cụ thể",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Quy đổi chi phí đi lại: Tính cụ thể tiền xăng + 1,5 giờ/ngày thành con số tháng; trừ vào mức tăng để xem lợi thế ròng thật.",
+            "Đặt câu hỏi cho nơi mới: Hỏi rõ lộ trình tăng lương, khả năng linh hoạt giờ giấc hoặc làm hybrid — đây là điểm Công Lý muốn bạn làm rõ trước khi ký."
+          ]
+        },
+        {
+          "title": "Điểm sáng cốt lõi",
+          "bulletCount": 0,
+          "sampleBullets": []
+        }
+      ]
+    },
+    {
+      "id": "LIVE-10",
+      "topic": "family_boundary",
+      "ok": true,
+      "questionChars": 99,
+      "cards": [
+        "major-04:upright",
+        "wands-07:upright",
+        "major-14:upright"
+      ],
+      "intentPrimary": "general",
+      "relationshipState": "none",
+      "responseTimeMs": 11333,
+      "modelReported": "deepseek-v4.1-flash",
+      "inputTokens": 3783,
+      "outputTokens": 1048,
+      "usageSource": "provider",
+      "usagePoints": 133,
+      "estimatedCostUsd": 0.002174,
+      "finishReason": "stop",
+      "isComplete": true,
+      "markdownValid": true,
+      "duplicateRemovedCount": 0,
+      "goldenInsightCount": 1,
+      "groundingPassed": true,
+      "groundingIssues": [],
+      "qualityAutoScore": 89,
+      "title": "Luận giải trải bài Tarot",
+      "overview": "Câu hỏi thật sự của bạn là: làm sao để nói ra hướng đi mình muốn mà không biến bữa cơm gia đình thành cuộc chiến. Trải bài cho thấy bạn không cần phải chọn giữa \"nghe lời\" và \"nổi loạn\" — bạn cần một cách trình bày vừa vững như Hoàng Đế, vừa khéo như Tiết Độ.",
+      "goldenInsights": [
+        "Trải bài không thể xác định thời điểm cụ thể hay phản ứng chính xác của bố mẹ bạn — điều đó còn tùy vào hoàn cảnh thực tế của gia đình."
+      ],
+      "sectionsSummary": [
+        {
+          "title": "Luận giải trải bài",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Hoàng Đế (Xuôi) — nền tảng: Gia đình bạn vốn quen với cấu trúc rõ ràng, có người đặt ra nguyên tắc và kỳ vọng. Điều này không xấu, nhưng nó có nghĩa là bố mẹ sẽ tiếp nhận ý kiến của bạn nghiêm túc hơn nếu bạn nói bằng giọng của một người đã suy nghĩ chín chắn, có kế hoạch cụ thể, chứ không phải cảm hứng nhất thời.",
+            "Bảy Gậy (Xuôi) — hiện tại: Bạn đang ở thế có lợi thế nếu giữ vững lập trường, nhưng \"giữ vững\" ở đây là kiên định với lựa chọn của mình, không phải tranh cãi để thắng. Hình ảnh người đứng trên đồi cao cho thấy bạn đã nhìn rõ hướng mình muốn — việc còn lại là trình bày nó mà không để cảm xúc cuốn đi."
+          ]
+        },
+        {
+          "title": "Góc nhìn tâm lý tinh tế",
+          "bulletCount": 0,
+          "sampleBullets": []
+        },
+        {
+          "title": "Gợi ý thực tế",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Chọn thời điểm, không chọn lúc căng: Nói khi cả nhà thư giãn, tránh lúc đang mệt hoặc có người thứ ba. Mở đầu bằng việc ghi nhận kỳ vọng của bố mẹ trước khi nói điều mình muốn.",
+            "Mang theo kế hoạch cụ thể: Thay vì \"con muốn làm ngành khác\", hãy nói rõ bạn đã tìm hiểu gì, lộ trình ra sao, và bạn chịu trách nhiệm thế nào nếu khó khăn. Hoàng Đế tôn trọng sự chuẩn bị nghiêm túc."
+          ]
+        },
+        {
+          "title": "Điểm sáng cốt lõi",
+          "bulletCount": 0,
+          "sampleBullets": []
+        }
+      ]
+    },
+    {
+      "id": "LIVE-11",
+      "topic": "friendship_drift",
+      "ok": true,
+      "questionChars": 92,
+      "cards": [
+        "cups-03:upright",
+        "pentacles-06:upright",
+        "swords-01:upright"
+      ],
+      "intentPrimary": "general",
+      "relationshipState": "none",
+      "responseTimeMs": 15115,
+      "modelReported": "deepseek-v4.1-flash",
+      "inputTokens": 3961,
+      "outputTokens": 1072,
+      "usageSource": "provider",
+      "usagePoints": 138,
+      "estimatedCostUsd": 0.002249,
+      "finishReason": "stop",
+      "isComplete": true,
+      "markdownValid": true,
+      "duplicateRemovedCount": 0,
+      "goldenInsightCount": 1,
+      "groundingPassed": true,
+      "validCardIntegrity": true,
+      "ungroundedClaimsCount": 0,
+      "groundingIssues": [],
+      "qualityAutoScore": 94,
+      "title": "Luận giải trải bài Tarot",
+      "overview": "Câu hỏi của bạn không cần chọn một trong hai — trải bài cho thấy bạn cần cả hai, nhưng theo đúng thứ tự: nói rõ với nhau một lần cho sáng tỏ, rồi điều chỉnh kỳ vọng dựa trên những gì thực tế hai người còn muốn trao cho nhau. Nền tảng tình bạn này từng rất ấm, hiện tại đang ở giai đoạn cân đo lại, và lời khuyên nghiêng về một cuộc trò chuyện thẳng thắn hơn là tiếp tục im lặng chờ đối phương tự hiểu.",
+      "goldenInsights": [
+        "Một cuộc trò chuyện thẳng thắn hôm nay đáng giá hơn hàng tháng trời hai người cùng đoán ý nhau trong im lặng."
+      ],
+      "sectionsSummary": [
+        {
+          "title": "Luận giải trải bài",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Ba Cốc (Xuôi) – nền tảng ấm: Đã có lúc hai bạn thật sự thoải mái, không phải diễn, không phải đếm xỉa. Ký ức đó là thật, nên cảm giác hụt hẫng hiện tại cũng là thật — bạn không đang tưởng tượng ra khoảng cách.",
+            "Sáu Tiền (Xuôi) – cán cân hiện tại: Lá này nói về trao–nhận có chừng mực. Dạo này nhịp trao đổi lệch, có thể một bên đang giữ phần chủ động nhiều hơn, hoặc cả hai đang chờ bên kia mở lời trước. Sáu Tiền không đòi chia đều tuyệt đối, nhưng đòi sự rõ ràng: ai đang cần gì, ai có thể cho gì trong giai đoạn này."
+          ]
+        },
+        {
+          "title": "Góc nhìn tâm lý tinh tế",
+          "bulletCount": 0,
+          "sampleBullets": []
+        },
+        {
+          "title": "Gợi ý thực tế",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Nói một lần, ngắn và không tính điểm: Chọn lúc thảnh thơi, nói về cảm nhận của bạn (\"mình thấy...\") thay vì nhận xét về họ (\"cậu không còn...\").",
+            "Đặt lại kỳ vọng theo thực tế: Nếu cả hai đang bận hơn, thống nhất một nhịp liên lạc vừa sức — thà ít mà đều còn hơn nhiều rồi im."
+          ]
+        },
+        {
+          "title": "Điểm sáng cốt lõi",
+          "bulletCount": 0,
+          "sampleBullets": []
+        }
+      ]
+    },
+    {
+      "id": "LIVE-12",
+      "topic": "decision_tradeoff",
+      "ok": true,
+      "questionChars": 83,
+      "cards": [
+        "wands-02:upright",
+        "pentacles-04:upright",
+        "wands-03:upright"
+      ],
+      "intentPrimary": "career",
+      "relationshipState": "none",
+      "responseTimeMs": 11491,
+      "modelReported": "deepseek-v4.1-flash",
+      "inputTokens": 4194,
+      "outputTokens": 994,
+      "usageSource": "provider",
+      "usagePoints": 137,
+      "estimatedCostUsd": 0.002226,
+      "finishReason": "stop",
+      "isComplete": true,
+      "markdownValid": true,
+      "duplicateRemovedCount": 0,
+      "goldenInsightCount": 1,
+      "groundingPassed": true,
+      "validCardIntegrity": true,
+      "ungroundedClaimsCount": 0,
+      "groundingIssues": [],
+      "qualityAutoScore": 96,
+      "title": "Định vị công việc, cơ hội & bước đi thực tế",
+      "overview": "Trải bài không nói bạn nên ở hay đi — nó cho thấy bạn đang đứng trước một ngưỡng cửa mà cả hai phía đều có lý do chính đáng. Năng lượng nổi bật là sự giằng co giữa khát vọng mở rộng (Lửa) và nhu cầu giữ an toàn (Đất), với nhịp 2 → 4 → 3 cho thấy bạn đã sẵn sàng hơn bạn tưởng, chỉ còn thiếu một bước chuẩn bị có cấu trúc.",
+      "goldenInsights": [
+        "Bạn không phân vân vì thiếu can đảm — bạn phân vân vì đã đủ trưởng thành để biết mỗi lựa chọn đều có giá của nó; điều còn thiếu chỉ là một bảng tính trung thực, không phải một lời hứa may mắn."
+      ],
+      "sectionsSummary": [
+        {
+          "title": "Trạng thái công việc",
+          "bulletCount": 0,
+          "sampleBullets": []
+        },
+        {
+          "title": "Cơ hội và rủi ro",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Tầm nhìn mở rộng: TP.HCM đại diện cho điều Ba Gậy hứa hẹn — nơi nỗ lực trước đó của bạn có thể gặp cơ hội hợp tác, mạng lưới và bước tiến nghề nghiệp rõ hơn.",
+            "Rủi ro kiểm soát:Bốn Tiền cảnh báo rằng nỗi sợ mất ổn định có thể khiến bạn tự khóa mình lại — hoặc ngược lại, nếu đi mà không có đệm tài chính, áp lực sẽ lấn át cơ hội."
+          ]
+        },
+        {
+          "title": "Gợi ý hành động cụ thể",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Tính bài toán 3 tháng: Lập bảng so sánh thu nhập ròng, chi phí nhà ở, đi lại, và khoản dự phòng tối thiểu 3 tháng — nếu con số không đủ an toàn, hãy dời mốc chuyển.",
+            "Kiểm chứng từ bên trong: Trong 30 ngày tới, phỏng vấn thử 2–3 vị trí tại TP.HCM hoặc trò chuyện với người đang làm đúng ngành bạn muốn — để có dữ liệu thật thay cho phỏng đoán."
+          ]
+        },
+        {
+          "title": "Điểm sáng cốt lõi",
+          "bulletCount": 0,
+          "sampleBullets": []
+        }
+      ]
+    },
+    {
+      "id": "LIVE-13",
+      "topic": "emotional_granularity",
+      "ok": true,
+      "questionChars": 90,
+      "cards": [
+        "major-09:upright",
+        "swords-04:upright",
+        "major-17:upright"
+      ],
+      "intentPrimary": "general",
+      "relationshipState": "none",
+      "responseTimeMs": 14965,
+      "modelReported": "deepseek-v4.1-flash",
+      "inputTokens": 3945,
+      "outputTokens": 1248,
+      "usageSource": "provider",
+      "usagePoints": 149,
+      "estimatedCostUsd": 0.002438,
+      "finishReason": "stop",
+      "isComplete": true,
+      "markdownValid": true,
+      "duplicateRemovedCount": 0,
+      "goldenInsightCount": 1,
+      "groundingPassed": true,
+      "validCardIntegrity": true,
+      "ungroundedClaimsCount": 0,
+      "groundingIssues": [],
+      "qualityAutoScore": 91,
+      "title": "Luận giải trải bài Tarot",
+      "overview": "Cả ba lá đều xuôi, và điều đáng chú ý là trải bài không hề nói bạn đang lạc đường — nó nói bạn đang ở giữa một quãng nghỉ mà bản thân chưa cho phép mình gọi đúng tên. Cái mệt của bạn không đến từ việc thiếu mục tiêu, mà từ việc bạn đang cố chạy bằng năng lượng của một hướng đi mà bên trong chưa thật sự đồng tình.",
+      "goldenInsights": [
+        "Trống rỗng không phải bằng chứng bạn đang đi sai — đôi khi đó là khoảng lặng cần thiết để nghe được điều mình muốn, sau khi đã quá quen nghe điều mình phải làm."
+      ],
+      "sectionsSummary": [
+        {
+          "title": "Luận giải trải bài",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Ẩn Sĩ (Xuôi) — nền tảng: Bạn vốn đã có thói quen tự lui vào trong, tự soi chiếu, tự tìm câu trả lời một mình. Đó là nguồn lực, nhưng cũng là cái bẫy: khi ngọn đèn ngôi sao sáu cánh chỉ rọi vào \"mình phải giỏi hơn, phải tiến bộ hơn\", nó không còn soi được câu hỏi \"mình muốn gì\".",
+            "Bốn Kiếm (Xuôi) — hiện tại: Ba thanh kiếm treo tường, một thanh nằm ngang — hình ảnh của việc tạm ngưng để hồi sức, không phải đầu hàng. Sự trống rỗng lúc này là dấu hiệu hệ thần kinh đang xin một quãng lặng, chứ không phải bằng chứng bạn vô nghĩa."
+          ]
+        },
+        {
+          "title": "Góc nhìn tâm lý tinh tế",
+          "bulletCount": 0,
+          "sampleBullets": []
+        },
+        {
+          "title": "Gợi ý thực tế",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Thu nhỏ câu hỏi: Thay vì \"mình thật sự cần gì\", hỏi \"tuần này mình cần gì để bớt mệt hơn một chút\" — câu trả lời nhỏ thì hành động được, câu trả lời lớn thì chỉ tạo thêm áp lực.",
+            "Đặt lịch nghỉ như một cuộc hẹn: Bốn Kiếm là nghỉ chủ động, có chủ đích, không phải nghỉ khi đã gục. Chọn một khung giờ cố định không làm gì cả, và giữ nó nghiêm túc như một cuộc họp."
+          ]
+        },
+        {
+          "title": "Điểm sáng cốt lõi",
+          "bulletCount": 0,
+          "sampleBullets": []
+        }
+      ]
+    },
+    {
+      "id": "LIVE-14",
+      "topic": "epistemic_limit",
+      "ok": true,
+      "questionChars": 80,
+      "cards": [
+        "major-10:upright",
+        "cups-11:upright",
+        "major-19:upright"
+      ],
+      "intentPrimary": "future_partner",
+      "relationshipState": "unmet_future_partner",
+      "responseTimeMs": 11581,
+      "modelReported": "deepseek-v4.1-flash",
+      "inputTokens": 3696,
+      "outputTokens": 1020,
+      "usageSource": "provider",
+      "usagePoints": 130,
+      "estimatedCostUsd": 0.00212,
+      "finishReason": "stop",
+      "isComplete": true,
+      "markdownValid": true,
+      "duplicateRemovedCount": 0,
+      "goldenInsightCount": 1,
+      "groundingPassed": true,
+      "validCardIntegrity": true,
+      "ungroundedClaimsCount": 0,
+      "groundingIssues": [],
+      "qualityAutoScore": 99,
+      "title": "Chân dung & năng lượng người yêu tương lai",
+      "overview": "Về tên, chiều cao và ngày gặp chính xác, ba lá bài này không đưa ra câu trả lời dạng đó — Tarot mô tả khí chất và nhịp gặp gỡ mang tính biểu tượng, chứ không định vị danh tính hay lịch cụ thể. Điều trải bài cho thấy rõ hơn: một bước ngoặt bất ngờ đang mở ra, một kết nối khơi gợi sự tò mò dịu dàng, và đích đến là sự rõ ràng, ấm áp, không phải mờ mịt.",
+      "goldenInsights": [
+        "Tarot chỉ gợi mở khí chất và bối cảnh biểu tượng, không thể xác định tên, chiều cao hay ngày gặp chính xác."
+      ],
+      "sectionsSummary": [
+        {
+          "title": "Năng lượng & tính cách nổi bật",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Bánh Xe Vận Mệnh (Xuôi, Lửa): người này mang phong thái của kẻ đón nhịp chuyển mình — hoạt động, thích nghi nhanh, hay xuất hiện đúng lúc cuộc sống bạn đang đổi hướng.",
+            "Thị Đồng Cốc (Xuôi, Nước): ẩn sau vẻ năng động ấy là sự tò mò hồn nhiên, nhạy cảm với cảm xúc, thích những lời nhắn nhỏ và những cuộc trò chuyện mở lòng."
+          ]
+        },
+        {
+          "title": "Cách hai người có thể gặp nhau",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Bối cảnh chuyển động: một chuyến đi, một khóa học, một lần đổi chỗ làm hay thay đổi thói quen sinh hoạt — nơi bạn buộc phải linh hoạt.",
+            "Kênh trò chuyện nhẹ: những tương tác nhỏ, gần như tình cờ, nơi sự tò mò dẫn đường hơn là chủ đích rõ ràng."
+          ]
+        },
+        {
+          "title": "Động lực & điểm hòa hợp",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Lửa gặp Nước: sức hút giữa hành động bộc trực và chiều sâu cảm xúc — hấp dẫn, nhưng dễ lệch nhịp nếu một bên vội, một bên cần thời gian.",
+            "Cùng hướng về sự rõ ràng: cả Bánh Xe lẫn Mặt Trời đều thiên về minh bạch, nên mối quan hệ này có nền tảng để nói thật với nhau."
+          ]
+        },
+        {
+          "title": "Điều cần lưu ý trong tương lai",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Đừng vội đóng khung: đừng tìm tên hay hình mẫu trước khi gặp — điều đó dễ khiến bạn bỏ qua người thật đang ở ngay trước mắt.",
+            "Chú ý nhịp độ: sự khác biệt tốc độ biểu đạt cảm xúc là điểm dễ hiểu lầm nhất giữa hai người."
+          ]
+        },
+        {
+          "title": "Điểm sáng cốt lõi",
+          "bulletCount": 0,
+          "sampleBullets": []
+        }
+      ]
+    },
+    {
+      "id": "LIVE-15",
+      "topic": "long_vietnamese_input",
+      "ok": true,
+      "questionChars": 1183,
+      "cards": [
+        "major-01:upright",
+        "swords-02:upright",
+        "pentacles-07:upright"
+      ],
+      "intentPrimary": "crush_love",
+      "relationshipState": "new_person_talking",
+      "responseTimeMs": 15090,
+      "modelReported": "deepseek-v4.1-flash",
+      "inputTokens": 5448,
+      "outputTokens": 1409,
+      "usageSource": "provider",
+      "usagePoints": 185,
+      "estimatedCostUsd": 0.003021,
+      "finishReason": "stop",
+      "isComplete": true,
+      "markdownValid": true,
+      "duplicateRemovedCount": 1,
+      "goldenInsightCount": 0,
+      "groundingPassed": true,
+      "validCardIntegrity": true,
+      "ungroundedClaimsCount": 0,
+      "groundingIssues": [],
+      "qualityAutoScore": 93,
+      "title": "Giải mã động lực tình cảm & điểm mập mờ",
+      "overview": "Trải bài cho thấy tương tác giữa bạn và người mới quen đang ở giai đoạn \"khởi động có chủ đích nhưng chưa ngã ngũ\": bạn ấy có hành động cụ thể (rủ ăn sáng, hỏi thăm công việc), còn bạn đang giữ được sự tỉnh táo đáng quý — không cuốn theo hào hứng ban đầu. Câu trả lời ngắn gọn: đây là mức quan tâm thật, nhưng chưa đủ dữ kiện để gọi là \"thiện chí tìm hiểu nghiêm túc\"; một tháng tới là khoảng thời gian hợp lý để quan sát độ nhất quán.",
+      "goldenInsights": [],
+      "sectionsSummary": [
+        {
+          "title": "Nhịp kết nối với người mới hiện tại",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Chủ động có kiến tạo: Nhà Ảo Thuật cho thấy bạn ấy không ngồi chờ — những lời rủ ăn sáng sau buổi chạy là hành động cụ thể, không chỉ lời nói suông. Đây là dấu hiệu tích cực ở bề mặt.",
+            "Hào hứng ban đầu ≠ đầu tư lâu dài: Ảo Thuật giỏi khởi đầu bằng sự khéo léo và hấp dẫn, nhưng lá này chưa nói lên chiều sâu. Sự im ắng 1–2 ngày khi bận dự án là bình thường ở giai đoạn 3 tuần; điều cần xem là sau đó bạn ấy có chủ động nối lại nhịp hay để bạn phải \"khơi\" trước."
+          ]
+        },
+        {
+          "title": "Điểm cần quan sát khi tìm hiểu",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Tính nhất quán sau cao điểm: Khi sự hào hứng vài tuần đầu lắng xuống, bạn ấy còn giữ được nhịp hỏi thăm, còn nhớ chi tiết bạn kể (deadline, sở thích) hay chỉ tương tác khi rảnh rỗi?",
+            "Chất lượng câu hỏi: Xã giao lịch sự hỏi \"dạo này sao rồi\"; thiện chí thật hỏi tiếp, nhớ và phản hồi điều bạn đã nói trước đó."
+          ]
+        },
+        {
+          "title": "Khả năng tiến triển",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Nếu giữ nhịp hiện tại: Bảy Tiền cho thấy mối quan hệ này tiến theo kiểu \"gieo rồi chờ\" — chậm, nhưng có nền. Sau khoảng một tháng, hai bên sẽ tự nhiên có đủ chất liệu để quyết định có mở rộng hay không.",
+            "Rủi ro lệch kỳ vọng: Nếu bạn đầu tư cảm xúc nhanh hơn tốc độ bạn ấy thể hiện bằng hành động, khoảng cách sẽ thành nguồn căng thẳng — điều mà hiện tại bạn đang tránh được rất tốt."
+          ]
+        },
+        {
+          "title": "Gợi ý thực tế",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Giữ nhịp 1:1: Bạn chủ động trước một lần, để bạn ấy chủ động lần kế. Không cần đếm từng tin nhắn, chỉ cần nhận ra xu hướng chung sau 2–3 tuần.",
+            "Đặt câu hỏi mở một lần: Thay vì đoán, hãy hỏi tự nhiên kiểu \"cuối tuần này ngoài chạy bộ bạn có kế hoạch gì chưa?\" — cách bạn ấy trả lời (rủ tiếp, hay chỉ kể) là dữ kiện thật, không phải suy diễn."
+          ]
+        },
+        {
+          "title": "Điểm sáng cốt lõi",
+          "bulletCount": 0,
+          "sampleBullets": []
+        }
+      ]
+    },
+    {
+      "id": "LIVE-16",
+      "topic": "followup_correction",
+      "ok": true,
+      "questionChars": 104,
+      "cards": [
+        "swords-01:upright",
+        "cups-02:upright",
+        "major-12:upright"
+      ],
+      "intentPrimary": "crush_love",
+      "relationshipState": "new_person_present",
+      "responseTimeMs": 7321,
+      "modelReported": "deepseek-v4.1-flash",
+      "inputTokens": 3424,
+      "outputTokens": 586,
+      "usageSource": "provider",
+      "usagePoints": 97,
+      "estimatedCostUsd": 0.001569,
+      "finishReason": "stop",
+      "isComplete": true,
+      "markdownValid": true,
+      "duplicateRemovedCount": 0,
+      "goldenInsightCount": 1,
+      "groundingPassed": true,
+      "validCardIntegrity": true,
+      "ungroundedClaimsCount": 0,
+      "groundingIssues": [],
+      "qualityAutoScore": 98,
+      "title": "Giải mã động lực tình cảm & điểm mập mờ",
+      "overview": "Mình ghi nhận rõ phần đính chính: đây là bạn mới quen ở công ty, không phải người cũ — nên lá cuối sẽ được đọc lại đúng bối cảnh \"mới tìm hiểu\", không gán bất kỳ hàm ý gắn bó cũ nào.",
+      "goldenInsights": [
+        "Lá cuối không nói \"nên hay không nên\", mà nói: hãy cho mình quyền quan sát chậm rãi — với một người mới quen, thời gian và sự nhất quán sẽ trả lời rõ hơn bất kỳ phán đoán vội vàng nào."
+      ],
+      "sectionsSummary": [
+        {
+          "title": "Dẫn chứng từ trải bài hiện tại",
+          "bulletCount": 3,
+          "sampleBullets": [
+            "Người Treo Ngược (Xuôi) — nhìn lại từ góc khác, không phải chờ người cũ quay về: Lá này nói về việc chủ động tạm dừng để đổi góc nhìn, chứ không phải về quá khứ. Với một người mới quen, nó gợi ý bạn đừng vội \"chốt\" xem hai người có hợp hay không chỉ từ vài lần trò chuyện dễ chịu. Cứ để mối quan hệ tự bộc lộ nhịp của nó, thay vì kéo nó về đích sớm.",
+            "Hai Cốc (Xuôi) — nền tảng hiện tại khá thuận: Đây là lá của trao đổi hai chiều, cả hai cùng mở lòng tương đối cân bằng. Ở giai đoạn mới quen, đây là tín hiệu tốt cho việc tìm hiểu tiếp, nhưng nó phản ánh tương tác đang diễn ra, chưa phải lời hứa về tương lai."
+          ]
+        },
+        {
+          "title": "Điểm sáng cốt lõi",
+          "bulletCount": 0,
+          "sampleBullets": []
+        }
+      ]
+    }
+  ]
+}

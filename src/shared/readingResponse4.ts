@@ -624,6 +624,9 @@ function buildSectionBlocks(
   return { summary, items, removed };
 }
 
+const LIMITATION_DISCLAIMER_RX =
+  /(?:trải bài|các lá bài|tarot)\s+(?:chỉ\s+phản\s+ánh|không\s+(?:thể\s+)?xác\s+định|không\s+thể\s+khẳng\s+định|không\s+thay\s+thế)|nằm\s+ngoài\s+phạm\s+vi|chỉ\s+mang\s+tính\s+(?:biểu\s+tượng|tham\s+khảo)|không\s+xác\s+định\s+danh\s+tính/i;
+
 function normalizeGoldenInsights(
   candidates: GoldenInsightItem[],
   seenBlocks: string[]
@@ -634,6 +637,8 @@ function normalizeGoldenInsights(
   for (const cand of candidates) {
     const cleanText = stripInlineMarkdown(cand.text).replace(/^[✦•\-–—\s]+/, '').trim();
     if (!cleanText || cleanText.length < 16) continue;
+    // Never render epistemic limitation disclaimers inside the champagne GoldenInsightCard
+    if (LIMITATION_DISCLAIMER_RX.test(cleanText)) continue;
 
     // Never repeat an exact sentence already shown in overview/sections or another golden card
     const isDup =
@@ -948,12 +953,12 @@ export function parseMarkdownOrJsonToStructured4(params: {
 
   // For multi-card readings with multi-paragraph prose (e.g. Offline Symbolic Engine) that lack
   // an explicit Golden Insight heading, promote the strongest closing synthesis paragraph ONLY if
-  // it is grounded and distinct from the remaining body (never duplicating body text).
+  // it is grounded, NOT an epistemic disclaimer, and distinct from the remaining body.
   if (goldenCandidates.length === 0 && params.drawnCards.length >= 2) {
     const rawParas = cleaned
       .split(/\n+/)
       .map((p) => stripInlineMarkdown(p).trim())
-      .filter((p) => p.length >= 35);
+      .filter((p) => p.length >= 35 && !LIMITATION_DISCLAIMER_RX.test(p) && !p.startsWith('#'));
     if (rawParas.length >= 3) {
       const candidatePara = rawParas[rawParas.length - 1];
       const candidateText =

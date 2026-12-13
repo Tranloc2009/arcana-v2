@@ -1,6 +1,6 @@
 {
   "version": "5.0.0",
-  "status": "LIVE API NOT VERIFIED",
+  "status": "LIVE_API_BATCH_VERIFIED_PENDING_HUMAN_REVIEW",
   "autoExecute": false,
   "requiresOwnerBudgetApproval": true,
   "targetProvider": "deepseek_ckey",

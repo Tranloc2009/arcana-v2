@@ -34,12 +34,13 @@ export const MIN_CORPUS_PASSAGES = 4;
 export const MAX_CORPUS_PASSAGES = 10;
 
 /**
- * Conservative local token estimator for Vietnamese + Latin prompt text (~3.2 chars/token).
- * Explicitly an estimate — never represented as an exact DeepSeek tokenizer count.
+ * Conservative local token estimator for accented Vietnamese + Latin prompt text (~2.0 chars/token,
+ * calibrated from real DeepSeek V4.1 Flash upstream usage telemetry).
+ * Explicitly an estimate — post-call billing always prefers actual provider `usage` metrics.
  */
 export function estimateVietnameseTokens(text: string): number {
   if (!text) return 0;
-  return Math.ceil(text.length / 3.2);
+  return Math.ceil(text.length / 2.0);
 }
 
 /**

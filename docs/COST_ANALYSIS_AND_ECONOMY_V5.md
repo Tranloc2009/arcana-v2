@@ -1,6 +1,10 @@
 # THE ARCANA 5.0 — SMART USAGE ECONOMY & COST ANALYSIS REPORT
 
-> **Lưu ý trung thực:** Các số liệu chi phí USD/VND dưới đây dựa trên **mức ước tính đơn giá tham chiếu cho DeepSeek** (`0.27 USD / 1M input tokens`, `1.10 USD / 1M output tokens`, tỷ giá quy đổi tham khảo `25.500 VND / USD`) để thiết kế hạn mức an toàn. Chi phí thực tế cần được đo lại từ `usage` thực của `deepseek-v4.1-flash` trên `https://api.xah.io/v1` sau khi chủ dự án duyệt chạy batch kiểm định live (`LIVE API NOT VERIFIED`).
+> **Cập nhật số liệu thực đo Live DeepSeek (`deepseek-v4.1-flash` · `https://api.xah.io/v1` · 16 tình huống đại diện):**  
+> - Upstream có trả đầy đủ `usage` (`usageReported = true`).  
+> - Trung bình thực đo ở chế độ `Tiêu chuẩn`: **`4.255` input tokens / `1.090` output tokens** (độ trễ TB `11.5s`), tương đương **`144` AI Usage Points** theo công thức `(in + 4×out)/60` (follow-up `LIVE-16`: `97` điểm; bài dài 1.260 ký tự `LIVE-15`: `185` điểm).  
+> - Tổng chi phí tham chiếu cho 17 calls (1 probe + 16 ca): **`USD 0.037572`** (~`958đ` tổng, ~`60đ`/trải bài ở mức giá tham chiếu `0.27 / 1.10 USD per 1M`).  
+> - Đã hiệu chỉnh hệ số ước tính tiếng Việt (`~2.0 chars/token`) trong `tokenBudgetManager.ts` để giữ input gọn hơn ở chế độ `Tiêu chuẩn`. Chủ dự án vẫn có thể điều chỉnh `divisor` (ví dụ `60 -> 75`) hoặc `fiveHourLimit` trực tiếp trong Admin Dashboard nếu muốn Free user dùng được 2 trải bài `Tiêu chuẩn` trong cùng cửa sổ 5 giờ.
 
 ---
 

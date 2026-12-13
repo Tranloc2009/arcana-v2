@@ -19,7 +19,7 @@ Chỉ sử dụng các trạng thái phản ánh đúng kiểm chứng thực t�
 | Mega Training Dataset (1.200) + 240 Preference Pairs + 5.000 `fast-check` | `IMPLEMENTED` · `TESTED LOCALLY` | `server/qaMegaSuite.test.ts` PASS — 720/240/240 tách theo group (0 overlap), Holdout Intent Accuracy ≥ 95%, 0 nhầm `người mới`, 5.000 property cases |
 | Consumer UI (Guest-First, 3D Room, Welcome Preview + LoginUnlockCard, Usage Dashboard, 6 Trang Pháp lý) | `IMPLEMENTED` · `TESTED LOCALLY` · `VERIFIED IN BROWSER` | Desktop 1280×800 & Mobile 390×844 Browser QA PASS (0 lỗi console, xác minh đầy đủ luồng Guest → Welcome Preview không lộ full text → Đăng ký miễn phí & Mở khóa 0 chi phí → Usage Dashboard 0/150 & 0/200 → Nâng cấp ARCANA PLUS 39.000đ → 800/2.500) |
 | Smart Usage Economy (Catalog V2, Token-Based Formula, 5H + Weekly ICT Dual Limits, Atomic Quota, Admin Economy) | `IMPLEMENTED` · `TESTED LOCALLY` · `VERIFIED IN BROWSER` | `migrations/002_smart_usage_economy.sql`, `server/smartUsageEconomy.test.ts` + `server/commerceAndSecurity.test.ts` (99/99 tests PASS, race-safe atomic reservation/settlement/refund, 13 Admin RBAC routes) |
-| DeepSeek Live Cloud AI (`deepseek-v4.1-flash` via `https://api.xah.io/v1`) | **`LIVE API NOT VERIFIED`** | Chưa cấu hình `CKEY_API_KEY`; 0 request trả phí được gọi tự động. Đã chuẩn bị sẵn `knowledge/evaluation/live-eval-batch-16.json` (`autoExecute: false`) chờ chủ dự án duyệt ngân sách |
+| DeepSeek Live Cloud AI (`deepseek-v4.1-flash` via `https://api.xah.io/v1`) | **`IMPLEMENTED` · `LIVE ROUTE VERIFIED (16/16)` · `HUMAN REVIEW PENDING`** | Đã kiểm chứng live (key nạp RAM, không lưu Git): probe `2.015 ms` (`usageReported=true`), **16/16 PASS**, 16/16 hoàn chỉnh, 16/16 Grounding PASS, avg `94.5/100`, avg `4.255 in / 1.090 out` (~`144` pts · ~`60đ`/lượt theo đơn giá tham chiếu). Xem [LIVE_API_EVALUATION_REPORT_V5.md](./LIVE_API_EVALUATION_REPORT_V5.md) |
 | PayOS Live Real-Money Payment (`@payos/node`) | **`PAYMENT NOT VERIFIED`** | `PAYOS_LIVE_ENABLED="false"` (dùng `payos_mock_staging` có xác minh chữ ký HMAC-SHA256 và ACID ledger giống luồng thật; chưa chạy giao dịch tiền thật qua tài khoản merchant PayOS) |
 | Pháp lý, Thuế, Điều khoản Thương mại & Bản quyền Tài nguyên | **`LEGAL REVIEW REQUIRED`** | Trang pháp lý đã triển khai minh bạch không bịa mã số thuế/pháp nhân; bắt buộc chủ dự án xác minh Checklist Mục 5 trước khi thu tiền thật |
 | Tổng thể Môi trường Staging | **`READY FOR STAGING`** | Sẵn sàng deploy Staging với Cloud Run + Managed PostgreSQL + Mock PayOS (`PAYOS_LIVE_ENABLED=false`) |
@@ -36,7 +36,7 @@ Chỉ sử dụng các trạng thái phản ánh đúng kiểm chứng thực t�
 | Property-Based Testing (`fast-check`) | **5.000 / 5.000 PASS** | Biến thể phủ định, đại từ, teen code, mốc thời gian, thứ tự mệnh đề, đính chính |
 | Holdout Intent Benchmark (240 cases độc lập) | **≥ 95% PASS** | `0` lỗi nhầm `người mới` thành `future_partner`, `0` rò rỉ group/corpus giữa dev & holdout |
 | Production Build (`npm run build`) | **PASS** | `corpus:verify` PASS + Vite build thành công (`~2.1s`), font tiếng Việt cục bộ (`@fontsource`), `0` phụ thuộc CDN ngoài |
-| Browser QA (`http://localhost:3005`, `NODE_ENV=production`) | **PASS** | Desktop 1280×800 & Mobile 390×844 · `0` console/page errors · Offline 3-card + follow-up không popup · Register + Staging PayOS Webhook (`0 -> 3 lượt`) + Reload cookie persistence · Hybrid fallback giữ nguyên `3 lượt` · 6 trang Pháp lý hiển thị chuẩn |
+| Live DeepSeek CKEY Batch (16 tình huống đại diện) | **16 / 16 PASS** | Probe `2.015 ms`, 16/16 hoàn chỉnh (0 cắt ngắn), 16/16 Grounding PASS, 16/16 Markdown hợp lệ, avg `4.255 in / 1.090 out` (`144` điểm · tổng 17 calls ~`USD 0.0376` / `~958đ`). Chờ chủ dự án duyệt ngôn ngữ (**Human Review**) |
 
 > **Lưu ý trung thực về chất lượng ngôn ngữ (§34):** Con số **≥ 95%** ở trên chỉ áp dụng cho **Intent Accuracy trên tập holdout có nhãn tự động**. Độ tự nhiên, chiều sâu Tarot và cảm giác đồng cảm của lời giải DeepSeek thực tế **CHƯA ĐƯỢC XÁC MINH** (`LIVE API NOT VERIFIED`) cho đến khi chủ dự án duyệt chạy batch 16 tình huống thật (`knowledge/evaluation/live-eval-batch-16.json`) và đánh giá bởi con người (human review).
 
@@ -56,7 +56,7 @@ Chỉ sử dụng các trạng thái phản ánh đúng kiểm chứng thực t�
 - [x] Không có lỗi nội dung lặp trong fixture (Single Source of Truth `StructuredReading4` deduplication).
 - [x] Offline và Phiên riêng tư gọi **0** inference API request.
 - [x] Hybrid reading / follow-up giới hạn tối đa **1** API request/lượt (0 auto-retry).
-- [ ] **CHƯA XÁC MINH (`LIVE API NOT VERIFIED`):** Đánh giá chất lượng lời giải thật của `deepseek-v4.1-flash` trên 16 tình huống đại diện kèm human review và đo chi phí thực tế USD/lượt.
+- [x] **ĐÃ KIỂM CHỨNG ROUTE & KỸ THUẬT (`LIVE ROUTE VERIFIED · HUMAN REVIEW PENDING`):** Đã chạy batch 16 tình huống thật trên `deepseek-v4.1-flash` (`https://api.xah.io/v1`) — 16/16 PASS, 16/16 không cắt ngắn, 16/16 Grounding PASS, avg `4.255 in / 1.090 out` (`~60đ`/lượt tham chiếu); chờ chủ dự án duyệt văn phong trong `docs/LIVE_API_EVALUATION_REPORT_V5.md` và xác nhận điều khoản thương mại CKEY.
 - [ ] **CHƯA XÁC MINH (`PAYMENT NOT VERIFIED`):** Giao dịch VietQR thật qua tài khoản PayOS Merchant + đối soát webhook thực tế trên HTTPS Staging.
 
 ---
