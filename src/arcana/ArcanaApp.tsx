@@ -31,6 +31,10 @@ import {
   Sparkles,
   WifiOff,
   AlertTriangle,
+  Crown,
+  User,
+  Scale,
+  Home,
 } from "lucide-react";
 import "@fontsource/cormorant-garamond/latin-500.css";
 import "@fontsource/cormorant-garamond/vietnamese-500.css";
@@ -62,9 +66,19 @@ import {
   download,
   share,
 } from "./services";
-import { fetchApiStatus, fetchCkeyConfig } from "../lib/apiClient";
-import { CkeySettingsSection } from "../components/CkeySettingsSection";
-import { DeveloperIntelligencePanel } from "../components/DeveloperIntelligencePanel";
+import { fetchApiStatus } from "../lib/apiClient";
+import {
+  fetchConsumerPublicConfig,
+  fetchCurrentAuth,
+  type ConsumerAuthState,
+  type ConsumerPublicConfig,
+} from "../lib/commercialClient";
+import {
+  AccountPanel,
+  LegalPanel,
+  PricingPanel,
+  type LegalTopicId,
+} from "../components/CommercialPanels";
 import { PremiumReadingView } from "../components/PremiumReadingView";
 import { HybridDeveloperLabModal } from "../hybrid/HybridDeveloperLabModal";
 import {
@@ -96,9 +110,44 @@ const defaults = {
   style: 0,
   depth: 1,
   reverse: true,
-  light: false,
+  light:
+    typeof window !== "undefined" &&
+    (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ||
+      ((navigator.hardwareConcurrency || 8) <= 4 && window.innerWidth <= 768)),
   vol: [34, 12, 0, 48],
 };
+
+const QUICK_TOPIC_STARTERS: Array<{
+  label: string;
+  spread: string;
+  prompt: string;
+}> = [
+  {
+    label: "Người mới & Tìm hiểu",
+    spread: "Tình yêu",
+    prompt: "Mình đang nhắn tin và tìm hiểu một người mới quen gần đây, kết nối này có dấu hiệu chân thành không?",
+  },
+  {
+    label: "Người yêu tương lai",
+    spread: "Người yêu tương lai",
+    prompt: "Người yêu tương lai của mình mang năng lượng, tính cách và bối cảnh gặp gỡ như thế nào?",
+  },
+  {
+    label: "Học tập & Thi cử",
+    spread: "Học tập",
+    prompt: "Bức tranh học tập hiện tại của mình đang có điểm mạnh và rào cản nào cần điều chỉnh?",
+  },
+  {
+    label: "Công việc",
+    spread: "Sự nghiệp",
+    prompt: "Trạng thái công việc hiện tại của mình có cơ hội và rủi ro nào cần kiểm chứng trước khi quyết định?",
+  },
+  {
+    label: "Định hướng bản thân",
+    spread: "Ba lá",
+    prompt: "Giai đoạn sắp tới mình nên ưu tiên điều gì để giữ sự rõ ràng và vững vàng hơn?",
+  },
+];
 async function installContent() {
   const d = await db;
   for (const [i, suit] of suits.entries()) {
@@ -277,10 +326,15 @@ export function ArcanaApp() {
     loadSavedHybridSettings(),
   );
   const [telemetry, setTelemetry] = S<ConnectionTelemetry>(INITIAL_TELEMETRY);
-  const [ckeyConfig, setCkeyConfig] = S<CkeyProviderConfigSnapshot | null>(null);
-  // Admin session token stays strictly in React memory — NEVER written to localStorage/sessionStorage
-  const [adminToken, setAdminToken] = S<string | null>(null);
-  const [adminAuthenticated, setAdminAuthenticated] = S(false);
+  const [publicConfig, setPublicConfig] = S<ConsumerPublicConfig | null>(null);
+  const [auth, setAuth] = S<ConsumerAuthState>({
+    authenticated: false,
+    user: null,
+    csrfToken: null,
+    entitlement: null,
+    isAdmin: false,
+  });
+  const [legalTopic, setLegalTopic] = S<LegalTopicId>("limits");
   const [corpusReport, setCorpusReport] = S<CorpusImportReport | null>(null);
   const [availableModels, setAvailableModels] = S<ModelOption[]>(
     INITIAL_TELEMETRY.availableModels,
@@ -311,31 +365,33 @@ export function ArcanaApp() {
   E(() => {
     if (privateMode) return;
     let active = true;
-    fetchApiStatus()
-      .then((res) => {
-        if (!active) return;
-        setTelemetry(res.telemetry);
-        if (res.telemetry.ckey) setCkeyConfig(res.telemetry.ckey);
-        setCorpusReport(res.corpusReport);
-        if (res.telemetry.availableModels?.length) {
-          setAvailableModels(res.telemetry.availableModels);
-        }
+    fetchConsumerPublicConfig()
+      .then((cfg) => {
+        if (active) setPublicConfig(cfg);
       })
-      .catch(() => {
-        // Server status optional; offline mode remains available
-      });
-    fetchCkeyConfig(adminToken)
-      .then((res) => {
+      .catch(() => {});
+    fetchCurrentAuth()
+      .then((st) => {
         if (!active) return;
-        setCkeyConfig(res.config);
-        setAdminAuthenticated(Boolean(res.adminAuthenticated));
-        if (res.telemetry) setTelemetry(res.telemetry);
+        setAuth(st);
+        if (st.isAdmin) {
+          fetchApiStatus()
+            .then((res) => {
+              if (!active || !res.telemetry) return;
+              setTelemetry(res.telemetry);
+              if (res.corpusReport) setCorpusReport(res.corpusReport);
+              if (res.telemetry.availableModels?.length) {
+                setAvailableModels(res.telemetry.availableModels);
+              }
+            })
+            .catch(() => {});
+        }
       })
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, [privateMode, panel === "Cài đặt", adminToken]);
+  }, [privateMode]);
 
   const worker = useRef<Worker | null>(null),
     abortController = useRef<AbortController | null>(null),
@@ -805,6 +861,7 @@ export function ArcanaApp() {
         },
       );
 
+    const idempotencyKey = `arc_${crypto.randomUUID()}`;
     const outcome = await executeAdaptedReading(
       {
         session: data,
@@ -812,7 +869,8 @@ export function ArcanaApp() {
         isClarifierUpdate,
         privateMode: privacy.current || privateMode,
         engineSettings: effectiveEngineSettings,
-        adminToken,
+        csrfToken: auth.csrfToken,
+        idempotencyKey,
         signal: controller.signal,
       },
       {
@@ -845,6 +903,12 @@ export function ArcanaApp() {
     }
 
     if (outcome.telemetry) setTelemetry(outcome.telemetry);
+    if (outcome.entitlement) {
+      setAuth((prev) => ({ ...prev, entitlement: outcome.entitlement ?? prev.entitlement }));
+    }
+    if (outcome.turnRefundedNoticeVi) {
+      tell(outcome.turnRefundedNoticeVi);
+    }
     if (outcome.memoryError) {
       tell("Bộ nhớ không khả dụng. Lượt này chỉ dùng thông tin trong phiên.");
     }
@@ -1025,32 +1089,56 @@ export function ArcanaApp() {
               <MoonStar />
               THE ARCANA
             </button>
-            <nav>
+            <nav aria-label="Điều hướng chính">
               {[
-                ["Trải bài", Layers],
-                ["Hôm nay", Sun],
+                ["Trang chủ", Home],
+                ["Xem Tarot", Layers],
                 ["Nhật ký", BookOpen],
-                ["Thư viện", Library],
-              ].map(([label, Icon], i) => (
-                <button
-                  key={i}
-                  className={
-                    (i === 0 && !daily) || (i === 1 && daily) ? "active" : ""
-                  }
-                  onClick={() =>
-                    i === 0 ? reset() : i === 1 ? today() : open(String(label))
-                  }
-                >
-                  <Icon />
-                  {String(label)}
-                </button>
-              ))}
+                ["Gói dịch vụ", Crown],
+                [
+                  auth.authenticated && auth.entitlement
+                    ? `Tài khoản (${auth.entitlement.remainingTurns})`
+                    : "Tài khoản",
+                  User,
+                ],
+              ].map(([label, Icon], i) => {
+                const isActive =
+                  (i === 0 && home && !panel) ||
+                  (i === 1 && !home && !panel) ||
+                  (i === 2 && panel === "Nhật ký") ||
+                  (i === 3 && panel === "Gói dịch vụ") ||
+                  (i === 4 && panel === "Tài khoản");
+                return (
+                  <button
+                    key={i}
+                    className={isActive ? "active" : ""}
+                    onClick={() => {
+                      if (i === 0) reset();
+                      else if (i === 1) {
+                        if (home) open("Kiểu trải bài");
+                        else B("");
+                      } else if (i === 2) open("Nhật ký");
+                      else if (i === 3) open("Gói dịch vụ");
+                      else open("Tài khoản");
+                    }}
+                  >
+                    <Icon />
+                    {String(label)}
+                  </button>
+                );
+              })}
             </nav>
             <div className="tools">
-              <button aria-label="Âm thanh" onClick={toggle}>
+              <button aria-label="Lá bài hôm nay" title="Lá bài hôm nay" onClick={() => today()}>
+                <Sun />
+              </button>
+              <button aria-label="Thư viện 78 lá" title="Thư viện 78 lá" onClick={() => open("Thư viện")}>
+                <Library />
+              </button>
+              <button aria-label="Âm thanh" title="Âm thanh" onClick={toggle}>
                 {sound ? <Volume2 /> : <VolumeX />}
               </button>
-              <button aria-label="Cài đặt" onClick={() => open("Cài đặt")}>
+              <button aria-label="Cài đặt" title="Cài đặt" onClick={() => open("Cài đặt")}>
                 <Settings2 />
               </button>
             </div>
@@ -1061,6 +1149,21 @@ export function ArcanaApp() {
                 <span />✦<span />
               </div>
               <h1>Bạn muốn hỏi điều gì?</h1>
+              <div className="arcana-quick-topics" aria-label="Gợi ý chủ đề nhanh">
+                {QUICK_TOPIC_STARTERS.map((item) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    className="arcana-topic-chip"
+                    onClick={() => {
+                      A(item.spread);
+                      if (!q.trim()) Q(item.prompt);
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
               <div className="field">
                 <Feather />
                 <textarea
@@ -1091,6 +1194,55 @@ export function ArcanaApp() {
                     : ""}
                 </small>
               </div>
+              <div className="arcana-mode-bar" role="group" aria-label="Chế độ luận giải">
+                <button
+                  type="button"
+                  className={
+                    privateMode || hybridSettings.engineMode === "offline"
+                      ? "arcana-mode-pill is-active"
+                      : "arcana-mode-pill"
+                  }
+                  onClick={() => updateHybridSettings({ engineMode: "offline" })}
+                >
+                  <WifiOff size={14} /> Offline miễn phí (0đ)
+                </button>
+                <button
+                  type="button"
+                  disabled={privateMode}
+                  className={
+                    !privateMode && hybridSettings.engineMode === "hybrid_ai"
+                      ? "arcana-mode-pill is-active"
+                      : "arcana-mode-pill"
+                  }
+                  onClick={() => {
+                    if (privateMode) {
+                      tell("Phiên riêng tư luôn chạy Offline trên thiết bị.");
+                      return;
+                    }
+                    updateHybridSettings({
+                      engineMode: "hybrid_ai",
+                      provider: "deepseek_ckey",
+                    });
+                  }}
+                >
+                  <Sparkles size={14} /> Hybrid AI
+                  <span className="arcana-turns-chip">
+                    {auth.authenticated && auth.entitlement
+                      ? `${auth.entitlement.remainingTurns} lượt`
+                      : "1 lượt/phiên"}
+                  </span>
+                </button>
+              </div>
+              {!privateMode && hybridSettings.engineMode === "hybrid_ai" && (
+                <p className="arcana-hybrid-disclosure">
+                  Chế độ Hybrid AI gửi nội dung câu hỏi và lá bài phiên này qua dịch vụ AI bên ngoài (1 lượt/phiên).
+                  {!auth.authenticated
+                    ? " Đăng nhập trong mục Tài khoản hoặc dùng Offline miễn phí bất kỳ lúc nào."
+                    : auth.entitlement && auth.entitlement.remainingTurns < 1
+                      ? " Bạn đang có 0 lượt — có thể dùng Offline miễn phí hoặc xem Gói dịch vụ."
+                      : ""}
+                </p>
+              )}
               <div className="controls">
                 <button
                   className="select"
@@ -1198,30 +1350,25 @@ export function ArcanaApp() {
                     hybridSettings.engineMode,
                     privateMode,
                   );
-                  const badgeText = latestMeta
-                    ? latestMeta.providerLabel
-                    : resolved.forcedByPrivacy
-                      ? "Riêng tư · Offline trên thiết bị"
-                      : resolved.effectiveMode === "offline"
-                        ? "OFFLINE INTELLIGENCE · Trên thiết bị"
-                        : hybridSettings.provider === "mock"
-                          ? `Mock Mode (Mô phỏng) · ${resolved.effectiveMode === "hybrid_ai" ? "Hybrid AI" : "AI Only"}`
-                          : hybridSettings.provider === "deepseek_ckey"
-                            ? `DeepSeek (${hybridSettings.model}) · ${resolved.effectiveMode === "hybrid_ai" ? "DEEPSEEK HYBRID" : "DEEPSEEK AI ONLY"}`
-                            : `Gemini API (${hybridSettings.model}) · ${resolved.effectiveMode === "hybrid_ai" ? "Hybrid AI" : "AI Only"}`;
+                  const badgeText = resolved.forcedByPrivacy
+                    ? "Riêng tư · Offline trên thiết bị"
+                    : resolved.effectiveMode === "offline" || latestMeta?.isOffline
+                      ? "Chế độ Offline · Miễn phí trên thiết bị"
+                      : "ARCANA Hybrid AI";
                   return (
                     <div className="hybrid-badge">
                       <span className="hybrid-badge-left">
                         {resolved.forcedByPrivacy ||
-                        resolved.effectiveMode === "offline" ? (
+                        resolved.effectiveMode === "offline" ||
+                        latestMeta?.isOffline ? (
                           <WifiOff />
                         ) : (
                           <Sparkles />
                         )}
                         <span className="hybrid-badge-text">{badgeText}</span>
                       </span>
-                      {latestMeta?.responseTimeMs ? (
-                        <small>{latestMeta.responseTimeMs}ms</small>
+                      {auth.authenticated && auth.entitlement ? (
+                        <small>{auth.entitlement.remainingTurns} lượt AI</small>
                       ) : null}
                     </div>
                   );
@@ -1255,25 +1402,6 @@ export function ArcanaApp() {
                               onSelectFollowUp={(suggestion) => ask(suggestion)}
                               compact
                             />
-                          )}
-                          {tMeta?.meta && (
-                            <details className="hybrid-meta-box">
-                              <summary>
-                                Thông số Hybrid AI ·{" "}
-                                {tMeta.meta.grounding?.passed
-                                  ? "Grounding Đạt"
-                                  : "Kiểm tra Grounding"}
-                                {tMeta.meta.v4Telemetry?.qualityEvaluation
-                                  ? ` · Điểm tự đánh giá ${tMeta.meta.v4Telemetry.qualityEvaluation.totalScore}/100`
-                                  : ""}
-                                {tMeta.meta.hybrid
-                                  ? ` · ${tMeta.meta.hybrid.usedCorpusIds.length} corpus hits`
-                                  : ""}
-                              </summary>
-                              <div className="arcana-dev-panel">
-                                <DeveloperIntelligencePanel meta={tMeta.meta} />
-                              </div>
-                            </details>
                           )}
                         </React.Fragment>
                       );
@@ -1311,17 +1439,12 @@ export function ArcanaApp() {
                                 })
                               }
                             >
-                              Đọc bằng Offline
+                              Đọc bằng Offline miễn phí
                             </button>
                             <button
-                              onClick={() => {
-                                updateHybridSettings({ provider: "mock" });
-                                interpret(readingError.pendingText, {
-                                  provider: "mock",
-                                });
-                              }}
+                              onClick={() => open("Gói dịch vụ")}
                             >
-                              Chuyển Mock Mode
+                              Xem gói lượt Hybrid AI
                             </button>
                           </>
                         )}
@@ -1421,10 +1544,21 @@ export function ArcanaApp() {
               <button onClick={() => Hide(true)}>Ẩn giao diện</button>
             ) : (
               home && (
-                <button onClick={() => open("Cài đặt")}>
-                  <LockKeyhole />
-                  {privateMode ? "Phiên riêng tư" : "Dữ liệu lưu trên thiết bị"}
-                </button>
+                <div className="arcana-footer-links">
+                  <button
+                    onClick={() => {
+                      setLegalTopic("limits");
+                      open("Pháp lý & Hỗ trợ");
+                    }}
+                  >
+                    <Scale />
+                    Giới hạn &amp; Pháp lý
+                  </button>
+                  <button onClick={() => open("Cài đặt")}>
+                    <LockKeyhole />
+                    {privateMode ? "Phiên riêng tư" : "Dữ liệu lưu trên thiết bị"}
+                  </button>
+                </div>
               )
             )}
           </footer>
@@ -1486,82 +1620,101 @@ export function ArcanaApp() {
             )}
           </>,
         )}
+      {panel === "Gói dịch vụ" &&
+        popup(
+          "Gói dịch vụ THE ARCANA",
+          <PricingPanel
+            publicConfig={publicConfig}
+            auth={auth}
+            onRequireAuth={() => open("Tài khoản")}
+            onEntitlementUpdated={(ent) =>
+              setAuth((prev) => ({ ...prev, entitlement: ent }))
+            }
+            onOpenLegal={(topic) => {
+              setLegalTopic(topic);
+              open("Pháp lý & Hỗ trợ");
+            }}
+            onNotify={tell}
+          />,
+        )}
+      {panel === "Tài khoản" &&
+        popup(
+          "Tài khoản & Quyền riêng tư",
+          <AccountPanel
+            auth={auth}
+            publicConfig={publicConfig}
+            onAuthChange={(next) => setAuth(next)}
+            onOpenPricing={() => open("Gói dịch vụ")}
+            onOpenLegal={(topic) => {
+              setLegalTopic(topic);
+              open("Pháp lý & Hỗ trợ");
+            }}
+            onOpenAdminLab={
+              auth.isAdmin
+                ? () => {
+                    B("");
+                    setLabOpen(true);
+                  }
+                : undefined
+            }
+            onNotify={tell}
+          />,
+        )}
+      {panel === "Pháp lý & Hỗ trợ" &&
+        popup(
+          "Thông tin pháp lý & Hỗ trợ",
+          <LegalPanel
+            topic={legalTopic}
+            onSelectTopic={(t) => setLegalTopic(t)}
+          />,
+        )}
       {panel === "Cài đặt" &&
         popup(
           panel,
           <>
             <p>
-              THE ARCANA — Hybrid Edition kết hợp phòng bài 3D nguyên bản với AI
-              Hybrid (Corpus 10K + Tâm lý) hoặc chạy hoàn toàn Offline trên
-              thiết bị. Bài Tarot dùng để suy ngẫm, không tiên tri hay đọc suy
-              nghĩ.
+              THE ARCANA kết hợp phòng trải bài Tarot 3D với chế độ Offline miễn
+              phí trên thiết bị và tùy chọn luận giải Hybrid AI. Bài Tarot dùng
+              để suy ngẫm biểu tượng, không tiên tri hay đọc suy nghĩ.
             </p>
-            <details className="packs" open>
-              <summary>
-                Trí tuệ luận giải &amp; API ·{" "}
-                {privateMode
-                  ? "OFFLINE (Phiên riêng tư)"
-                  : hybridSettings.engineMode === "offline"
-                    ? "OFFLINE INTELLIGENCE (Mặc định)"
-                    : hybridSettings.engineMode === "ai_only"
-                      ? hybridSettings.provider === "deepseek_ckey"
-                        ? "DEEPSEEK AI ONLY"
-                        : "AI ONLY"
-                      : hybridSettings.provider === "deepseek_ckey"
-                        ? "DEEPSEEK HYBRID"
-                        : "HYBRID AI"}
-              </summary>
-              {privateMode && (
-                <p className="text-[#e8ca92]">
-                  Phiên riêng tư đang bật: mọi lượt đọc bài đều chạy cục bộ bằng
-                  Offline Engine và tuyệt đối không gửi dữ liệu ra ngoài.
-                </p>
-              )}
-              <CkeySettingsSection
-                privateMode={privateMode}
-                hybridSettings={hybridSettings}
-                telemetry={telemetry}
-                ckeyConfig={ckeyConfig}
-                adminToken={adminToken}
-                adminAuthenticated={adminAuthenticated}
-                onAdminTokenChange={(nextToken) => {
-                  setAdminToken(nextToken);
-                  setAdminAuthenticated(Boolean(nextToken));
-                }}
-                onUpdateHybridSettings={updateHybridSettings}
-                onCkeyConfigChange={(cfg) => setCkeyConfig(cfg)}
-                onTelemetryChange={(next) => {
-                  setTelemetry(next);
-                  if (next.ckey) setCkeyConfig(next.ckey);
-                }}
-                onNotify={tell}
-              />
-              {corpusReport && (
-                <p className="text-xs opacity-85">
-                  Corpus 10K:{" "}
-                  <strong>
-                    {corpusReport.status === "CORPUS_READY"
-                      ? `CORPUS_READY (${corpusReport.loadedCoreEntries.toLocaleString("vi-VN")}/${corpusReport.expectedCoreEntries.toLocaleString("vi-VN")} đoạn · ${corpusReport.verifiedManifestFiles}/${corpusReport.totalManifestFiles} SHA-256)`
-                      : `CORPUS_NOT_AVAILABLE (${corpusReport.loadedCoreEntries}/${corpusReport.expectedCoreEntries})`}
-                  </strong>
-                </p>
-              )}
-              {!privateMode && (
+            <div className="arcana-settings-mode-box">
+              <strong>Chế độ luận giải mặc định</strong>
+              <div className="arcana-mode-bar">
                 <button
-                  className="line"
-                  onClick={() => {
-                    B("");
-                    setLabOpen(true);
-                  }}
+                  type="button"
+                  className={
+                    privateMode || hybridSettings.engineMode === "offline"
+                      ? "arcana-mode-pill is-active"
+                      : "arcana-mode-pill"
+                  }
+                  onClick={() => updateHybridSettings({ engineMode: "offline" })}
                 >
-                  <span className="inline-flex items-center gap-2">
-                    <FlaskConical />
-                    Mở Developer Lab · Corpus 10K &amp; A/B/C
-                  </span>
-                  <ChevronRight />
+                  <WifiOff size={14} /> Offline miễn phí
                 </button>
+                <button
+                  type="button"
+                  disabled={privateMode}
+                  className={
+                    !privateMode && hybridSettings.engineMode === "hybrid_ai"
+                      ? "arcana-mode-pill is-active"
+                      : "arcana-mode-pill"
+                  }
+                  onClick={() =>
+                    updateHybridSettings({
+                      engineMode: "hybrid_ai",
+                      provider: "deepseek_ckey",
+                    })
+                  }
+                >
+                  <Sparkles size={14} /> Hybrid AI
+                </button>
+              </div>
+              {privateMode && (
+                <small className="arcana-muted-note">
+                  Phiên riêng tư đang bật: mọi lượt đọc chạy 100% Offline trên thiết bị.
+                </small>
               )}
-            </details>
+            </div>
             {["Phong cách", "Độ dài"].map((n, i) => (
               <label key={n}>
                 {n}
@@ -1627,50 +1780,17 @@ export function ArcanaApp() {
               privateMode={privateMode}
               busy={busy}
             />
-            <details className="packs">
-              <summary>Kho tri thức · {packName || "Tích hợp sẵn"}</summary>
-              <p>
-                Chỉ nhập tệp JSON đã được kiểm duyệt. Gói hợp lệ sẽ thay thế gói
-                bổ sung trước đó trên thiết bị này.
-              </p>
-              <label>
-                {importing ? "Đang kiểm tra…" : "Nhập corpus JSON"}
-                <input
-                  type="file"
-                  accept=".json"
-                  disabled={importing}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) importPack(file);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-              {packName && (
-                <button
-                  disabled={importing}
-                  onClick={async () => {
-                    try {
-                      const t = (await db).transaction(
-                        ["contentMetadata", "contentPacks"],
-                        "readwrite",
-                      );
-                      await Promise.all([
-                        t.objectStore("contentMetadata").delete("external"),
-                        t.objectStore("contentPacks").delete("external"),
-                        t.done,
-                      ]);
-                      setPackName("");
-                    } catch {
-                      tell(storeError);
-                    }
-                  }}
-                >
-                  Gỡ gói bổ sung
-                </button>
-              )}
-            </details>
-            <p>{offline} · khoảng 11 MB</p>
+            <button
+              className="line"
+              onClick={() => {
+                setLegalTopic("terms");
+                open("Pháp lý & Hỗ trợ");
+              }}
+            >
+              Điều khoản, Bảo mật &amp; Giới hạn Tarot/AI
+              <ChevronRight />
+            </button>
+            <p>{offline}</p>
             <button
               className="line"
               onClick={async () => {
@@ -1911,28 +2031,30 @@ export function ArcanaApp() {
       )}
       {notice && <div role="status">{notice}</div>}
     </main>
-    <HybridDeveloperLabModal
-      open={labOpen}
-      onClose={() => setLabOpen(false)}
-      engineMode={hybridSettings.engineMode}
-      provider={hybridSettings.provider}
-      model={hybridSettings.model}
-      hybridDepth={hybridSettings.hybridDepth}
-      telemetry={telemetry}
-      corpusReport={corpusReport}
-      availableModels={availableModels}
-      geminiConsentGranted={geminiConsent}
-      onSelectEngineMode={(mode) => updateHybridSettings({ engineMode: mode })}
-      onSelectProvider={(provider) => updateHybridSettings({ provider })}
-      onSelectModel={(model) => updateHybridSettings({ model })}
-      onSelectHybridDepth={(hybridDepth) =>
-        updateHybridSettings({ hybridDepth })
-      }
-      onToggleGeminiConsent={(granted) => setGeminiConsent(granted)}
-      onCorpusReportUpdate={(report) => setCorpusReport(report)}
-      onTelemetryUpdate={(next) => setTelemetry(next)}
-      onModelsUpdate={(models) => setAvailableModels(models)}
-    />
+    {auth.isAdmin && labOpen && (
+      <HybridDeveloperLabModal
+        open={labOpen}
+        onClose={() => setLabOpen(false)}
+        engineMode={hybridSettings.engineMode}
+        provider={hybridSettings.provider}
+        model={hybridSettings.model}
+        hybridDepth={hybridSettings.hybridDepth}
+        telemetry={telemetry}
+        corpusReport={corpusReport}
+        availableModels={availableModels}
+        geminiConsentGranted={geminiConsent}
+        onSelectEngineMode={(mode) => updateHybridSettings({ engineMode: mode })}
+        onSelectProvider={(provider) => updateHybridSettings({ provider })}
+        onSelectModel={(model) => updateHybridSettings({ model })}
+        onSelectHybridDepth={(hybridDepth) =>
+          updateHybridSettings({ hybridDepth })
+        }
+        onToggleGeminiConsent={(granted) => setGeminiConsent(granted)}
+        onCorpusReportUpdate={(report) => setCorpusReport(report)}
+        onTelemetryUpdate={(next) => setTelemetry(next)}
+        onModelsUpdate={(models) => setAvailableModels(models)}
+      />
+    )}
     </>
   );
 }

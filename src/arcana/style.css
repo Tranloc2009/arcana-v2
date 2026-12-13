@@ -1568,3 +1568,393 @@ main.arcana-shell .resume {
 }
 
 
+
+
+/* ==========================================================================
+   THE ARCANA 5.0 — COMMERCIAL CONSUMER EDITION STYLES
+   ========================================================================== */
+.arcana-quick-topics {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  max-width: 640px;
+}
+.arcana-topic-chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #d9bd8340;
+  background: rgba(20, 14, 31, 0.72);
+  color: #e6d7bd;
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+.arcana-topic-chip:hover {
+  border-color: var(--gold);
+  background: rgba(217, 189, 131, 0.14);
+  color: #fff6e5;
+}
+.arcana-mode-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 10px 0 6px;
+}
+.arcana-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid #d9bd8338;
+  background: rgba(16, 11, 25, 0.78);
+  color: #d6c7ae;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.arcana-mode-pill.is-active {
+  border-color: var(--gold);
+  background: rgba(217, 189, 131, 0.18);
+  color: #fff4dd;
+  font-weight: 600;
+}
+.arcana-mode-pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.arcana-turns-chip {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(217, 189, 131, 0.18);
+  color: var(--gold);
+  font-size: 11px;
+}
+.arcana-hybrid-disclosure {
+  font-size: 11.5px;
+  color: #d6c7ae;
+  opacity: 0.88;
+  max-width: 560px;
+  text-align: center;
+  margin: 2px auto 8px;
+  line-height: 1.5;
+}
+.arcana-footer-links {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.arcana-commercial-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.arcana-commercial-banner,
+.arcana-staging-notice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid #d9bd8342;
+  background: rgba(217, 189, 131, 0.08);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.arcana-staging-notice {
+  border-color: rgba(245, 194, 107, 0.48);
+  background: rgba(245, 194, 107, 0.08);
+  color: #f4d89e;
+}
+.arcana-turns-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #171124;
+  border: 1px solid #d9bd8335;
+  font-size: 13px;
+}
+.arcana-turns-summary strong {
+  color: var(--gold);
+  font-size: 15px;
+}
+.arcana-pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.arcana-tier-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid #d9bd8330;
+  background: rgba(18, 12, 29, 0.92);
+}
+.arcana-tier-card.is-recommended {
+  border-color: var(--gold);
+  box-shadow: 0 0 24px rgba(217, 189, 131, 0.12);
+}
+.arcana-tier-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.arcana-tier-top h3 {
+  margin: 0;
+  font-size: 15px;
+  color: #f6ebd6;
+}
+.arcana-tier-top small {
+  color: #c5b69d;
+  font-size: 11.5px;
+}
+.arcana-rec-pill {
+  font-size: 10.5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(217, 189, 131, 0.22);
+  color: var(--gold);
+  white-space: nowrap;
+}
+.arcana-tier-price {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.arcana-tier-price strong {
+  font-size: 22px;
+  color: var(--gold);
+}
+.arcana-tier-price span {
+  font-size: 12px;
+  color: #d6c7ae;
+}
+.arcana-tier-features {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #efe5d4;
+}
+.arcana-tier-features li {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  line-height: 1.45;
+}
+.arcana-tier-features svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--gold);
+}
+.arcana-muted-note {
+  font-size: 11.5px;
+  color: #b7a88e;
+  line-height: 1.45;
+}
+.arcana-checkout-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--gold);
+  background: #140e22;
+}
+.arcana-checkout-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.arcana-eyebrow {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  display: block;
+}
+.arcana-order-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid #d9bd8355;
+}
+.arcana-order-pill.status-paid {
+  border-color: #34d399;
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.14);
+}
+.arcana-checkout-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 12.5px;
+}
+.arcana-checkout-details > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.arcana-qr-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px dashed #d9bd8355;
+  background: rgba(217, 189, 131, 0.05);
+}
+.arcana-qr-payload {
+  font-size: 11px;
+  color: #e6d7bd;
+  word-break: break-all;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.35);
+}
+.arcana-receipt-ok {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #34d39970;
+  background: rgba(16, 185, 129, 0.12);
+  color: #a7f3d0;
+  font-size: 13px;
+}
+.arcana-checkout-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.arcana-auth-tabs,
+.arcana-legal-tabs,
+.arcana-legal-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.arcana-legal-strip {
+  padding-top: 8px;
+  border-top: 1px solid #d9bd8322;
+}
+.arcana-legal-strip button {
+  font-size: 12px;
+  padding: 5px 10px;
+  opacity: 0.9;
+}
+.arcana-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.arcana-auth-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+}
+.arcana-auth-form input {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid #d9bd8342;
+  background: #171124;
+  color: #f4efe6;
+}
+.arcana-profile-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #d9bd8342;
+  background: #171124;
+}
+.arcana-profile-card > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.arcana-profile-turns {
+  text-align: right;
+}
+.arcana-profile-turns strong {
+  color: var(--gold);
+  font-size: 18px;
+}
+.arcana-privacy-box,
+.arcana-history-block,
+.arcana-settings-mode-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid #d9bd8328;
+  background: rgba(255, 255, 255, 0.02);
+}
+.arcana-privacy-box h4,
+.arcana-history-block h4 {
+  margin: 0;
+  font-size: 13px;
+  color: var(--gold);
+}
+.arcana-toggle-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+}
+.arcana-history-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(217, 189, 131, 0.12);
+}
+.arcana-legal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  line-height: 1.65;
+  font-size: 13.5px;
+}
+.arcana-legal-body h3 {
+  margin: 0;
+  color: var(--gold);
+}
+@media (max-width: 720px) {
+  .arcana-quick-topics {
+    gap: 6px;
+  }
+  .arcana-topic-chip {
+    font-size: 11.5px;
+    padding: 5px 10px;
+  }
+  .arcana-pricing-grid {
+    grid-template-columns: 1fr;
+  }
+}

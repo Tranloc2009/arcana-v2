@@ -274,7 +274,7 @@ export function ReadingJourney({
         controller.signal
       );
 
-      onTelemetryUpdate(response.telemetry);
+      if (response.telemetry) onTelemetryUpdate(response.telemetry);
 
       if (response.blockedBySafety && response.safety) {
         setSafetyBlock(response.safety);
@@ -354,7 +354,7 @@ export function ReadingJourney({
         controller.signal
       );
 
-      onTelemetryUpdate(response.telemetry);
+      if (response.telemetry) onTelemetryUpdate(response.telemetry);
 
       if (response.blockedBySafety && response.safety) {
         setSafetyBlock(response.safety);

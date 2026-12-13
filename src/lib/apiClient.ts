@@ -110,7 +110,17 @@ export interface ReadingApiResponse {
   safety?: SafetyAssessment;
   structured?: TarotReadingStructured;
   meta?: ReadingResponseMeta;
-  telemetry: ConnectionTelemetry;
+  telemetry?: ConnectionTelemetry;
+  entitlement?: {
+    userId: string;
+    remainingTurns: number;
+    reservedTurns: number;
+    lifetimeGrantedTurns: number;
+    lifetimeUsedTurns: number;
+    activeTier: string;
+    updatedAt: string;
+  };
+  turnRefundedNoticeVi?: string;
   error?: string;
   errorCategory?: DeepSeekErrorCategory;
   errorCode?: string;
@@ -341,13 +351,20 @@ export async function requestTarotReading(
     intelligenceMode?: IntelligenceMode;
     hybridDepth?: HybridDepth;
     experimentArm?: ExperimentArm;
+    idempotencyKey?: string;
   },
   signal?: AbortSignal,
-  adminToken?: string | null
+  adminToken?: string | null,
+  csrfToken?: string | null
 ): Promise<ReadingApiResponse> {
+  const extraHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (csrfToken && csrfToken.trim()) extraHeaders['X-ARCANA-CSRF'] = csrfToken.trim();
+  if (payload.idempotencyKey) extraHeaders['X-IDEMPOTENCY-KEY'] = payload.idempotencyKey;
+
   const res = await fetch('/api/reading', {
     method: 'POST',
-    headers: buildHeaders(adminToken, { 'Content-Type': 'application/json' }),
+    credentials: 'include',
+    headers: buildHeaders(adminToken, extraHeaders),
     body: JSON.stringify(payload),
     signal,
   });
@@ -378,13 +395,20 @@ export async function requestFollowUpReading(
     intelligenceMode?: IntelligenceMode;
     hybridDepth?: HybridDepth;
     experimentArm?: ExperimentArm;
+    idempotencyKey?: string;
   },
   signal?: AbortSignal,
-  adminToken?: string | null
+  adminToken?: string | null,
+  csrfToken?: string | null
 ): Promise<ReadingApiResponse> {
+  const extraHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (csrfToken && csrfToken.trim()) extraHeaders['X-ARCANA-CSRF'] = csrfToken.trim();
+  if (payload.idempotencyKey) extraHeaders['X-IDEMPOTENCY-KEY'] = payload.idempotencyKey;
+
   const res = await fetch('/api/followup', {
     method: 'POST',
-    headers: buildHeaders(adminToken, { 'Content-Type': 'application/json' }),
+    credentials: 'include',
+    headers: buildHeaders(adminToken, extraHeaders),
     body: JSON.stringify(payload),
     signal,
   });

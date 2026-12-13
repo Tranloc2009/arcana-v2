@@ -94,6 +94,8 @@ export interface AdaptedReadingResult {
   used: string[];
   turnMeta: AdaptedTurnMetadata;
   telemetry?: ConnectionTelemetry;
+  entitlement?: ReadingApiResponse['entitlement'];
+  turnRefundedNoticeVi?: string;
   memoryError?: boolean;
 }
 
@@ -323,6 +325,8 @@ export async function executeAdaptedReading(
     privateMode: boolean;
     engineSettings: HybridEngineSettings;
     adminToken?: string | null;
+    csrfToken?: string | null;
+    idempotencyKey?: string;
     signal?: AbortSignal;
   },
   deps: AdapterDependencies,
@@ -426,9 +430,11 @@ export async function executeAdaptedReading(
               ? 'fast'
               : params.engineSettings.hybridDepth,
           experimentArm,
+          ...(params.idempotencyKey ? { idempotencyKey: params.idempotencyKey } : {}),
         },
         params.signal,
         params.adminToken,
+        params.csrfToken,
       );
     } else {
       const normalizedQuestion =
@@ -451,9 +457,11 @@ export async function executeAdaptedReading(
               ? 'fast'
               : params.engineSettings.hybridDepth,
           experimentArm,
+          ...(params.idempotencyKey ? { idempotencyKey: params.idempotencyKey } : {}),
         },
         params.signal,
         params.adminToken,
+        params.csrfToken,
       );
     }
 
@@ -518,6 +526,8 @@ export async function executeAdaptedReading(
       used: response.meta.hybrid?.usedCorpusIds ?? [],
       turnMeta,
       telemetry: response.telemetry,
+      entitlement: response.entitlement,
+      turnRefundedNoticeVi: response.turnRefundedNoticeVi,
     };
   } catch (err) {
     const isAborted =

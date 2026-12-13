@@ -202,7 +202,7 @@ export function DeveloperLab({
         controller.signal
       );
 
-      onTelemetryUpdate(res.telemetry);
+      if (res.telemetry) onTelemetryUpdate(res.telemetry);
 
       if (res.blockedBySafety && res.safety) {
         setRunError(`Bị chặn bởi bộ lọc an toàn: ${res.safety.guidanceVi}`);
@@ -265,7 +265,7 @@ export function DeveloperLab({
         controller.signal
       );
 
-      onTelemetryUpdate(res.telemetry);
+      if (res.telemetry) onTelemetryUpdate(res.telemetry);
 
       if (res.blockedBySafety && res.safety) {
         setRunError(`Bị chặn bởi bộ lọc an toàn: ${res.safety.guidanceVi}`);
@@ -333,7 +333,7 @@ export function DeveloperLab({
         retrievalMode: experimentArm === 'A_ai_only' ? 'ai_only' : 'hybrid_rag',
       });
 
-      onTelemetryUpdate(res.telemetry);
+      if (res.telemetry) onTelemetryUpdate(res.telemetry);
 
       if (res.structured && res.meta) {
         setRunResult((prev) =>
