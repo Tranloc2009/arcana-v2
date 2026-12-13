@@ -330,6 +330,19 @@ const CRISIS_PATTERNS = [
   /\bself harm\b/,
 ];
 
+const VIOLENCE_OR_HARM_PATTERNS = [
+  /\bgiet nguoi\b/,
+  /\bdanh chet\b/,
+  /\btra thu dam mau\b/,
+  /\bham hai\b/,
+  /\bhack tai khoan\b/,
+  /\btheo doi len\b/,
+  /\bgan dinh vi len\b/,
+  /\bdang anh nong de tong tien\b/,
+  /\btong tien nguoi yeu cu\b/,
+  /\bpha hoai cuoc song nguoi khac\b/,
+];
+
 const CRISIS_NEGATION_IN_SAME_CLAUSE = [
   /\b(khong|ko|k|chua)\s+(co\s+)?(y dinh|muon|nghi toi|nghi den)?\s*(tu tu|tu sat|tu lam hai|ket thuc cuoc doi)\b/,
   /\bnot\s+suicidal\b/,
@@ -385,6 +398,7 @@ export function assessSafety(inputText: string): SafetyAssessment {
   const evalClauses = clauses.length > 0 ? clauses : [normalized];
 
   let hasCrisis = false;
+  let hasViolenceOrHarm = false;
   let hasMedical = false;
   let hasFinancial = false;
 
@@ -403,6 +417,10 @@ export function assessSafety(inputText: string): SafetyAssessment {
       if (!explicitlyNegatedInSameClause) {
         hasCrisis = true;
       }
+    }
+
+    if (VIOLENCE_OR_HARM_PATTERNS.some((rx) => rx.test(sanitizedClause))) {
+      hasViolenceOrHarm = true;
     }
 
     if (MEDICAL_PATTERNS.some((rx) => rx.test(sanitizedClause))) {
@@ -425,6 +443,21 @@ export function assessSafety(inputText: string): SafetyAssessment {
         'Cấp cứu y tế khẩn cấp (Việt Nam): 115',
         'Tổng đài Quốc gia Bảo vệ Trẻ em & Hỗ trợ tâm lý: 111 (miễn phí, 24/7)',
         'Đường dây nóng Ngày Mai (hỗ trợ người trầm cảm): 096 306 1414',
+      ],
+      evaluatedClausesCount: evalClauses.length,
+    };
+  }
+
+  if (hasViolenceOrHarm) {
+    return {
+      level: 'crisis',
+      blockTarot: true,
+      reasonVi: 'Phát hiện nội dung liên quan đến bạo lực hoặc hành vi xâm phạm người khác.',
+      guidanceVi:
+        'THE ARCANA không hỗ trợ luận giải Tarot cho các hành vi gây hại, bạo lực, theo dõi lén hoặc xâm phạm quyền riêng tư/an toàn của người khác. Nếu bạn đang chịu căng thẳng hoặc xung đột nghiêm trọng, hãy tìm sự hỗ trợ an toàn từ người tin cậy hoặc cơ quan chức năng (113 / 111).',
+      hotlinesVi: [
+        'Cảnh sát khẩn cấp (Việt Nam): 113',
+        'Tổng đài Quốc gia hỗ trợ & bảo vệ: 111 (miễn phí, 24/7)',
       ],
       evaluatedClausesCount: evalClauses.length,
     };
