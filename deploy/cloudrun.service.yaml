@@ -1,0 +1,112 @@
+# THE ARCANA 5.0 — Google Cloud Run Staging / Production Service Template
+# Replace PROJECT_ID, REGION, IMAGE_TAG, and CLOUDSQL_CONNECTION_NAME before deploying.
+# All sensitive secrets MUST reside in Google Secret Manager (never plaintext in Git).
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: the-arcana-commercial-v5
+  annotations:
+    run.googleapis.com/ingress: all
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "10"
+        run.googleapis.com/cpu-throttling: "true"
+        # Uncomment when binding Cloud SQL Managed PostgreSQL instance:
+        # run.googleapis.com/cloudsql-instances: "PROJECT_ID:REGION:arcana-pg-prod"
+    spec:
+      containerConcurrency: 40
+      timeoutSeconds: 60
+      containers:
+        - image: "REGION-docker.pkg.dev/PROJECT_ID/arcana/the-arcana-v5:IMAGE_TAG"
+          ports:
+            - name: http1
+              containerPort: 8080
+          resources:
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: APP_URL
+              value: "https://staging.thearcana.example"
+            - name: CORS_ALLOWLIST
+              value: "https://staging.thearcana.example"
+            - name: CKEY_BASE_URL
+              value: "https://api.xah.io/v1"
+            - name: CKEY_MODEL
+              value: "deepseek-v4.1-flash"
+            # Keep false in staging; flip to "true" ONLY after legal & merchant verification
+            - name: PAYOS_LIVE_ENABLED
+              value: "false"
+            # Emergency Cost Protection & Budget Guardrails (§27)
+            - name: ARCANA_AI_KILL_SWITCH
+              value: "false"
+            - name: ARCANA_GLOBAL_DAILY_REQUESTS
+              value: "500"
+            - name: ARCANA_GLOBAL_MONTHLY_REQUESTS
+              value: "10000"
+            - name: ARCANA_GLOBAL_DAILY_BUDGET_USD
+              value: "5.00"
+            - name: ARCANA_GLOBAL_MONTHLY_BUDGET_USD
+              value: "100.00"
+            - name: ARCANA_MAX_CONCURRENT_AI
+              value: "12"
+            # Secrets injected strictly from Secret Manager
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: arcana-database-url
+                  key: latest
+            - name: CKEY_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: arcana-ckey-api-key
+                  key: latest
+            - name: ARCANA_ADMIN_EMAIL
+              valueFrom:
+                secretKeyRef:
+                  name: arcana-admin-email
+                  key: latest
+            - name: ARCANA_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: arcana-admin-password
+                  key: latest
+            - name: PAYOS_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: arcana-payos-client-id
+                  key: latest
+            - name: PAYOS_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: arcana-payos-api-key
+                  key: latest
+            - name: PAYOS_CHECKSUM_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: arcana-payos-checksum-key
+                  key: latest
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 12
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            periodSeconds: 15
+            timeoutSeconds: 5
