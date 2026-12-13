@@ -674,7 +674,7 @@ export class UsageEconomyStore {
             idempotentReplay: false,
             quota: this.buildSnapshotLocked(sub, win, nowMs),
             errorCode: 'QUOTA_INSUFFICIENT_FOR_MODE',
-            errorVi: `Quota hiện tại (còn ${effectiveRem} điểm) chưa đủ cho chế độ "${params.budgetMode === 'deep' ? 'Chuyên sâu' : 'Tiêu chuẩn'}". Bạn có thể chọn chế độ nhẹ hơn hoặc dùng Tarot Offline miễn phí.`,
+            errorVi: `Quota hiện tại (còn ${effectiveRem} điểm) chưa đủ cho chế độ "${params.budgetMode === 'deep' ? 'Chuyên sâu' : 'Cân bằng'}". Bạn có thể chọn mức nhẹ hơn hoặc dùng Tarot Offline miễn phí.`,
             resetAt,
             suggestedModes,
           };

@@ -83,6 +83,7 @@ import {
   type LegalTopicId,
 } from "../components/CommercialPanels";
 import { PremiumReadingView } from "../components/PremiumReadingView";
+import { UnifiedQuestionComposer } from "../components/UnifiedQuestionComposer";
 import { WelcomePreviewCard } from "../components/WelcomePreviewCard";
 import { HybridDeveloperLabModal } from "../hybrid/HybridDeveloperLabModal";
 import {
@@ -1283,7 +1284,7 @@ export function ArcanaApp() {
             </div>
           </header>
           {home ? (
-            <article>
+            <article className="arcana-home-stage">
               <div className="orn">
                 <span />✦<span />
               </div>
@@ -1303,119 +1304,33 @@ export function ArcanaApp() {
                   </button>
                 ))}
               </div>
-              <div className="field">
-                <Feather />
-                <textarea
-                  rows={3}
-                  aria-label="Câu hỏi"
-                  value={q}
-                  onChange={(e) => Q(e.target.value)}
-                  placeholder="Viết điều bạn đang trăn trở… (hỗ trợ chi tiết tối đa 2.500 ký tự)"
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      start();
-                    }
-                  }}
-                />
-                <small
-                  style={
-                    countUnicodeChars(q) > MAX_QUESTION_LENGTH
-                      ? { color: "#f87171", fontWeight: 600 }
-                      : undefined
+              <UnifiedQuestionComposer
+                value={q}
+                onChange={(next) => Q(next)}
+                onSubmit={() => start()}
+                spreadLabel={spread}
+                onOpenSpreadPicker={() => open("Kiểu trải bài")}
+                engineMode={hybridSettings.engineMode}
+                onSelectEngineMode={(nextMode) => {
+                  if (nextMode === "hybrid_ai" && privateMode) {
+                    tell("Phiên riêng tư luôn chạy Offline trên thiết bị.");
+                    return;
                   }
-                  data-testid="question-char-counter"
-                >
-                  {countUnicodeChars(q).toLocaleString("vi-VN")}/
-                  {MAX_QUESTION_LENGTH.toLocaleString("vi-VN")}
-                  {countUnicodeChars(q) > MAX_QUESTION_LENGTH
-                    ? ` (vượt ${(countUnicodeChars(q) - MAX_QUESTION_LENGTH).toLocaleString("vi-VN")})`
-                    : ""}
-                </small>
-              </div>
-              <div className="arcana-mode-bar" role="group" aria-label="Chế độ luận giải">
-                <button
-                  type="button"
-                  className={
-                    privateMode || hybridSettings.engineMode === "offline"
-                      ? "arcana-mode-pill is-active"
-                      : "arcana-mode-pill"
-                  }
-                  onClick={() => updateHybridSettings({ engineMode: "offline" })}
-                >
-                  <WifiOff size={14} /> Offline miễn phí (0đ)
-                </button>
-                <button
-                  type="button"
-                  disabled={privateMode}
-                  className={
-                    !privateMode && hybridSettings.engineMode === "hybrid_ai"
-                      ? "arcana-mode-pill is-active"
-                      : "arcana-mode-pill"
-                  }
-                  onClick={() => {
-                    if (privateMode) {
-                      tell("Phiên riêng tư luôn chạy Offline trên thiết bị.");
-                      return;
-                    }
-                    updateHybridSettings({
-                      engineMode: "hybrid_ai",
-                      provider: "deepseek_ckey",
-                    });
-                  }}
-                >
-                  <Sparkles size={14} /> Hybrid AI
-                  <span className="arcana-turns-chip">
-                    {auth.authenticated && auth.quota
-                      ? `${auth.quota.planCode} · ${100 - Math.max(auth.quota.fiveHour.percentUsed, auth.quota.weekly.percentUsed)}%`
-                      : guestState.welcomeAvailable
-                        ? "Xem trước miễn phí"
-                        : "Gói Free miễn phí"}
-                  </span>
-                </button>
-              </div>
-              {!privateMode && hybridSettings.engineMode === "hybrid_ai" && auth.authenticated && (
-                <div className="arcana-budget-row" role="group" aria-label="Chế độ chiều sâu AI">
-                  {(["fast", "standard", "deep"] as IntelligenceBudgetMode[]).map((m) => {
-                    const prof = INTELLIGENCE_BUDGET_PROFILES[m];
-                    const active = (hybridSettings.budgetMode ?? "standard") === m;
-                    return (
-                      <button
-                        key={m}
-                        type="button"
-                        className={`arcana-budget-pill ${active ? "is-active" : ""}`}
-                        onClick={() => updateHybridSettings({ budgetMode: m })}
-                        title={prof.shortDescVi}
-                      >
-                        <strong>{prof.labelVi}</strong>
-                        <small>{prof.consumptionHintVi.replace("Tiêu hao ", "")}</small>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-              {!privateMode && hybridSettings.engineMode === "hybrid_ai" && (
-                <p className="arcana-hybrid-disclosure">
-                  {!auth.authenticated
-                    ? "Xem trước lời giải AI miễn phí. Đăng nhập miễn phí để đọc toàn bộ. Nội dung câu hỏi và các lá bài của phiên hiện tại sẽ được gửi tới nhà cung cấp AI đám mây."
-                    : `Luận giải AI trực tuyến gửi câu hỏi & lá bài phiên này tới cổng AI đám mây (chế độ ${INTELLIGENCE_BUDGET_PROFILES[hybridSettings.budgetMode ?? "standard"].labelVi}). Quota tính theo độ dài thực tế, tự reset theo chu kỳ 5 giờ & thứ Hai 00:00.`}
-                </p>
-              )}
-              <div className="controls">
-                <button
-                  className="select"
-                  onClick={() => open("Kiểu trải bài")}
-                >
-                  <Layers />
-                  {spread}
-                  <ChevronDown />
-                </button>
-                <button className="gold" onClick={() => start()}>
-                  <Stars />
-                  Bắt đầu trải bài
-                  <ArrowRight />
-                </button>
-              </div>
+                  updateHybridSettings({
+                    engineMode: nextMode,
+                    ...(nextMode === "hybrid_ai" ? { provider: "deepseek_ckey" } : {}),
+                  });
+                }}
+                budgetMode={hybridSettings.budgetMode ?? "standard"}
+                onSelectBudgetMode={(nextBudget) =>
+                  updateHybridSettings({ budgetMode: nextBudget })
+                }
+                privateMode={privateMode}
+                authenticated={auth.authenticated}
+                welcomeAvailable={guestState.welcomeAvailable}
+                quota={auth.quota}
+                onOpenAccount={() => open("Tài khoản")}
+              />
             </article>
           ) : (
             !read && (

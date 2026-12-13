@@ -692,6 +692,7 @@ export class DeepSeekTarotProvider implements TarotAIProvider {
       store: this.store,
       fetchFn: this.fetchFn,
       modelOverride: req.model,
+      maxTokens: req.maxOutputTokens,
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userPrompt },
@@ -761,6 +762,7 @@ export class DeepSeekTarotProvider implements TarotAIProvider {
       store: this.store,
       fetchFn: this.fetchFn,
       modelOverride: req.model,
+      maxTokens: req.maxOutputTokens,
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userPrompt },

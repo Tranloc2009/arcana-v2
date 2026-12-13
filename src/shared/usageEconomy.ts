@@ -61,6 +61,7 @@ export interface IntelligenceBudgetProfile {
   labelVi: string;
   shortDescVi: string;
   consumptionHintVi: string;
+  promptDepthDirectiveVi: string;
   maxCorpusEntries: number;
   maxFewShotTokens: number;
   maxHistoryTurns: number;
@@ -78,25 +79,29 @@ export const INTELLIGENCE_BUDGET_PROFILES: Record<
   fast: {
     mode: 'fast',
     labelVi: 'Nhanh',
-    shortDescVi: 'Gọn rõ, hợp câu hỏi ngắn và hỏi tiếp nối',
+    shortDescVi: 'Phản hồi gọn rõ, đi thẳng trọng tâm — hợp câu hỏi nhanh & hỏi tiếp',
     consumptionHintVi: 'Tiêu hao nhẹ (~35–60 điểm)',
+    promptDepthDirectiveVi:
+      'MỨC ĐỘ SUY NGHĨ: NHANH — Trả lời súc tích, tập trung trực tiếp câu hỏi trọng tâm trong 1 tổng quan ngắn và 3–4 gạch đầu dòng sắc nét, giữ đúng 1 Golden Insight cô đọng.',
     maxCorpusEntries: 3,
     maxFewShotTokens: 0,
     maxHistoryTurns: 2,
-    maxOutputTokens: 650,
+    maxOutputTokens: 750,
     maxInputTokenTarget: 1800,
     reserveBaseInputTokens: 1100,
     reserveExpectedOutputTokens: 420,
   },
   standard: {
     mode: 'standard',
-    labelVi: 'Tiêu chuẩn',
-    shortDescVi: 'Đầy đủ gạch đầu dòng, kết hợp lá bài & Golden Insight (mặc định)',
-    consumptionHintVi: 'Tiêu hao cân bằng (~75–115 điểm)',
+    labelVi: 'Cân bằng',
+    shortDescVi: 'Cân bằng chiều sâu, gạch đầu dòng rõ ràng, kết hợp lá bài & Golden Insight',
+    consumptionHintVi: 'Tiêu hao cân bằng (~75–125 điểm)',
+    promptDepthDirectiveVi:
+      'MỨC ĐỘ SUY NGHĨ: CÂN BẰNG — Luận giải đầy đủ mạch kết nối các lá bài, trình bày gạch đầu dòng rõ ràng, giữ giọng văn tự nhiên và chốt bằng 1 Golden Insight sâu sắc.',
     maxCorpusEntries: 6,
     maxFewShotTokens: 260,
     maxHistoryTurns: 4,
-    maxOutputTokens: 1200,
+    maxOutputTokens: 1450,
     maxInputTokenTarget: 2800,
     reserveBaseInputTokens: 1950,
     reserveExpectedOutputTokens: 820,
@@ -104,12 +109,14 @@ export const INTELLIGENCE_BUDGET_PROFILES: Record<
   deep: {
     mode: 'deep',
     labelVi: 'Chuyên sâu',
-    shortDescVi: 'Đa góc nhìn, phân tích biểu tượng & tương tác lá bài sâu hơn',
-    consumptionHintVi: 'Tiêu hao cao (~120–175 điểm)',
+    shortDescVi: 'Phân tích đa góc nhìn, biểu tượng RWS, tương tác lá bài & tổng hợp sâu',
+    consumptionHintVi: 'Tiêu hao cao (~130–185 điểm)',
+    promptDepthDirectiveVi:
+      'MỨC ĐỘ SUY NGHĨ: CHUYÊN SÂU — Phân tích sâu biểu tượng Rider-Waite-Smith, đối chiếu căng thẳng/chuyển hóa giữa các lá bài, sắc thái tâm lý hợp lệ và đúc kết 1–2 Golden Insight giàu chiều sâu.',
     maxCorpusEntries: 10,
     maxFewShotTokens: 420,
     maxHistoryTurns: 6,
-    maxOutputTokens: 1750,
+    maxOutputTokens: 1950,
     maxInputTokenTarget: 3600,
     reserveBaseInputTokens: 2700,
     reserveExpectedOutputTokens: 1250,

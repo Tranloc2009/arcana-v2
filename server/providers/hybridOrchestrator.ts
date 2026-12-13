@@ -609,7 +609,7 @@ export async function executeReadingPipeline(params: {
         0,
         budgetPlan.selectedCorpusPassages.length
       );
-      promptOverride = buildMasterReadingPrompt4({
+      promptOverride = `${buildMasterReadingPrompt4({
         question: params.question,
         spreadType: params.spreadType,
         drawnCards: params.drawnCards,
@@ -630,7 +630,7 @@ export async function executeReadingPipeline(params: {
         wowExcerpt: retrieval.wowSelected?.patternText ?? null,
         fewShotBlock: budgetPlan.selectedFewShotBlock,
         safetyNote: params.safety.level !== 'safe' ? params.safety.guidanceVi : undefined,
-      });
+      })}\n\n${budgetProfile.promptDepthDirectiveVi}`;
     }
   } else if (experimentArm !== 'A_ai_only') {
     const corpusBlock =
@@ -695,6 +695,7 @@ export async function executeReadingPipeline(params: {
     hybridDepth,
     systemInstructionOverride,
     promptOverride,
+    maxOutputTokens: budgetProfile.maxOutputTokens,
     contextAnalysis: context,
     graphAnalysis: graph,
     corpusPassages: retrieval.compressedPassages,
@@ -982,7 +983,7 @@ export async function executeFollowUpPipeline(params: {
         maxInputTokensTarget: budgetProfile.maxInputTokenTarget,
         maxFewShotTokens: 0,
       });
-      promptOverride = buildFollowUpPrompt4({
+      promptOverride = `${buildFollowUpPrompt4({
         originalQuestion: params.originalQuestion,
         followUpMessage: params.followUpMessage,
         spreadType: params.spreadType,
@@ -998,7 +999,7 @@ export async function executeFollowUpPipeline(params: {
         ),
         emotionalGranularitySelected: retrieval.emotionalGranularitySelected,
         safetyNote: params.safety.level !== 'safe' ? params.safety.guidanceVi : undefined,
-      });
+      })}\n\n${budgetProfile.promptDepthDirectiveVi}`;
     } else {
       const corpusBlock =
         retrieval.compressedPassages.length > 0
@@ -1036,6 +1037,7 @@ export async function executeFollowUpPipeline(params: {
     hybridDepth,
     systemInstructionOverride,
     promptOverride,
+    maxOutputTokens: Math.round(budgetProfile.maxOutputTokens * 0.85),
     contextAnalysis: context,
     graphAnalysis: graph,
     corpusPassages: retrieval.compressedPassages,

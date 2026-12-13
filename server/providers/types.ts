@@ -60,6 +60,7 @@ export interface ProviderReadingRequest {
   intentAnalysis4?: IntentAnalysis4;
   promptVersion?: string;
   goldenCandidate?: GoldenInsightItem | null;
+  maxOutputTokens?: number;
   abortSignal?: AbortSignal;
 }
 
@@ -89,6 +90,7 @@ export interface ProviderFollowUpRequest {
   intentAnalysis4?: IntentAnalysis4;
   promptVersion?: string;
   goldenCandidate?: GoldenInsightItem | null;
+  maxOutputTokens?: number;
   abortSignal?: AbortSignal;
 }
 
