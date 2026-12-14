@@ -23,6 +23,11 @@ import {
   type UsageQuotaSnapshot,
   type WelcomePreviewPayload,
 } from '../../src/shared/usageEconomy';
+import {
+  PgEconomyRepository,
+  type GlobalBudgetPeriodRecord,
+  type PgPoolLike,
+} from './pgEconomyRepository';
 
 const RESERVATION_STALE_MS = 95_000; // Auto-release orphaned reservations after crash/restart
 const GUEST_SESSION_TTL_MS = 24 * 60 * 60 * 1000; // 24h signed guest cookie
@@ -95,6 +100,7 @@ export interface GuestSessionRecord {
 export interface StoredWelcomeReading {
   id: string;
   guestSessionId: string;
+  idempotencyKey?: string | null;
   ownerUserId: string | null;
   question: string;
   spreadType: string;
@@ -188,6 +194,11 @@ export class UsageEconomyStore {
   private readonly mutex = new EconomyMutex();
   private readonly guestSigningSecret: string;
   private readonly ephemeralIpSalt = crypto.randomBytes(16).toString('hex');
+  private pgRepo: PgEconomyRepository | null = null;
+
+  get backendKind(): 'postgres' | 'memory_dev' {
+    return this.pgRepo ? 'postgres' : 'memory_dev';
+  }
 
   private config: EconomyRuntimeConfig = {
     formula: { ...DEFAULT_USAGE_FORMULA_CONFIG },
@@ -217,11 +228,96 @@ export class UsageEconomyStore {
   private activeWelcomeConcurrent = 0;
   private readonly maxConcurrentWelcome = Number(process.env.ARCANA_MAX_CONCURRENT_WELCOME ?? 6);
 
-  constructor(options?: { guestSigningSecret?: string }) {
+  constructor(options?: { guestSigningSecret?: string; pool?: PgPoolLike | null }) {
     this.guestSigningSecret =
       options?.guestSigningSecret ??
       process.env.ARCANA_GUEST_SIGNING_SECRET?.trim() ??
       crypto.randomBytes(32).toString('hex');
+    if (options?.pool) {
+      this.pgRepo = new PgEconomyRepository(options.pool);
+    }
+  }
+
+  /**
+   * Attaches PostgreSQL persistence, runs crash recovery for stale `RESERVED` rows,
+   * and hydrates subscriptions, 5H/weekly windows, reservations, guest sessions,
+   * Welcome Readings, operational cost events, and Global API Budget counters (P1).
+   */
+  async initializePersistence(
+    pool: PgPoolLike | null | undefined,
+    nowMs: number = Date.now()
+  ): Promise<{
+    backend: 'postgres' | 'memory_dev';
+    recoveredStaleCount: number;
+    globalBudgets: GlobalBudgetPeriodRecord[];
+  }> {
+    return this.mutex.runExclusive(async () => {
+      if (!pool) {
+        this.pgRepo = null;
+        return { backend: 'memory_dev', recoveredStaleCount: 0, globalBudgets: [] };
+      }
+
+      this.pgRepo = new PgEconomyRepository(pool);
+      const hydrated = await this.pgRepo.hydrateAll(nowMs);
+
+      if (hydrated.config) {
+        this.config = {
+          ...this.config,
+          ...hydrated.config,
+          formula: {
+            ...this.config.formula,
+            ...(hydrated.config.formula ?? {}),
+          },
+          planOverrides: {
+            ...this.config.planOverrides,
+            ...(hydrated.config.planOverrides ?? {}),
+          },
+        };
+      }
+
+      this.subscriptions.clear();
+      for (const s of hydrated.subscriptions) {
+        this.subscriptions.set(s.userId, s);
+      }
+
+      this.windows.clear();
+      for (const w of hydrated.windows) {
+        this.windows.set(w.userId, w);
+      }
+
+      this.reservations.clear();
+      this.reservationByIdempotency.clear();
+      for (const r of hydrated.reservations) {
+        this.reservations.set(r.id, r);
+        this.reservationByIdempotency.set(r.idempotencyKey, r.id);
+      }
+
+      this.guestSessions.clear();
+      this.guestByTokenHash.clear();
+      for (const g of hydrated.guestSessions) {
+        this.guestSessions.set(g.id, g);
+        this.guestByTokenHash.set(g.tokenHash, g.id);
+        this.visitedGuestIds.add(g.id);
+      }
+      this.totalVisitors = Math.max(this.totalVisitors, this.visitedGuestIds.size);
+
+      this.welcomeReadings.clear();
+      this.welcomeByIdempotency.clear();
+      for (const wr of hydrated.welcomeReadings) {
+        this.welcomeReadings.set(wr.id, wr);
+        if (wr.idempotencyKey) {
+          this.welcomeByIdempotency.set(wr.idempotencyKey, wr.id);
+        }
+      }
+
+      this.costEvents = [...hydrated.costEvents].reverse();
+
+      return {
+        backend: 'postgres',
+        recoveredStaleCount: hydrated.recoveredStaleCount,
+        globalBudgets: hydrated.globalBudgets,
+      };
+    });
   }
 
   // --------------------------------------------------------------------------
@@ -304,6 +400,11 @@ export class UsageEconomyStore {
     }
 
     this.config.updatedAt = new Date().toISOString();
+    if (this.pgRepo) {
+      void this.pgRepo.saveConfig(this.config).catch((err) => {
+        console.error('[UsageEconomyStore] Failed to persist runtime config:', err);
+      });
+    }
     return this.getRuntimeConfig();
   }
 
@@ -571,6 +672,9 @@ export class UsageEconomyStore {
         updatedAt: new Date(nowMs).toISOString(),
       };
       this.subscriptions.set(params.userId, updatedSub);
+      if (this.pgRepo) {
+        await this.pgRepo.saveSubscriptionAndWindow(updatedSub, win);
+      }
 
       // Usage window `win` is intentionally untouched so already-consumed points remain counted!
       return this.buildSnapshotLocked(updatedSub, win, nowMs);
@@ -730,6 +834,9 @@ export class UsageEconomyStore {
 
       this.reservations.set(record.id, record);
       this.reservationByIdempotency.set(params.idempotencyKey, record.id);
+      if (this.pgRepo) {
+        await this.pgRepo.persistReservationTx({ sub, win, reservation: record });
+      }
 
       return {
         ok: true,
@@ -811,7 +918,8 @@ export class UsageEconomyStore {
       res.settledAt = new Date(nowMs).toISOString();
       this.reservations.set(res.id, res);
 
-      this.costEvents.push({
+      const nowIso = new Date(nowMs).toISOString();
+      const costEvent: AiCostEventRecord = {
         id: crypto.randomUUID(),
         groupKey: res.planId,
         userId: res.userId,
@@ -825,8 +933,18 @@ export class UsageEconomyStore {
         estimatedCostUsd: calc.estimatedCostUsd,
         usageSource: calc.usageSource,
         errorCode: null,
-        createdAt: new Date(nowMs).toISOString(),
-      });
+        createdAt: nowIso,
+      };
+      this.costEvents.push(costEvent);
+
+      if (this.pgRepo) {
+        await this.pgRepo.persistSettlementOrRefundTx({
+          reservation: res,
+          win,
+          costEvent,
+          nowIso,
+        });
+      }
 
       return {
         reservation: res,
@@ -896,7 +1014,8 @@ export class UsageEconomyStore {
       res.settledAt = new Date(nowMs).toISOString();
       this.reservations.set(res.id, res);
 
-      this.costEvents.push({
+      const nowIso = new Date(nowMs).toISOString();
+      const costEvent: AiCostEventRecord = {
         id: crypto.randomUUID(),
         groupKey: res.planId,
         userId: res.userId,
@@ -910,8 +1029,18 @@ export class UsageEconomyStore {
         estimatedCostUsd: failedCostUsd,
         usageSource: billedIn > 0 || billedOut > 0 ? 'provider' : 'estimated',
         errorCode: params.errorCode,
-        createdAt: new Date(nowMs).toISOString(),
-      });
+        createdAt: nowIso,
+      };
+      this.costEvents.push(costEvent);
+
+      if (this.pgRepo) {
+        await this.pgRepo.persistSettlementOrRefundTx({
+          reservation: res,
+          win,
+          costEvent,
+          nowIso,
+        });
+      }
 
       return {
         reservation: res,
@@ -1004,6 +1133,9 @@ export class UsageEconomyStore {
       if (!this.visitedGuestIds.has(session.id)) {
         this.visitedGuestIds.add(session.id);
         this.totalVisitors += 1;
+      }
+      if (this.pgRepo) {
+        await this.pgRepo.saveGuestSession(session);
       }
 
       return {
@@ -1195,6 +1327,7 @@ export class UsageEconomyStore {
       const stored: StoredWelcomeReading = {
         id: welcomeId,
         guestSessionId: params.guestSessionId,
+        idempotencyKey: params.idempotencyKey ?? null,
         ownerUserId: null,
         question: params.question,
         spreadType: params.spreadType,
@@ -1223,7 +1356,7 @@ export class UsageEconomyStore {
         this.guestSessions.set(session.id, session);
       }
 
-      this.costEvents.push({
+      const costEvent: AiCostEventRecord = {
         id: crypto.randomUUID(),
         groupKey: 'welcome',
         userId: null,
@@ -1238,7 +1371,16 @@ export class UsageEconomyStore {
         usageSource: params.usageSource,
         errorCode: null,
         createdAt: new Date(nowMs).toISOString(),
-      });
+      };
+      this.costEvents.push(costEvent);
+
+      if (this.pgRepo && session) {
+        await this.pgRepo.persistWelcomeReadingTx({
+          session,
+          reading: stored,
+          costEvent,
+        });
+      }
 
       return stored;
     });
@@ -1337,6 +1479,10 @@ export class UsageEconomyStore {
       sub.welcomeClaimedAt = unlockedAt;
       sub.updatedAt = unlockedAt;
       this.subscriptions.set(params.userId, sub);
+
+      if (this.pgRepo) {
+        await this.pgRepo.persistWelcomeUnlockTx({ reading: stored, sub });
+      }
 
       // Zero Free quota deducted (`win` completely unchanged!) and ZERO extra DeepSeek call!
       return {

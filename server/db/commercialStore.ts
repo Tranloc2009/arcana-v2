@@ -179,12 +179,19 @@ export class CommercialDatabaseStore {
     }
   }
 
+  getPool(): Pool | null {
+    return this.pool;
+  }
+
   async runMigrations(): Promise<void> {
     if (!this.pool) return;
+    // Note: 002_smart_usage_economy.sql used UUID FKs against users(id TEXT) from 001;
+    // 004_persistent_quota_pg.sql provides the clean TEXT-keyed idempotent schema without
+    // modifying applied migrations or touching existing production data.
     const files = [
       '001_commercial_v5_init.sql',
-      '002_smart_usage_economy.sql',
       '003_google_one_tap_auth.sql',
+      '004_persistent_quota_pg.sql',
     ];
     for (const file of files) {
       const sqlPath = path.resolve(process.cwd(), 'migrations', file);

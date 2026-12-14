@@ -90,6 +90,31 @@ export class CostProtectionGuard {
     this.currentMonth = now.slice(0, 7);
   }
 
+  /**
+   * Restores persisted daily & monthly Global API Budget counters from PostgreSQL on boot (P1).
+   */
+  hydratePersistedBudgets(
+    periods: Array<{
+      periodKey: string;
+      periodKind: string;
+      requestCount: number;
+      spentUsd: number;
+    }>
+  ): void {
+    this.rollPeriods();
+    const dailyKey = `daily:${this.currentDay}`;
+    const monthlyKey = `monthly:${this.currentMonth}`;
+    for (const p of periods) {
+      if (p.periodKey === dailyKey) {
+        this.dailyRequests = Math.max(this.dailyRequests, Number(p.requestCount) || 0);
+        this.dailyEstimatedUsd = Math.max(this.dailyEstimatedUsd, Number(p.spentUsd) || 0);
+      } else if (p.periodKey === monthlyKey) {
+        this.monthlyRequests = Math.max(this.monthlyRequests, Number(p.requestCount) || 0);
+        this.monthlyEstimatedUsd = Math.max(this.monthlyEstimatedUsd, Number(p.spentUsd) || 0);
+      }
+    }
+  }
+
   private rollPeriods(): void {
     const now = new Date().toISOString();
     const day = now.slice(0, 10);

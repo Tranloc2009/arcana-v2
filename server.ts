@@ -244,8 +244,12 @@ export async function createExpressApp(options?: {
   // Attach authenticated user session (if present)
   app.use(attachSessionAuth);
 
-  // Bootstrap server-side database migrations & env-configured Admin account
+  // Bootstrap server-side database migrations, persistent P1 quota store & env-configured Admin account
   await commercialDb.runMigrations();
+  const economyBoot = await usageEconomyStore.initializePersistence(commercialDb.getPool());
+  if (economyBoot.globalBudgets.length > 0) {
+    costProtectionGuard.hydratePersistedBudgets(economyBoot.globalBudgets);
+  }
   await authService.bootstrapAdminFromEnv();
 
   const authRateLimit = createIpRateLimiter('auth', 20);
@@ -258,6 +262,7 @@ export async function createExpressApp(options?: {
     res.json({
       ok: true,
       service: 'the-arcana-commercial-v5',
+      commitSha: process.env.RENDER_GIT_COMMIT || process.env.GIT_COMMIT || null,
       uptimeSec: Math.round(process.uptime()),
       timestamp: new Date().toISOString(),
     });
@@ -269,8 +274,10 @@ export async function createExpressApp(options?: {
     const ready = corpus.status === 'CORPUS_READY' && dbHealth.ok;
     res.status(ready ? 200 : 503).json({
       ready,
+      commitSha: process.env.RENDER_GIT_COMMIT || process.env.GIT_COMMIT || null,
       corpusStatus: corpus.status,
       database: dbHealth,
+      quotaBackend: usageEconomyStore.backendKind,
       paymentMode: paymentService.providerMode,
       killSwitchActive: costProtectionGuard.getSnapshot().killSwitchActive,
     });
