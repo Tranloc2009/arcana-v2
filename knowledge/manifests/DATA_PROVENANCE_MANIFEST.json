@@ -1,0 +1,319 @@
+{
+  "manifestVersion": "7.0.0",
+  "generatedAt": "2026-12-14",
+  "policy": "Zero NonCommercial, Research-Only, GPL-copyleft, or Unclear-license data in ARCANA commercial training or runtime artifacts. Restricted datasets are NEVER copied, translated, or paraphrased.",
+  "sources": [
+    {
+      "sourceId": "ARCANA-V7-ORIGINAL",
+      "title": "THE ARCANA V7 Original Vietnamese Psychological Pilot Dataset & 72-Mechanism Knowledge Pack",
+      "authors": "THE ARCANA Engineering & Applied Research Team",
+      "repository": "https://github.com/Tranloc2009/arcana-v2",
+      "publication": "Internal commercial first-party asset",
+      "sourceVersion": "7.0.0-pilot",
+      "codeLicense": "Proprietary (THE ARCANA)",
+      "datasetLicense": "Proprietary (First-Party Original)",
+      "modelLicense": "Proprietary (First-Party Trained Weights)",
+      "commercialUseAllowed": true,
+      "attributionRequired": false,
+      "redistributionAllowed": false,
+      "approvedUsage": "original_commercial_asset",
+      "limitations": [
+        "Synthetic & expert-curated pilot data; must not be misrepresented as organic user confessions.",
+        "Requires ongoing independent human review before scaling beyond pilot."
+      ]
+    },
+    {
+      "sourceId": "PSY-001",
+      "title": "Enhancing Motivation for Change in Substance Use Disorder Treatment (TIP 35, Chapter 3: Motivational Interviewing as a Counseling Style)",
+      "authors": "SAMHSA (Substance Abuse and Mental Health Services Administration)",
+      "repository": "https://www.ncbi.nlm.nih.gov/books/NBK571068/",
+      "publication": "SAMHSA TIP 35, NCBI Bookshelf NBK571068 (2019)",
+      "sourceVersion": "TIP-35-Ch3",
+      "codeLicense": "N/A",
+      "datasetLicense": "Public Domain (U.S. Government Publication)",
+      "modelLicense": "N/A",
+      "commercialUseAllowed": true,
+      "attributionRequired": true,
+      "redistributionAllowed": true,
+      "approvedUsage": "scientific_concept_only",
+      "limitations": [
+        "Applied strictly for reflective communication patterns (OARS, complex/double-sided reflection, autonomy respect).",
+        "THE ARCANA is NOT clinical therapy or substance-use counseling."
+      ]
+    },
+    {
+      "sourceId": "PSY-002",
+      "title": "Unpacking Emotion Differentiation: Transforming Unpleasant Experience by Perceiving Distinctions in Negativity",
+      "authors": "Todd B. Kashdan, Lisa Feldman Barrett, Patrick E. McKnight",
+      "repository": "https://doi.org/10.1177/0963721414550708",
+      "publication": "Current Directions in Psychological Science, 24(1), 10-16 (2015)",
+      "sourceVersion": "DOI:10.1177/0963721414550708",
+      "codeLicense": "N/A",
+      "datasetLicense": "N/A (Published Scientific Theory)",
+      "modelLicense": "N/A",
+      "commercialUseAllowed": true,
+      "attributionRequired": true,
+      "redistributionAllowed": false,
+      "approvedUsage": "scientific_concept_only",
+      "limitations": [
+        "Scientific framework only; no copyrighted article text copied.",
+        "Emotion granularity labels must never be forced when user text lacks supporting evidence."
+      ]
+    },
+    {
+      "sourceId": "PSY-003",
+      "title": "A Computational Approach to Understanding Empathy Expressed in Text-Based Mental Health Support",
+      "authors": "Ashish Sharma, Adam S. Miner, David C. Atkins, Tim Althoff",
+      "repository": "https://github.com/behavioral-data/Empathy-Mental-Health",
+      "publication": "Proceedings of EMNLP 2020 (ACL Anthology: 2020.emnlp-main.425)",
+      "sourceVersion": "EMNLP-2020",
+      "codeLicense": "Althoff Academic / Attribution-Only Academic Terms",
+      "datasetLicense": "Restricted Academic License (NonCommercial)",
+      "modelLicense": "Restricted Academic License (NonCommercial)",
+      "commercialUseAllowed": false,
+      "attributionRequired": true,
+      "redistributionAllowed": false,
+      "approvedUsage": "scientific_concept_only",
+      "limitations": [
+        "BLOCKED for dataset, model weights, and code ingestion due to Academic/NonCommercial terms.",
+        "Only the publicly published 3-mechanism conceptual taxonomy (Emotional Reactions, Interpretations, Explorations) and evidence-span rationale concept are studied."
+      ]
+    },
+    {
+      "sourceId": "PSY-004",
+      "title": "Perceived Partner Responsiveness & Relationship Dynamics (PMID 37515977; Canevello & Crocker 2010 PMC2891543; Krueger & Forest 2022 DOI 10.1111/pere.12447)",
+      "authors": "Harry T. Reis; Amy Canevello & Jennifer Crocker; K. Krueger & A. Forest",
+      "repository": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2891543/",
+      "publication": "JPSP (2010); Personal Relationships 29(4) (2022); Current Opinion in Psychology (PMID 37515977)",
+      "sourceVersion": "2010-2023",
+      "codeLicense": "N/A",
+      "datasetLicense": "N/A (Published Scientific Theory)",
+      "modelLicense": "N/A",
+      "commercialUseAllowed": true,
+      "attributionRequired": true,
+      "redistributionAllowed": false,
+      "approvedUsage": "scientific_concept_only",
+      "limitations": [
+        "Used strictly to structure observable responsiveness dimensions (understanding, validation, caring, reciprocity, consistency).",
+        "Never used to claim certainty about a third party's internal motives."
+      ]
+    },
+    {
+      "sourceId": "PSY-005",
+      "title": "Barnum Effect (Forer Effect) — APA Dictionary of Psychology",
+      "authors": "American Psychological Association (APA)",
+      "repository": "https://dictionary.apa.org/barnum-effect",
+      "publication": "APA Dictionary of Psychology",
+      "sourceVersion": "Current",
+      "codeLicense": "N/A",
+      "datasetLicense": "N/A (Scientific Definition)",
+      "modelLicense": "N/A",
+      "commercialUseAllowed": true,
+      "attributionRequired": true,
+      "redistributionAllowed": false,
+      "approvedUsage": "scientific_concept_only",
+      "limitations": [
+        "Used to design Anti-Barnum Validator rules that penalize vague, universally true, or double-speaking statements."
+      ]
+    },
+    {
+      "sourceId": "REPO-GOEMOTIONS",
+      "title": "GoEmotions: A Dataset of Fine-Grained Emotions",
+      "authors": "Dorottya Demszky, Dana Movshovitz-Attias, Jeongwoo Ko, Alan Cowen, Gaurav Nemade, Sujith Ravi (Google Research)",
+      "repository": "https://github.com/google-research/google-research/tree/master/goemotions",
+      "publication": "ACL 2020",
+      "sourceVersion": "1.0",
+      "codeLicense": "Apache-2.0",
+      "datasetLicense": "CC BY 4.0",
+      "modelLicense": "Apache-2.0",
+      "commercialUseAllowed": true,
+      "attributionRequired": true,
+      "redistributionAllowed": true,
+      "approvedUsage": "scientific_concept_only",
+      "limitations": [
+        "English Reddit domain; not directly ingested into Vietnamese Tarot model.",
+        "Studied for multi-label emotion taxonomy design and evaluation methodology."
+      ]
+    },
+    {
+      "sourceId": "REPO-EMPATHETIC-DIALOGUES",
+      "title": "EmpatheticDialogues: Towards Empathetic Open-domain Conversation Models",
+      "authors": "Hannah Rashkin, Eric Michael Smith, Margaret Li, Y-Lan Boureau (Meta AI / Facebook Research)",
+      "repository": "https://github.com/facebookresearch/EmpatheticDialogues",
+      "publication": "ACL 2019",
+      "sourceVersion": "1.0",
+      "codeLicense": "CC BY-NC 4.0",
+      "datasetLicense": "CC BY-NC 4.0",
+      "modelLicense": "CC BY-NC 4.0",
+      "commercialUseAllowed": false,
+      "attributionRequired": true,
+      "redistributionAllowed": false,
+      "approvedUsage": "blocked_non_commercial",
+      "limitations": [
+        "STRICTLY BLOCKED for commercial training, translation, or paraphrasing (CC BY-NC 4.0)."
+      ]
+    },
+    {
+      "sourceId": "REPO-HUMAN-AI-EMPATHY",
+      "title": "Human-AI Collaboration Enables More Empathic Conversations in Text-based Peer-to-Peer Mental Health Support",
+      "authors": "Ashish Sharma, Inna W. Lin, Adam S. Miner, David C. Atkins, Tim Althoff",
+      "repository": "https://github.com/behavioral-data/Human-AI-Collaboration-Empathy",
+      "publication": "Nature Machine Intelligence (2023)",
+      "sourceVersion": "2023",
+      "codeLicense": "BSD-3-Clause",
+      "datasetLicense": "Restricted / NonCommercial Study Data",
+      "modelLicense": "Restricted / NonCommercial",
+      "commercialUseAllowed": false,
+      "attributionRequired": true,
+      "redistributionAllowed": false,
+      "approvedUsage": "scientific_concept_only",
+      "limitations": [
+        "Studied only for human-in-the-loop reflection rewriting principles; no data or weights imported."
+      ]
+    },
+    {
+      "sourceId": "REPO-VIGOEMOTIONS",
+      "title": "ViGoEmotions: A Benchmark Dataset for Fine-grained Emotion Detection on Vietnamese Texts",
+      "authors": "ricardo-tran et al.",
+      "repository": "https://github.com/ricardo-tran/ViGoEmotions",
+      "publication": "Vietnamese Emotion Benchmark",
+      "sourceVersion": "1.0",
+      "codeLicense": "CC BY-NC-ND 4.0",
+      "datasetLicense": "CC BY-NC-ND 4.0",
+      "modelLicense": "CC BY-NC-ND 4.0",
+      "commercialUseAllowed": false,
+      "attributionRequired": true,
+      "redistributionAllowed": false,
+      "approvedUsage": "blocked_non_commercial",
+      "limitations": [
+        "STRICTLY BLOCKED: CC BY-NC-ND 4.0 forbids both commercial use and derivative works. Zero records copied or paraphrased."
+      ]
+    },
+    {
+      "sourceId": "REPO-VILEXNORM",
+      "title": "ViLexNorm: A Lexical Normalization Corpus for Vietnamese Social Media Text",
+      "authors": "Thanh-Nhi Nguyen et al. (ngxtnhi)",
+      "repository": "https://github.com/ngxtnhi/ViLexNorm",
+      "publication": "LREC-COLING 2024",
+      "sourceVersion": "1.0",
+      "codeLicense": "CC BY-NC-SA 4.0",
+      "datasetLicense": "CC BY-NC-SA 4.0",
+      "modelLicense": "CC BY-NC-SA 4.0",
+      "commercialUseAllowed": false,
+      "attributionRequired": true,
+      "redistributionAllowed": false,
+      "approvedUsage": "blocked_non_commercial",
+      "limitations": [
+        "STRICTLY BLOCKED: CC BY-NC-SA 4.0 forbids commercial use. ARCANA maintains an independent original Vietnamese colloquial/teencode lexicon."
+      ]
+    },
+    {
+      "sourceId": "REPO-VISOLEX",
+      "title": "ViSoLex: Vietnamese Social Media Lexical Normalization",
+      "authors": "HaDung2002 et al.",
+      "repository": "https://github.com/HaDung2002/visolex",
+      "publication": "Open-source Vietnamese normalization tool",
+      "sourceVersion": "1.0",
+      "codeLicense": "MIT",
+      "datasetLicense": "Unknown / Mixed Research Sources",
+      "modelLicense": "Unknown",
+      "commercialUseAllowed": false,
+      "attributionRequired": true,
+      "redistributionAllowed": false,
+      "approvedUsage": "scientific_concept_only",
+      "limitations": [
+        "Code is MIT, but underlying social media normalization datasets have unclear/mixed provenance -> NOT ingested into ARCANA training."
+      ]
+    },
+    {
+      "sourceId": "REPO-VISONORM",
+      "title": "ViSoNorm: Vietnamese Social Media Normalization Repository",
+      "authors": "AnhHoang0529",
+      "repository": "https://github.com/AnhHoang0529/visonorm",
+      "publication": "Open-source research repository",
+      "sourceVersion": "1.0",
+      "codeLicense": "Unspecified / Unknown",
+      "datasetLicense": "Unspecified / Unknown",
+      "modelLicense": "Unspecified / Unknown",
+      "commercialUseAllowed": false,
+      "attributionRequired": true,
+      "redistributionAllowed": false,
+      "approvedUsage": "blocked_non_commercial",
+      "limitations": [
+        "BLOCKED: No verified commercial license file; zero code or data imported."
+      ]
+    },
+    {
+      "sourceId": "REPO-UNDERTHESEA",
+      "title": "Underthesea: Vietnamese NLP Toolkit",
+      "authors": "Underthesea NLP Team",
+      "repository": "https://github.com/undertheseanlp/underthesea",
+      "publication": "Open-source Python NLP library",
+      "sourceVersion": "6.x",
+      "codeLicense": "GPL-3.0",
+      "datasetLicense": "Mixed / Research Corpora",
+      "modelLicense": "GPL-3.0",
+      "commercialUseAllowed": false,
+      "attributionRequired": true,
+      "redistributionAllowed": false,
+      "approvedUsage": "scientific_concept_only",
+      "limitations": [
+        "BLOCKED for code embedding due to GPL-3.0 copyleft and Python runtime incompatibility with Render Free 256 MiB Node.js heap."
+      ]
+    },
+    {
+      "sourceId": "REPO-VNCORENLP",
+      "title": "VnCoreNLP: A Vietnamese Natural Language Processing Toolkit",
+      "authors": "Thanh Vu, Dat Quoc Nguyen, Dai Quoc Nguyen, Mark Dras, Mark Johnson",
+      "repository": "https://github.com/vncorenlp/VnCoreNLP",
+      "publication": "NAACL 2018",
+      "sourceVersion": "1.2",
+      "codeLicense": "MIT (wrapper) / Research Java Models",
+      "datasetLicense": "VLSP Research Corpora (Restricted)",
+      "modelLicense": "Research Only",
+      "commercialUseAllowed": false,
+      "attributionRequired": true,
+      "redistributionAllowed": false,
+      "approvedUsage": "scientific_concept_only",
+      "limitations": [
+        "Requires JVM (~400-800 MB RAM) incompatible with Render Free 512 MB / 256 MiB heap, and models are trained on restricted VLSP corpora."
+      ]
+    },
+    {
+      "sourceId": "REPO-SCIKIT-LEARN",
+      "title": "scikit-learn: Machine Learning in Python",
+      "authors": "Fabian Pedregosa et al.",
+      "repository": "https://github.com/scikit-learn/scikit-learn",
+      "publication": "JMLR 12, 2825-2830 (2011)",
+      "sourceVersion": "1.x",
+      "codeLicense": "BSD-3-Clause",
+      "datasetLicense": "N/A",
+      "modelLicense": "N/A",
+      "commercialUseAllowed": true,
+      "attributionRequired": true,
+      "redistributionAllowed": true,
+      "approvedUsage": "code_reference_only",
+      "limitations": [
+        "Python runtime not deployed to Render Free; standard TF-IDF + L2-regularized Logistic Regression math implemented natively in zero-dependency TypeScript."
+      ]
+    },
+    {
+      "sourceId": "REPO-LIGHTGBM",
+      "title": "LightGBM: A Highly Efficient Gradient Boosting Decision Tree",
+      "authors": "Guolin Ke et al. (Microsoft)",
+      "repository": "https://github.com/microsoft/LightGBM",
+      "publication": "NeurIPS 2017",
+      "sourceVersion": "4.x",
+      "codeLicense": "MIT",
+      "datasetLicense": "N/A",
+      "modelLicense": "N/A",
+      "commercialUseAllowed": true,
+      "attributionRequired": true,
+      "redistributionAllowed": true,
+      "approvedUsage": "code_reference_only",
+      "limitations": [
+        "Benchmarked conceptually via shallow gradient-boosted decision stumps in TypeScript against Linear & Pairwise SGD rankers; native C++ binary omitted to keep Render Free lightweight and portable."
+      ]
+    }
+  ]
+}
