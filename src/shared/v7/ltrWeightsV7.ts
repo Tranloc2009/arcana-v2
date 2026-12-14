@@ -25,8 +25,8 @@ export interface LtrModelArtifactV7 {
 
 export const LTR_WEIGHTS_V7: LtrModelArtifactV7 = {
   "modelVersion": "arcana-v7-ltr-1.1",
-  "selectedFamily": "pointwise_ridge_linear_v7",
-  "trainedAt": "2026-12-14T15:57:57.851Z",
+  "selectedFamily": "pairwise_ranknet_linear_v7",
+  "trainedAt": "2026-12-14T16:04:56.500Z",
   "datasetVersion": "7.0.0-pilot",
   "datasetChecksumSha256": "ae9083c7bd5d431c9d148d3fe640641f1c85751bd16079dd5f423f5839d7b729",
   "randomSeed": 20260707,
@@ -45,20 +45,20 @@ export const LTR_WEIGHTS_V7: LtrModelArtifactV7 = {
     "barnumRiskPenalty"
   ],
   "linearWeights": [
-    0.2249,
-    0.2387,
-    0.1041,
-    0.8389,
-    0.1712,
-    0.3106,
-    -0.0231,
-    0.4299,
-    0.4184,
-    -0.2066,
+    0.7226,
+    1.1173,
+    1.5597,
+    2.2038,
+    0.0806,
+    0.5048,
+    0.1333,
+    0.5568,
+    1.0954,
+    -0.698,
     0,
     0
   ],
-  "linearBias": -0.5669,
+  "linearBias": -0.5964,
   "gbdtStumps": [
     {
       "featureIdx": 3,
@@ -82,108 +82,108 @@ export const LTR_WEIGHTS_V7: LtrModelArtifactV7 = {
       "weight": 0.22
     },
     {
-      "featureIdx": 0,
-      "threshold": 0.9,
-      "leftVal": 0.2235,
-      "rightVal": 0.826,
-      "weight": 0.22
-    },
-    {
-      "featureIdx": 3,
-      "threshold": 0.55,
-      "leftVal": 0.0805,
-      "rightVal": 0.5172,
-      "weight": 0.22
-    },
-    {
-      "featureIdx": 0,
-      "threshold": 0.9,
-      "leftVal": 0.1189,
-      "rightVal": 0.5821,
-      "weight": 0.22
-    },
-    {
-      "featureIdx": 3,
-      "threshold": 0.15,
-      "leftVal": -0.0679,
-      "rightVal": 0.2864,
-      "weight": 0.22
-    },
-    {
       "featureIdx": 1,
       "threshold": 0.15,
-      "leftVal": -0.0442,
-      "rightVal": 0.2562,
+      "leftVal": 0.0488,
+      "rightVal": 0.514,
       "weight": 0.22
     },
     {
-      "featureIdx": 5,
+      "featureIdx": 0,
+      "threshold": 0.9,
+      "leftVal": 0.156,
+      "rightVal": 0.6894,
+      "weight": 0.22
+    },
+    {
+      "featureIdx": 3,
       "threshold": 0.55,
-      "leftVal": 0.0498,
-      "rightVal": 0.5279,
+      "leftVal": 0.032,
+      "rightVal": 0.4486,
+      "weight": 0.22
+    },
+    {
+      "featureIdx": 3,
+      "threshold": 0.15,
+      "leftVal": -0.0592,
+      "rightVal": 0.2814,
+      "weight": 0.22
+    },
+    {
+      "featureIdx": 0,
+      "threshold": 0.9,
+      "leftVal": 0.0468,
+      "rightVal": 0.4425,
       "weight": 0.22
     },
     {
       "featureIdx": 8,
       "threshold": 0.35,
-      "leftVal": -0.0298,
-      "rightVal": 0.2622,
-      "weight": 0.22
-    },
-    {
-      "featureIdx": 3,
-      "threshold": 0.55,
-      "leftVal": -0.0449,
-      "rightVal": 0.2087,
-      "weight": 0.22
-    },
-    {
-      "featureIdx": 0,
-      "threshold": 0.9,
-      "leftVal": -0.0071,
-      "rightVal": 0.2881,
-      "weight": 0.22
-    },
-    {
-      "featureIdx": 8,
-      "threshold": 0.35,
-      "leftVal": -0.0395,
-      "rightVal": 0.17,
+      "leftVal": -0.0088,
+      "rightVal": 0.2832,
       "weight": 0.22
     },
     {
       "featureIdx": 5,
       "threshold": 0.55,
-      "leftVal": -0.0047,
-      "rightVal": 0.3336,
+      "leftVal": 0.0292,
+      "rightVal": 0.5036,
       "weight": 0.22
     },
     {
       "featureIdx": 1,
       "threshold": 0.15,
-      "leftVal": -0.0799,
-      "rightVal": 0.103,
+      "leftVal": -0.1013,
+      "rightVal": 0.1619,
+      "weight": 0.22
+    },
+    {
+      "featureIdx": 3,
+      "threshold": 0.55,
+      "leftVal": -0.0518,
+      "rightVal": 0.1874,
+      "weight": 0.22
+    },
+    {
+      "featureIdx": 8,
+      "threshold": 0.35,
+      "leftVal": -0.0406,
+      "rightVal": 0.172,
+      "weight": 0.22
+    },
+    {
+      "featureIdx": 5,
+      "threshold": 0.55,
+      "leftVal": -0.0041,
+      "rightVal": 0.3279,
+      "weight": 0.22
+    },
+    {
+      "featureIdx": 0,
+      "threshold": 0.9,
+      "leftVal": -0.0244,
+      "rightVal": 0.2164,
+      "weight": 0.22
+    },
+    {
+      "featureIdx": 7,
+      "threshold": 0.15,
+      "leftVal": -0.4764,
+      "rightVal": 0.0314,
+      "weight": 0.22
+    },
+    {
+      "featureIdx": 1,
+      "threshold": 0.15,
+      "leftVal": -0.0909,
+      "rightVal": 0.0809,
       "weight": 0.22
     },
     {
       "featureIdx": 3,
       "threshold": 0.55,
       "leftVal": -0.0528,
-      "rightVal": 0.1187,
-      "weight": 0.22
-    },
-    {
-      "featureIdx": 7,
-      "threshold": 0.15,
-      "leftVal": -0.4619,
-      "rightVal": 0.0272,
-      "weight": 0.22
-    },
-    {
-      "featureIdx": 8,
-      "threshold": 0.35,
-      "leftVal": -0.0446,
-      "rightVal": 0.1089,
+      "rightVal": 0.1024,
       "weight": 0.22
     }
   ],

@@ -16,7 +16,7 @@ export interface EmotionModelArtifactV7 {
 
 export const EMOTION_WEIGHTS_V7: EmotionModelArtifactV7 = {
   "modelVersion": "arcana-v7-emotion-ovr-logreg-1.1",
-  "trainedAt": "2026-12-14T15:57:57.850Z",
+  "trainedAt": "2026-12-14T16:04:56.499Z",
   "datasetVersion": "7.0.0-pilot",
   "datasetChecksumSha256": "ae9083c7bd5d431c9d148d3fe640641f1c85751bd16079dd5f423f5839d7b729",
   "randomSeed": 20260707,

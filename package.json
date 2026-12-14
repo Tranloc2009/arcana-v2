@@ -13,7 +13,9 @@
     "corpus:validate": "node --import tsx scripts/corpusPipeline.ts validate",
     "corpus:compile": "node --import tsx scripts/corpusPipeline.ts compile",
     "corpus:verify": "node --import tsx scripts/corpusPipeline.ts verify",
-    "test:all": "npm run corpus:verify && npm run lint && node --import tsx --test src/shared/phase1P0.test.ts src/shared/tarotEngine.test.ts src/shared/hybridV2.test.ts src/hybrid/readingEngineAdapter.test.ts server/intelligence4.test.ts server/intelligence5.test.ts server/providers/deepseekProvider.test.ts server/corpus/hybridRetriever.test.ts server/corpus/emotionalGranularity.test.ts server/qaMegaSuite.test.ts server/commerceAndSecurity.test.ts server/smartUsageEconomy.test.ts server/oneTapAuth.test.ts server/persistentQuotaPg.test.ts"
+    "v7:train": "node --import tsx scripts/trainV7Models.ts",
+    "v7:eval": "node --max-old-space-size=256 --expose-gc --import tsx scripts/evaluateV7Suite.ts",
+    "test:all": "npm run corpus:verify && npm run lint && node --import tsx --test src/shared/phase1P0.test.ts src/shared/tarotEngine.test.ts src/shared/hybridV2.test.ts src/hybrid/readingEngineAdapter.test.ts server/intelligence4.test.ts server/intelligence5.test.ts server/providers/deepseekProvider.test.ts server/corpus/hybridRetriever.test.ts server/corpus/emotionalGranularity.test.ts server/qaMegaSuite.test.ts server/commerceAndSecurity.test.ts server/smartUsageEconomy.test.ts server/oneTapAuth.test.ts server/persistentQuotaPg.test.ts server/v7PsychologicalEngine.test.ts"
   },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "^5.3.1",

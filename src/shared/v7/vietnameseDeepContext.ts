@@ -208,19 +208,28 @@ function detectEntityKindsInClause(expanded: string): EntityKindV7[] {
   if (/\b(nguoi yeu cu|tinh cu|ban trai cu|ban gai cu|nguoi cu)\b/.test(expanded)) {
     kinds.add('ex_partner');
   }
-  if (/\b(nguoi yeu hien tai|ban trai|ban gai|vo chong|vo toi|chong toi|yeu nhau)\b/.test(expanded) && !/\b(chua|khong|tung).*(yeu nhau|chinh thuc)\b/.test(expanded)) {
+  if (
+    /\b(nguoi yeu hien tai|ban trai|ban gai|vo chong|vo toi|chong toi|yeu nhau)\b/.test(expanded) &&
+    !/\b(chua|khong|tung).*(yeu nhau|chinh thuc|la nguoi yeu)\b/.test(expanded)
+  ) {
+    kinds.add('current_partner');
+  } else if (
+    /\bnguoi yeu\b/.test(expanded) &&
+    !/\b(nguoi yeu cu|nguoi yeu tuong lai|chua tung la nguoi yeu|khong phai nguoi yeu)\b/.test(expanded)
+  ) {
     kinds.add('current_partner');
   }
   if (/\b(nguoi moi|moi quen|nguoi moi quen|nguoi moi dang)\b/.test(expanded)) {
     kinds.add('new_person');
   }
+  const hasRomanticCue = /\b(crush|thich|yeu|thuong|to tinh|hen ho|nhan tin|ru di|tha thinh|map mo|quan tam|lanh nhat|chu dong)\b/.test(expanded);
   if (
-    /\b(crush|thich don phuong|chua to tinh|thich (?:co ay|anh ay|ban ay|nguoi ay|nguoi ta|ho))\b/.test(expanded) ||
-    (/\b(co ay|anh ay|ban ay|nguoi ay|nguoi ta|ho)\b/.test(expanded) && !kinds.has('ex_partner') && !kinds.has('current_partner') && !kinds.has('new_person'))
+    /\b(crush|thich don phuong|thuong don phuong|chua to tinh|chua dam noi|thich (?:co ay|anh ay|ban ay|ban do|nguoi ay|nguoi ta|ho))\b/.test(expanded) ||
+    (hasRomanticCue && /\b(co ay|anh ay|ban ay|ban do|nguoi ay|ho)\b/.test(expanded) && !kinds.has('ex_partner') && !kinds.has('current_partner') && !kinds.has('new_person'))
   ) {
     kinds.add('crush');
   }
-  if (/\b(ban than|ban be|nhom ban|ban cung lop|ban cung phong)\b/.test(expanded)) {
+  if (/\b(ban than|ban be|nhom ban|ban cung lop|ban cung phong|dong trang lua)\b/.test(expanded)) {
     kinds.add('friend');
   }
   if (/\b(nguoi thu ba|nguoi khac|nguoi kia|co gai kia|chang trai kia)\b/.test(expanded)) {
@@ -312,7 +321,7 @@ function detectExplicitConstraints(expanded: string): ExplicitUserConstraintV7[]
   if (/\b(da dung theo duoi|ngung theo duoi|khong chu dong nua|ngung chu dong|khong nhan truoc nua)\b/.test(expanded)) {
     constraints.add('already_stopped_pursuing');
   }
-  if (/\b(chua to tinh|chua tung yeu nhau|chua chinh thuc yeu|chua yeu nhau bao gio|don phuong)\b/.test(expanded)) {
+  if (/\b(chua to tinh|chua tung yeu nhau|chua chinh thuc yeu|chua yeu nhau bao gio|chua tung la nguoi yeu|chua dam noi|don phuong)\b/.test(expanded)) {
     constraints.add('never_officially_dated');
   }
   if (/\b(nen lam gi|hanh dong cu the|cach giai quyet|buoc tiep theo)\b/.test(expanded) && !constraints.has('no_advice')) {
@@ -539,7 +548,7 @@ export function analyzeVietnameseDeepContextV7(params: {
   const explicitConstraints = detectExplicitConstraints(expandedText);
   const durationMarkers = Array.from(new Set(combinedRaw.match(DURATION_RX) ?? []));
 
-  // Refine relationship state when teencode / never-dated cues override naive ex/official classification
+  // Refine relationship state & intent using V7 deep Vietnamese linguistic signals
   let relationshipState = intent4.relationshipState ?? 'none';
   const hasNeverDated = explicitConstraints.includes('never_officially_dated');
   const hasNewNotEx = explicitConstraints.includes('focus_new_person_not_ex');
@@ -550,20 +559,57 @@ export function analyzeVietnameseDeepContextV7(params: {
   const hasActualExCue =
     /\b(nguoi yeu cu|tinh cu|da chia tay|chia tay roi|tung chinh thuc yeu)\b/.test(expandedText) &&
     !hasNewNotEx;
+  const hasCurrentPartnerCue =
+    (/\b(nguoi yeu hien tai|ban trai|ban gai|vo chong)\b/.test(expandedText) ||
+      (/\bnguoi yeu\b/.test(expandedText) &&
+        !/\b(nguoi yeu cu|nguoi yeu tuong lai|chua tung la nguoi yeu|khong phai nguoi yeu)\b/.test(
+          expandedText
+        ))) &&
+    !hasActualExCue &&
+    !hasNeverDated;
+  const hasCrushCue =
+    /\b(crush|thich don phuong|thuong don phuong|thich (?:co ay|anh ay|ban ay|ban do|nguoi ay|nguoi ta|ho))\b/.test(
+      expandedText
+    ) &&
+    !hasActualExCue &&
+    !hasCurrentPartnerCue &&
+    !hasFuturePartnerCue;
 
   if (hasNewNotEx) {
     relationshipState = 'new_person_talking';
   } else if (hasNeverDated && !hasActualExCue && !hasFuturePartnerCue) {
-    relationshipState = /\b(tung thich|truoc day thich)\b/.test(expandedText)
+    relationshipState = /\b(tung thich|tung thuong|truoc day thich|hoi xua|hoi dai hoc)\b/.test(
+      expandedText
+    )
       ? 'past_unrequited_crush'
       : 'current_crush';
+  } else if (hasCurrentPartnerCue) {
+    relationshipState = 'current_partner';
+  } else if (hasCrushCue && relationshipState === 'none') {
+    relationshipState = 'current_crush';
   }
 
   let intentCategory = intent4.primaryIntent;
   if (hasNewNotEx) {
     intentCategory = 'crush_love';
+  } else if (
+    /\b(phan van giua hai nguoi|chon ai giua|giua nguoi cu va nguoi moi)\b/.test(expandedText)
+  ) {
+    intentCategory = 'decision';
   } else if (hasNeverDated && !hasActualExCue && !hasFuturePartnerCue) {
     intentCategory = 'crush_love';
+  } else if (hasCurrentPartnerCue) {
+    intentCategory = 'current_love';
+  } else if (
+    (intentCategory === 'general' || intentCategory === 'decision') &&
+    /\b(dinh huong ca nhan|huong phat trien moi|ap luc so sanh|thua kem|tu ti|co don|trong rong|lac long|kiet suc|qua tai|tap trung cho ban than|phat trien ban than|binh tinh va nhe long)\b/.test(
+      expandedText
+    ) &&
+    !hasActualExCue &&
+    !hasCurrentPartnerCue &&
+    !hasCrushCue
+  ) {
+    intentCategory = 'self_direction';
   }
 
   const unknownFacts: string[] = [];

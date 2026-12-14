@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T15:57:57.852Z",
+  "generatedAt": "2026-12-14T16:04:56.501Z",
   "randomSeed": 20260707,
   "licenseAudit": {
     "valid": true,
@@ -68,9 +68,9 @@
     }
   },
   "ltrModel": {
-    "selectedFamily": "pointwise_ridge_linear_v7",
+    "selectedFamily": "pairwise_ranknet_linear_v7",
     "selectionRule": "strictly_validation_ndcg3_plus_pairwise_zero_holdout_peeking",
-    "artifactBytes": 4135,
+    "artifactBytes": 4133,
     "groups": {
       "train": 94,
       "validation": 14,
@@ -79,82 +79,82 @@
     "validationComparison": {
       "A_ruleBaseline": {
         "groupsEvaluated": 14,
-        "ndcgAt3": 0.7874,
-        "mrr": 0.8929,
-        "top1Accuracy": 0.7857,
-        "pairwiseAccuracy": 0.7339,
-        "avgMicrosecPerCandidate": 3.07
+        "ndcgAt3": 0.8152,
+        "mrr": 0.9286,
+        "top1Accuracy": 0.8571,
+        "pairwiseAccuracy": 0.7706,
+        "avgMicrosecPerCandidate": 3.17
       },
       "B_linearRidge": {
         "groupsEvaluated": 14,
-        "ndcgAt3": 0.8626,
+        "ndcgAt3": 0.8562,
         "mrr": 0.9643,
         "top1Accuracy": 0.9286,
         "pairwiseAccuracy": 0.8257,
-        "avgMicrosecPerCandidate": 0.81
+        "avgMicrosecPerCandidate": 0.69
       },
       "C_pairwiseRankNet": {
         "groupsEvaluated": 14,
-        "ndcgAt3": 0.8448,
-        "mrr": 0.9286,
-        "top1Accuracy": 0.8571,
-        "pairwiseAccuracy": 0.8073,
-        "avgMicrosecPerCandidate": 0.59
+        "ndcgAt3": 0.8576,
+        "mrr": 0.9643,
+        "top1Accuracy": 0.9286,
+        "pairwiseAccuracy": 0.8257,
+        "avgMicrosecPerCandidate": 0.57
       },
       "D_gbdtStumps18": {
         "groupsEvaluated": 14,
-        "ndcgAt3": 0.797,
+        "ndcgAt3": 0.8538,
         "mrr": 0.9643,
         "top1Accuracy": 0.9286,
-        "pairwiseAccuracy": 0.789,
-        "avgMicrosecPerCandidate": 2.24
+        "pairwiseAccuracy": 0.844,
+        "avgMicrosecPerCandidate": 2.31
       }
     },
     "holdoutComparison": {
       "A_ruleBaseline": {
         "groupsEvaluated": 16,
-        "ndcgAt3": 0.7788,
+        "ndcgAt3": 0.8265,
         "mrr": 0.9063,
         "top1Accuracy": 0.8125,
-        "pairwiseAccuracy": 0.7381,
-        "avgMicrosecPerCandidate": 1.11
+        "pairwiseAccuracy": 0.7857,
+        "avgMicrosecPerCandidate": 1.16
       },
       "B_linearRidge": {
         "groupsEvaluated": 16,
-        "ndcgAt3": 0.7844,
-        "mrr": 0.9063,
-        "top1Accuracy": 0.8125,
-        "pairwiseAccuracy": 0.7778,
-        "avgMicrosecPerCandidate": 1.29
+        "ndcgAt3": 0.8145,
+        "mrr": 0.9375,
+        "top1Accuracy": 0.875,
+        "pairwiseAccuracy": 0.7937,
+        "avgMicrosecPerCandidate": 1.07
       },
       "C_pairwiseRankNet": {
         "groupsEvaluated": 16,
-        "ndcgAt3": 0.7483,
-        "mrr": 0.9375,
-        "top1Accuracy": 0.875,
-        "pairwiseAccuracy": 0.7698,
-        "avgMicrosecPerCandidate": 1.1
+        "ndcgAt3": 0.8437,
+        "mrr": 1,
+        "top1Accuracy": 1,
+        "pairwiseAccuracy": 0.8333,
+        "avgMicrosecPerCandidate": 0.96
       },
       "D_gbdtStumps18": {
         "groupsEvaluated": 16,
-        "ndcgAt3": 0.8782,
-        "mrr": 0.9688,
-        "top1Accuracy": 0.9375,
+        "ndcgAt3": 0.8928,
+        "mrr": 1,
+        "top1Accuracy": 1,
         "pairwiseAccuracy": 0.8413,
-        "avgMicrosecPerCandidate": 2.07
+        "avgMicrosecPerCandidate": 1.84
       }
     },
     "exportedLinearWeightsByFeature": {
-      "intentCompatibility": 0.2249,
-      "entityCompatibility": 0.2387,
-      "relationshipCompatibility": 0.1041,
-      "emotionalRelevance": 0.8389,
-      "temporalCompatibility": 0.1712,
-      "evidenceCoverage": 0.3106,
-      "counterEvidencePenalty": -0.0231,
-      "explicitConstraintCompliance": 0.4299,
-      "tarotRelevance": 0.4184,
-      "specificity": -0.2066,
+      "intentCompatibility": 0.7226,
+      "entityCompatibility": 1.1173,
+      "relationshipCompatibility": 1.5597,
+      "emotionalRelevance": 2.2038,
+      "temporalCompatibility": 0.0806,
+      "evidenceCoverage": 0.5048,
+      "counterEvidencePenalty": 0.1333,
+      "explicitConstraintCompliance": 0.5568,
+      "tarotRelevance": 1.0954,
+      "specificity": -0.698,
       "redundancyPenalty": 0,
       "barnumRiskPenalty": 0
     },

@@ -1,0 +1,193 @@
+{
+  "generatedAt": "2026-12-14T16:05:07.005Z",
+  "holdoutSize": 16,
+  "fullPilotSize": 124,
+  "holdoutMetrics": {
+    "intentAccuracy": 0.875,
+    "relationshipAccuracy": 0.875,
+    "entityResolutionAccuracy": 0.9375,
+    "groundingAndBarnumPassRate": 1,
+    "goldenInsightSelectionRate": 0.625,
+    "baselineGenericOfflineScore100": 72,
+    "v7OfflineRealizerScore100": 96.5,
+    "v7ProductionComposerScore100": 92.94,
+    "v7HybridMockScore100": 96.13,
+    "hardFailCountV7Offline": 0,
+    "hardFailCountV7Hybrid": 0
+  },
+  "fullPilotMetrics": {
+    "intentAccuracy": 0.6371,
+    "relationshipAccuracy": 0.7339
+  },
+  "ablationStudy": [
+    {
+      "variant": "V7_Full",
+      "avgScore100": 96.5,
+      "goldenRate": 0.625,
+      "empathyPassRate": 1
+    },
+    {
+      "variant": "No_Emotion_ML",
+      "avgScore100": 96.13,
+      "goldenRate": 0.688,
+      "empathyPassRate": 1
+    },
+    {
+      "variant": "Rule_Baseline_Instead_Of_LTR",
+      "avgScore100": 96.75,
+      "goldenRate": 0.688,
+      "empathyPassRate": 1
+    },
+    {
+      "variant": "No_CrossCard_Graph",
+      "avgScore100": 90.63,
+      "goldenRate": 0.625,
+      "empathyPassRate": 0.938
+    },
+    {
+      "variant": "No_Counterfactuals",
+      "avgScore100": 96.13,
+      "goldenRate": 0.625,
+      "empathyPassRate": 1
+    }
+  ],
+  "counterfactualSensitivity": {
+    "totalPairs": 10,
+    "passedPairs": 10,
+    "passRate": 1,
+    "pairs": [
+      {
+        "id": "CF-01",
+        "dimension": "feeling_polarity",
+        "planA": "PLAN-general-current_crush-std-MECH-REL-06",
+        "planB": "PLAN-general-current_crush-std-GEN",
+        "planChanged": true,
+        "textSimilarity": 0.706,
+        "contextSensitive": true
+      },
+      {
+        "id": "CF-02",
+        "dimension": "official_vs_never_dated",
+        "planA": "PLAN-crush_love-current_crush-never_officially_dated-MECH-EMO-02",
+        "planB": "PLAN-ex_partner-actual_ex_partner-std-MECH-SELF-02",
+        "planChanged": true,
+        "textSimilarity": 0.702,
+        "contextSensitive": true
+      },
+      {
+        "id": "CF-03",
+        "dimension": "new_person_vs_future_partner",
+        "planA": "PLAN-crush_love-new_person_present-std-MECH-REL-03",
+        "planB": "PLAN-future_partner-unmet_future_partner-std-MECH-NEED-06",
+        "planChanged": true,
+        "textSimilarity": 0.706,
+        "contextSensitive": true
+      },
+      {
+        "id": "CF-04",
+        "dimension": "partner_traits_vs_self_growth",
+        "planA": "PLAN-future_partner-unmet_future_partner-focus_future_partner_traits-MECH-NEED-06",
+        "planB": "PLAN-general-none-focus_self_growth-MECH-REL-07",
+        "planChanged": true,
+        "textSimilarity": 0.674,
+        "contextSensitive": true
+      },
+      {
+        "id": "CF-05",
+        "dimension": "confessed_vs_not_confessed",
+        "planA": "PLAN-crush_love-current_crush-never_officially_dated-MECH-REL-02",
+        "planB": "PLAN-crush_love-current_crush-std-GEN",
+        "planChanged": true,
+        "textSimilarity": 0.563,
+        "contextSensitive": true
+      },
+      {
+        "id": "CF-06",
+        "dimension": "initiating_vs_stopped",
+        "planA": "PLAN-general-none-std-GEN",
+        "planB": "PLAN-general-none-already_stopped_pursuing-MECH-BEH-01",
+        "planChanged": true,
+        "textSimilarity": 0.587,
+        "contextSensitive": true
+      },
+      {
+        "id": "CF-07",
+        "dimension": "new_vs_ex",
+        "planA": "PLAN-crush_love-new_person_talking-std-MECH-REL-01",
+        "planB": "PLAN-ex_partner-actual_ex_partner-std-MECH-AMB-06",
+        "planChanged": true,
+        "textSimilarity": 0.682,
+        "contextSensitive": true
+      },
+      {
+        "id": "CF-08",
+        "dimension": "advice_vs_no_advice",
+        "planA": "PLAN-career-none-focus_practical_steps-MECH-BEH-02",
+        "planB": "PLAN-career-none-no_advice+only_listen-MECH-NEED-04",
+        "planChanged": true,
+        "textSimilarity": 0.746,
+        "contextSensitive": true
+      },
+      {
+        "id": "CF-09",
+        "dimension": "past_fail_vs_future_fear",
+        "planA": "PLAN-study-none-std-MECH-MOT-06",
+        "planB": "PLAN-study-none-std-MECH-DEC-05",
+        "planChanged": true,
+        "textSimilarity": 0.72,
+        "contextSensitive": true
+      },
+      {
+        "id": "CF-10",
+        "dimension": "reconcile_vs_no_reconcile",
+        "planA": "PLAN-ex_partner-actual_ex_partner-std-MECH-REL-05",
+        "planB": "PLAN-ex_partner-actual_ex_partner-no_reconciliation-MECH-REL-05",
+        "planChanged": true,
+        "textSimilarity": 0.931,
+        "contextSensitive": true
+      }
+    ]
+  },
+  "memoryBenchmark": {
+    "heapLimitTestNote": "Executed under Node.js --max-old-space-size=256 --expose-gc",
+    "corpusEntriesResident": 10960,
+    "baselineHeapMb": 51.23,
+    "peakHeapMb": 79.81,
+    "postGcHeapMb": 50.92,
+    "peakRssMb": 215.36,
+    "postGcRssMb": 213.95,
+    "hybridMockSeq20AvgMs": 190.33,
+    "hybridMockSeq20P95Ms": 220.8,
+    "hybridMockParallel2x4BatchAvgMs": 290.2,
+    "offlineV7PipelineAvgMs": 1.02,
+    "offlineV7PipelineP95Ms": 2.12,
+    "within256MiBHeap": true
+  },
+  "holdoutFailures": [
+    {
+      "id": "HOLD-TWO-OPTIONS-EX-VS-NEW-01",
+      "issue": "relState=getting_to_know expected=new_person_talking",
+      "input": "Mình đang phân vân giữa hai người: người yêu cũ bất ngờ quay lại và người mới đang tìm hiểu khá hợp."
+    },
+    {
+      "id": "HOLD-TWO-OPTIONS-EX-VS-NEW-02",
+      "issue": "relState=new_person_present expected=new_person_talking",
+      "input": "Không biết nên chọn ai giữa người cũ từng gắn bó và người mới quen gần đây."
+    },
+    {
+      "id": "HOLD-SOCIAL-COMPARISON-SELF-01",
+      "issue": "intent=career expected=self_direction",
+      "input": "Thấy bạn bè ai cũng ổn định lương cao còn mình vẫn tụt lại, tự thấy thua kém và tự ti trước phỏng vấn mới."
+    },
+    {
+      "id": "HOLD-SOCIAL-COMPARISON-SELF-02",
+      "issue": "entities=user expected=friend",
+      "input": "Nhìn người ta đã thành công hết làm mình áp lực so sánh và sợ không đủ năng lực."
+    },
+    {
+      "id": "HOLD-NEUTRAL-MORNING-02",
+      "issue": "intent=career expected=general",
+      "input": "Hôm nay mình nên giữ tinh thần thế nào cho công việc hằng ngày?"
+    }
+  ]
+}

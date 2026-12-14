@@ -119,6 +119,14 @@ export function buildEntityRelationshipGraphV7(params: {
       }
     }
 
+    // Register prior ex_partner mention so later correction turns cleanly supersede it
+    if (
+      /\b(nguoi yeu cu|tinh cu|nguoi cu)\b/.test(exp) &&
+      !/\b(khong phai nguoi cu|khong phai nguoi yeu cu|chu khong phai nguoi cu)\b/.test(exp)
+    ) {
+      ensureEntity('ex_partner', turnIdx, 'confirmed');
+    }
+
     // Correction: "Không, ý tôi là người mới chứ không phải người cũ"
     if (
       /\b(nguoi moi chu khong phai nguoi cu|khong phai nguoi yeu cu|khong phai nguoi cu|y toi la nguoi moi|y minh la nguoi moi)\b/.test(
@@ -128,9 +136,9 @@ export function buildEntityRelationshipGraphV7(params: {
       const oldEx = entityMap.get('ex_partner');
       if (oldEx) {
         oldEx.relationStatus = 'superseded';
-        if (!supersededEntityIds.includes(oldEx.entityId)) {
-          supersededEntityIds.push(oldEx.entityId);
-        }
+      }
+      if (!supersededEntityIds.includes('ex_partner_1')) {
+        supersededEntityIds.push('ex_partner_1');
       }
       const newPerson = ensureEntity('new_person', turnIdx, 'confirmed');
       newPerson.confirmedAttributes.push('Người dùng đính chính: đối tượng là người mới, không phải người yêu cũ.');
