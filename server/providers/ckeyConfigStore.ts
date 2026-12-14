@@ -254,7 +254,12 @@ export class CkeyConfigStore {
       totalOutputTokens: 0,
       totalTokens: 0,
       usageReportedByApi: false,
-      adminOnlyCloudAi: true,
+      adminOnlyCloudAi:
+        process.env.ARCANA_ADMIN_ONLY_CLOUD_AI === 'true'
+          ? true
+          : process.env.ARCANA_ADMIN_ONLY_CLOUD_AI === 'false'
+            ? false
+            : process.env.NODE_ENV !== 'production',
       adminPasscodeHash: null,
     };
   }

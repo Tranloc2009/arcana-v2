@@ -10,12 +10,26 @@ const stores = [
   "contentPacks",
   "contentMetadata",
 ];
-export const db = openDB("arcana", 2, {
-  upgrade(db) {
-    for (const s of stores)
-      if (!db.objectStoreNames.contains(s)) db.createObjectStore(s);
-  },
-});
+let dbPromise: ReturnType<typeof openDB> | null = null;
+
+export function openArcanaDb() {
+  if (!dbPromise) {
+    dbPromise = openDB("arcana", 2, {
+      upgrade(database) {
+        for (const s of stores) {
+          if (!database.objectStoreNames.contains(s)) database.createObjectStore(s);
+        }
+      },
+    });
+    // Prevent unhandled rejection during module init in private/restricted IndexedDB contexts
+    dbPromise.catch(() => {
+      dbPromise = null;
+    });
+  }
+  return dbPromise;
+}
+
+export const db = openArcanaDb();
 let privateSession = false;
 export function setPrivateSession(value: boolean) {
   privateSession = value;

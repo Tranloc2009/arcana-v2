@@ -45,6 +45,7 @@ import { Scene } from "./Scene";
 import {
   schema,
   analyze,
+  interpretSession,
   topicNames,
   norm,
   spreads,
@@ -944,13 +945,51 @@ export function ArcanaApp() {
         const msg =
           err instanceof Error
             ? err.message
-            : "Trải nghiệm xem trước AI tạm gián đoạn — chuyển sang chế độ Offline miễn phí.";
+            : "Cổng Hybrid AI tạm gián đoạn. Câu hỏi và các lá bài của bạn vẫn được giữ nguyên — bạn có thể thử lại hoặc chủ động chuyển sang chế độ Offline miễn phí.";
         setGuestState((prev) => ({ ...prev, welcomeAvailable: false }));
+        // §3.4: Never silently switch to Offline to hide a Hybrid error — surface error honestly & preserve cards
+        setReadingError({
+          message: msg,
+          pendingText: "",
+          canFallbackOffline: true,
+          errorCode: "WELCOME_HYBRID_ERROR",
+        });
         tell(msg);
         Y(false);
-        return interpret("", { engineMode: "offline" });
+        return;
       }
     }
+
+    const runOfflineMainThreadFallback = (offlineReq: {
+      session: Session;
+      followUpText: string;
+    }) =>
+      new Promise<{ text: string; used: string[]; memoryError?: boolean }>(
+        (resolve, reject) => {
+          // Yield to browser paint/3D frame before bounded synchronous interpretation (§3.4)
+          setTimeout(() => {
+            if (controller.signal.aborted) {
+              reject(new DOMException("Aborted", "AbortError"));
+              return;
+            }
+            try {
+              const boundedSession: Session = {
+                ...offlineReq.session,
+                messages: offlineReq.session.messages.slice(-12),
+                used: offlineReq.session.used.slice(-48),
+              };
+              const res = interpretSession(boundedSession, offlineReq.followUpText);
+              resolve({
+                text: res.text,
+                used: Array.isArray(res.used) ? res.used : [],
+                memoryError: true,
+              });
+            } catch {
+              reject(new Error("Không thể diễn giải bằng bộ máy Offline. Hãy thử lại."));
+            }
+          }, 0);
+        },
+      );
 
     const runOfflineWorker = (offlineReq: {
       session: Session;
@@ -959,52 +998,113 @@ export function ArcanaApp() {
     }) =>
       new Promise<{ text: string; used: string[]; memoryError?: boolean }>(
         (resolve, reject) => {
-          const w =
-            worker.current ??
-            new Worker(new URL("./worker.ts", import.meta.url), {
-              type: "module",
-            });
-          if (!worker.current) w.postMessage({ type: "INITIALIZE" });
-          worker.current = w;
-
-          const onAbort = () => {
-            w.terminate();
-            if (worker.current === w) worker.current = null;
-            reject(new DOMException("Aborted", "AbortError"));
-          };
           if (controller.signal.aborted) {
-            onAbort();
+            reject(new DOMException("Aborted", "AbortError"));
             return;
           }
+
+          const workerReqId = `off_${requestId}_${Date.now()}`;
+          let settled = false;
+          let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
+
+          let w: Worker | null = null;
+          try {
+            if (!worker.current) {
+              worker.current = new Worker(
+                new URL("./worker.ts", import.meta.url),
+                { type: "module" },
+              );
+              worker.current.postMessage({ type: "INITIALIZE" });
+            }
+            w = worker.current;
+          } catch {
+            // Browser blocked or failed to construct Worker — fall back cleanly on main thread
+            runOfflineMainThreadFallback(offlineReq).then(resolve, reject);
+            return;
+          }
+
+          const cleanupWorkerListeners = (terminateBroken: boolean) => {
+            if (timeoutHandle !== null) {
+              clearTimeout(timeoutHandle);
+              timeoutHandle = null;
+            }
+            controller.signal.removeEventListener("abort", onAbort);
+            if (w) {
+              w.onmessage = null;
+              w.onerror = null;
+              w.onmessageerror = null;
+              if (terminateBroken) {
+                try {
+                  w.terminate();
+                } catch {
+                  // ignore terminate errors
+                }
+                if (worker.current === w) worker.current = null;
+              }
+            }
+          };
+
+          const fallbackFromBrokenWorker = () => {
+            if (settled) return;
+            settled = true;
+            cleanupWorkerListeners(true);
+            runOfflineMainThreadFallback(offlineReq).then(resolve, reject);
+          };
+
+          const onAbort = () => {
+            if (settled) return;
+            settled = true;
+            cleanupWorkerListeners(true);
+            reject(new DOMException("Aborted", "AbortError"));
+          };
+
           controller.signal.addEventListener("abort", onAbort, { once: true });
 
+          timeoutHandle = setTimeout(() => {
+            fallbackFromBrokenWorker();
+          }, 12_000);
+
           w.onerror = () => {
-            controller.signal.removeEventListener("abort", onAbort);
-            reject(new Error("Không thể diễn giải bằng bộ máy Offline. Hãy thử lại."));
+            fallbackFromBrokenWorker();
+          };
+          w.onmessageerror = () => {
+            fallbackFromBrokenWorker();
           };
           w.onmessage = (e) => {
-            if (worker.current !== w) return;
-            if (e.data.type === "READY") return;
-            controller.signal.removeEventListener("abort", onAbort);
-            if (e.data.type !== "RESULT" || typeof e.data.value !== "string") {
-              reject(new Error("Bộ máy Offline trả về kết quả không hợp lệ."));
+            if (settled || worker.current !== w) return;
+            const msg = e.data;
+            if (!msg || typeof msg !== "object") return;
+            if (msg.type === "READY") return;
+            if (msg.requestId && msg.requestId !== workerReqId) return;
+
+            if (msg.type === "RESULT" && typeof msg.value === "string") {
+              settled = true;
+              cleanupWorkerListeners(false);
+              resolve({
+                text: msg.value,
+                used: Array.isArray(msg.used) ? msg.used : [],
+                memoryError: Boolean(msg.memoryError),
+              });
               return;
             }
-            resolve({
-              text: e.data.value,
-              used: Array.isArray(e.data.used) ? e.data.used : [],
-              memoryError: Boolean(e.data.memoryError),
-            });
+
+            // Worker returned explicit ERROR or malformed message -> reset worker & fallback safely
+            fallbackFromBrokenWorker();
           };
 
-          w.postMessage({
-            type: offlineReq.followUpText
-              ? "PROCESS_FOLLOW_UP"
-              : "INTERPRET_SPREAD",
-            session: offlineReq.session,
-            allowMemory: offlineReq.allowMemory,
-            text: offlineReq.followUpText,
-          });
+          try {
+            w.postMessage({
+              type: offlineReq.followUpText
+                ? "PROCESS_FOLLOW_UP"
+                : "INTERPRET_SPREAD",
+              requestId: workerReqId,
+              session: offlineReq.session,
+              allowMemory: offlineReq.allowMemory,
+              text: offlineReq.followUpText,
+            });
+          } catch {
+            fallbackFromBrokenWorker();
+          }
         },
       );
 

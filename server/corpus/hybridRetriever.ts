@@ -126,13 +126,8 @@ function escapeRegExp(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-interface IndexedEntry {
-  entry: CorpusKnowledgeEntry;
-  tokens: string[];
-  tokenFreq: Map<string, number>;
-  tokenSet: Set<string>;
-  charNgrams: Set<string>;
-  normDocText: string;
+function buildEntryDocText(entry: CorpusKnowledgeEntry): string {
+  return `${entry.content} ${entry.keywords.join(' ')} ${entry.topic} ${entry.position ?? ''}`;
 }
 
 /**
@@ -140,52 +135,56 @@ interface IndexedEntry {
  * + 6-Stage Hard-Gated WOW Insight Engine
  * + Neon Psychological Reasoning / Emotional / Symbolic / Narrative / Relationship Retrieval.
  *
- * Runs 100% locally in memory with zero paid embedding API calls.
+ * Memory-optimized for 256 MiB Node.js heap limits (Render Free):
+ * - Retains ONLY compact docLengths (Uint32Array), unique token document frequencies (docFreq),
+ *   and per-card posting lists (Int32Array) across all 10,960 corpus records.
+ * - Computes candidate normalized text, query-scoped TF, character 3-grams, and MMR token sets
+ *   strictly on demand for Layer-1 eligible candidates, producing identical rankings & hard gates.
  */
 export class HybridKnowledgeRetriever {
   private readonly store: LoadedCorpusStore;
-  private readonly indexedEntries: IndexedEntry[];
-  private readonly invertedIndex: Map<string, number[]>;
-  private readonly cardInvertedIndex: Map<string, number[]>;
+  private readonly docLengths: Uint32Array;
+  private readonly docFreq: Map<string, number>;
+  private readonly cardInvertedIndex: Map<string, Int32Array>;
   private readonly avgDocLen: number;
 
   constructor(store: LoadedCorpusStore) {
     this.store = store;
-    this.indexedEntries = [];
-    this.invertedIndex = new Map();
-    this.cardInvertedIndex = new Map();
+    const count = store.entries.length;
+    this.docLengths = new Uint32Array(count);
+    this.docFreq = new Map<string, number>();
+    const tempCardPostings = new Map<string, number[]>();
 
     let totalLen = 0;
-    for (let i = 0; i < store.entries.length; i += 1) {
+    for (let i = 0; i < count; i += 1) {
       const entry = store.entries[i];
-      const docText = `${entry.content} ${entry.keywords.join(' ')} ${entry.topic} ${entry.position ?? ''}`;
-      const tokens = tokenizeVietnamese(docText);
-      const tokenFreq = new Map<string, number>();
-      for (const tok of tokens) {
-        tokenFreq.set(tok, (tokenFreq.get(tok) ?? 0) + 1);
-      }
-      const tokenSet = new Set(tokens);
-      const normDocText = normalizeVietnameseText(docText);
-      const charNgrams = extractCharTrigrams(normDocText);
+      const tokens = tokenizeVietnamese(buildEntryDocText(entry));
+      this.docLengths[i] = tokens.length;
       totalLen += tokens.length;
 
-      this.indexedEntries.push({ entry, tokens, tokenFreq, tokenSet, charNgrams, normDocText });
-
-      for (const tok of tokenSet) {
-        const list = this.invertedIndex.get(tok);
-        if (list) list.push(i);
-        else this.invertedIndex.set(tok, [i]);
+      const seen = new Set<string>();
+      for (let t = 0; t < tokens.length; t += 1) {
+        const tok = tokens[t];
+        if (!seen.has(tok)) {
+          seen.add(tok);
+          this.docFreq.set(tok, (this.docFreq.get(tok) ?? 0) + 1);
+        }
       }
 
-      for (const cid of entry.cardIds) {
-        const list = this.cardInvertedIndex.get(cid);
+      for (let c = 0; c < entry.cardIds.length; c += 1) {
+        const cid = entry.cardIds[c];
+        const list = tempCardPostings.get(cid);
         if (list) list.push(i);
-        else this.cardInvertedIndex.set(cid, [i]);
+        else tempCardPostings.set(cid, [i]);
       }
     }
 
-    this.avgDocLen =
-      this.indexedEntries.length > 0 ? totalLen / this.indexedEntries.length : 1;
+    this.cardInvertedIndex = new Map<string, Int32Array>();
+    for (const [cid, list] of tempCardPostings.entries()) {
+      this.cardInvertedIndex.set(cid, Int32Array.from(list));
+    }
+
+    this.avgDocLen = count > 0 ? totalLen / count : 1;
   }
 
   /**
@@ -331,7 +330,7 @@ export class HybridKnowledgeRetriever {
 
     for (const [slang, meaning] of entries) {
       if (appliedTerms.length >= 8) break;
-      if (slang.length < 2 || !meaning) continue;
+      if (slang.length < 2 || !meaning || !normQuery.includes(slang)) continue;
       const rx = new RegExp(`(?:^|\\s)${escapeRegExp(slang)}(?:$|\\s)`);
       if (rx.test(normQuery)) {
         appliedTerms.push(`${slang}→${meaning}`);
@@ -396,18 +395,18 @@ export class HybridKnowledgeRetriever {
     // relationship state, required facts, negation, excluded contexts, counter-evidence
     // =========================================================================
     const candidateIdxSet = new Set<number>();
-    if (this.indexedEntries.length > 0) {
+    if (this.store.entries.length > 0) {
       for (const cid of drawnIdSet) {
         const postings = this.cardInvertedIndex.get(cid);
         if (postings) {
-          for (const idx of postings) candidateIdxSet.add(idx);
+          for (let p = 0; p < postings.length; p += 1) candidateIdxSet.add(postings[p]);
         }
       }
     }
 
     const layer1Eligible: number[] = [];
     for (const idx of candidateIdxSet) {
-      const { entry } = this.indexedEntries[idx];
+      const entry = this.store.entries[idx];
 
       // 1. Strict Card ID boundary (no undrawn card leakage!)
       if (entry.cardIds.length === 0) continue;
@@ -543,7 +542,7 @@ export class HybridKnowledgeRetriever {
     // LAYER 2 — MULTI-CHANNEL RETRIEVAL V5 + RECIPROCAL RANK FUSION (RRF)
     // Channels 1..6: Exact Card/Pos | Intent/RelState | VN Phrase | BM25 | Char 3-gram | KG Traversal
     // =========================================================================
-    const N = Math.max(this.indexedEntries.length, 1);
+    const N = Math.max(this.store.entries.length, 1);
     const k1 = 1.4;
     const b = 0.75;
 
@@ -555,8 +554,8 @@ export class HybridKnowledgeRetriever {
     const chKg: Array<{ idx: number; score: number }> = [];
 
     for (const idx of layer1Eligible) {
-      const doc = this.indexedEntries[idx];
-      const entry = doc.entry;
+      const entry = this.store.entries[idx];
+      const normDocText = normalizeVietnameseText(buildEntryDocText(entry));
 
       // Channel 1: Exact Card + Orientation + Spread Position
       let exactScore = entry.cardIds.length >= 2 ? 3.5 : 1.0;
@@ -606,27 +605,42 @@ export class HybridKnowledgeRetriever {
       // Channel 3: Vietnamese Phrase Match
       let phraseScore = 0;
       for (const mp of matchedPhrases) {
-        if (doc.normDocText.includes(mp.phrase) || entry.keywords.includes(mp.tag)) {
+        if (normDocText.includes(mp.phrase) || entry.keywords.includes(mp.tag)) {
           phraseScore += 2.0;
         }
       }
       if (phraseScore > 0) chPhrase.push({ idx, score: phraseScore });
 
-      // Channel 4: BM25 Full-Text Retrieval
+      // Channel 4: BM25 Full-Text Retrieval (on-demand candidate TF for query tokens)
       let bm25 = 0;
-      for (const qTok of queryTokens) {
-        const tf = doc.tokenFreq.get(qTok) ?? 0;
-        if (tf === 0) continue;
-        const df = this.invertedIndex.get(qTok)?.length ?? 1;
-        const idf = Math.log(1 + (N - df + 0.5) / (df + 0.5));
-        const denom = tf + k1 * (1 - b + b * (doc.tokens.length / this.avgDocLen));
-        bm25 += idf * ((tf * (k1 + 1)) / denom);
+      if (queryTokens.length > 0) {
+        const docTokens = normDocText.split(/[^a-z0-9]+/).filter((tok) => tok.length >= 2);
+        const candidateTf = new Map<string, number>();
+        for (let t = 0; t < docTokens.length; t += 1) {
+          const tok = docTokens[t];
+          if (queryTokenSet.has(tok)) {
+            candidateTf.set(tok, (candidateTf.get(tok) ?? 0) + 1);
+          }
+        }
+        if (candidateTf.size > 0) {
+          const docLen = this.docLengths[idx];
+          for (const qTok of queryTokens) {
+            const tf = candidateTf.get(qTok) ?? 0;
+            if (tf === 0) continue;
+            const df = this.docFreq.get(qTok) ?? 1;
+            const idf = Math.log(1 + (N - df + 0.5) / (df + 0.5));
+            const denom = tf + k1 * (1 - b + b * (docLen / this.avgDocLen));
+            bm25 += idf * ((tf * (k1 + 1)) / denom);
+          }
+        }
       }
       if (bm25 > 0) chBm25.push({ idx, score: bm25 });
 
-      // Channel 5: Character 3-Gram Similarity (typo & diacritic resilience)
-      const ngramSim = jaccardSimilarity(queryNgrams, doc.charNgrams);
-      if (ngramSim >= 0.04) chNgram.push({ idx, score: ngramSim });
+      // Channel 5: Character 3-Gram Similarity (on-demand per eligible candidate)
+      if (queryNgrams.size > 0) {
+        const ngramSim = jaccardSimilarity(queryNgrams, extractCharTrigrams(normDocText));
+        if (ngramSim >= 0.04) chNgram.push({ idx, score: ngramSim });
+      }
 
       // Channel 6: Knowledge Graph Traversal Boost
       if (entry.cardIds.length >= 2) {
@@ -665,11 +679,11 @@ export class HybridKnowledgeRetriever {
 
     const scoredLayer2 = layer1Eligible
       .map((idx) => {
-        const doc = this.indexedEntries[idx];
+        const entry = this.store.entries[idx];
         const rrf = rrfScores.get(idx) ?? 0;
         const qualityTieBreak =
-          (doc.entry.layer.includes('deep') || doc.entry.layer.includes('situation') ? 0.002 : 0) +
-          (doc.entry.requiredFacts.length > 0 ? 0.0015 : 0);
+          (entry.layer.includes('deep') || entry.layer.includes('situation') ? 0.002 : 0) +
+          (entry.requiredFacts.length > 0 ? 0.0015 : 0);
         return {
           idx,
           rerankScore: Number((rrf + qualityTieBreak).toFixed(6)),
@@ -682,8 +696,14 @@ export class HybridKnowledgeRetriever {
 
     // =========================================================================
     // LAYER 4 — MAXIMAL MARGINAL RELEVANCE (MMR) DIVERSITY COMPRESSION (4–10)
-    // MMR(d) = lambda * Rel(d) - (1 - lambda) * max_{s in S} Sim(d, s)
+    // Compute token sets strictly for the ≤36 topCandidates on demand.
     // =========================================================================
+    const topTokenSets = new Map<number, Set<string>>();
+    for (const cand of topCandidates) {
+      const entry = this.store.entries[cand.idx];
+      topTokenSets.set(cand.idx, new Set(tokenizeVietnamese(buildEntryDocText(entry))));
+    }
+
     const compressedPassages: CorpusPassage[] = [];
     const selectedTokenSets: Set<string>[] = [];
     const remaining = [...topCandidates];
@@ -695,11 +715,11 @@ export class HybridKnowledgeRetriever {
 
       for (let i = 0; i < remaining.length; i += 1) {
         const cand = remaining[i];
-        const doc = this.indexedEntries[cand.idx];
+        const candTokenSet = topTokenSets.get(cand.idx)!;
         const normRel = cand.rerankScore / maxRrfScore;
         let maxSim = 0;
         for (const prevSet of selectedTokenSets) {
-          const sim = jaccardSimilarity(prevSet, doc.tokenSet);
+          const sim = jaccardSimilarity(prevSet, candTokenSet);
           if (sim > maxSim) maxSim = sim;
         }
         // Reject near-duplicate proposition directly
@@ -713,32 +733,33 @@ export class HybridKnowledgeRetriever {
 
       if (bestPos < 0) break;
       const chosen = remaining.splice(bestPos, 1)[0];
-      const doc = this.indexedEntries[chosen.idx];
-      const passageTokens = estimateTokens(doc.entry.content);
+      const entry = this.store.entries[chosen.idx];
+      const chosenTokenSet = topTokenSets.get(chosen.idx)!;
+      const passageTokens = estimateTokens(entry.content);
       if (runningTokens + passageTokens > maxContextTokens && compressedPassages.length >= 4) {
         break;
       }
 
       runningTokens += passageTokens;
-      selectedTokenSets.push(doc.tokenSet);
-      if (doc.entry.layer === 'derived_v5') derivedV5SelectedCount += 1;
+      selectedTokenSets.push(chosenTokenSet);
+      if (entry.layer === 'derived_v5') derivedV5SelectedCount += 1;
 
       compressedPassages.push({
-        id: doc.entry.id,
-        cardId: doc.entry.cardIds[0],
+        id: entry.id,
+        cardId: entry.cardIds[0],
         orientation:
-          doc.entry.orientation === 'upright' || doc.entry.orientation === 'reversed'
-            ? doc.entry.orientation
+          entry.orientation === 'upright' || entry.orientation === 'reversed'
+            ? entry.orientation
             : undefined,
-        position: doc.entry.position,
-        topic: doc.entry.topic,
-        layer: doc.entry.layer,
-        excerpt: doc.entry.content,
+        position: entry.position,
+        topic: entry.topic,
+        layer: entry.layer,
+        excerpt: entry.content,
         score: chosen.rerankScore,
         metadata: {
-          originalCardIds: doc.entry.originalCardIds,
-          sourceType: doc.entry.metadata?.sourceType,
-          epistemicLimitations: doc.entry.metadata?.epistemicLimitations,
+          originalCardIds: entry.originalCardIds,
+          sourceType: entry.metadata?.sourceType,
+          epistemicLimitations: entry.metadata?.epistemicLimitations,
         },
       });
     }
