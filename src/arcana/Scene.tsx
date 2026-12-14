@@ -2,6 +2,22 @@ import * as T from "three";
 import { useRef, useEffect, useState } from "react";
 import type { Draw } from "./engine";
 import { cards } from "./cards";
+import {
+  computeCardChoreography,
+  dampValue,
+  easeInOutCubic,
+  resetMotionOffset,
+  type MotionOffset,
+} from "./three/cardAnimations";
+import { AdaptiveQualityController } from "./three/qualityController";
+import { CardTextureManager } from "./three/textureManager";
+import {
+  getPerfHost,
+  mapPhaseToAnimationState,
+  type QualityMode,
+  type WebGLStatus,
+} from "./three/types";
+
 type Props = {
   revealed?: number[];
   spread?: string;
@@ -12,8 +28,10 @@ type Props = {
   piles: number;
   act: (id: number) => void;
   light: boolean;
+  qualityMode?: QualityMode;
   inspect?: boolean;
 };
+
 type Pose = {
   x: number;
   y: number;
@@ -24,13 +42,23 @@ type Pose = {
   f: boolean;
   id: number;
   active: boolean;
+  isPicked: boolean;
 };
-export function layout(p: Props, W: number, H: number) {
-  const { phase, deck, picked, shown, piles } = p,
-    small = W < 700,
-    poses: Pose[] = [];
+
+const FLIP_DURATION_MS = 560;
+const PICK_DURATION_MS = 460;
+const DRAG_THRESHOLD_PX = 10;
+
+export function layout(p: Props, W: number, H: number): Pose[] {
+  const { phase, deck, picked, shown, piles } = p;
+  if (!W || !H) return [];
+  const small = W < 700;
+  const compactPhone = W <= 400;
+  const landscapeShort = H < 520 && W > H;
+  const poses: Pose[] = [];
+
   function add(
-    d: Draw,
+    d: Draw | undefined,
     x: number,
     y: number,
     w: number,
@@ -39,91 +67,108 @@ export function layout(p: Props, W: number, H: number) {
     z = 0,
     f = false,
     active = true,
+    isPicked = false,
   ) {
-    poses.push({ id: d.id, x, y, w, a, b, z, f, active });
+    if (!d) return;
+    poses.push({ id: d.id, x, y, w, a, b, z, f, active, isPicked });
   }
-  const home = phase === "home",
-    fan = phase === "fan",
-    reading = phase === "read",
-    flip = phase === "flip";
+
+  const home = phase === "home";
+  const fan = phase === "fan";
+  const reading = phase === "read";
+  const flip = phase === "flip";
+
   if (p.inspect) {
     add(
       picked[0],
       W / 2,
       H / 2,
-      Math.min(W * 0.72, H * 0.47),
-      picked[0].rev ? Math.PI : 0,
+      Math.min(W * 0.68, H * 0.45),
+      picked[0]?.rev ? Math.PI : 0,
       0,
       0,
+      true,
+      true,
       true,
     );
     return poses;
   }
+
   if (home) {
-    let size = Math.min(W * 0.125, H * 0.16, 148);
-    if (small) size = Math.min(W * 0.23, H * 0.139);
+    let size = Math.min(W * 0.122, H * 0.155, 146);
+    if (small) size = Math.min(W * 0.215, H * 0.132, 92);
+    if (landscapeShort) size = Math.min(H * 0.21, 96);
+    const baseY = small ? H * 0.775 : H * 0.75;
     [-1, 1, 0].forEach((k, i) =>
       add(
         deck[i],
-        W / 2 + k * size * 0.87,
-        H * 0.748 + Math.abs(k) * size * 0.12,
+        W / 2 + k * size * 0.88,
+        baseY + Math.abs(k) * size * 0.12,
         size,
-        k * 0.29,
-        0.1,
-        i * 3,
+        k * 0.28,
+        0.09,
+        i * 4,
       ),
     );
   } else if (fan) {
-    const count = small ? 4 : 2,
-      cols = Math.ceil(deck.length / count),
-      w = Math.min(W * (small ? 0.119 : 0.086), H * (small ? 0.072 : 0.144));
+    const count = small ? 4 : landscapeShort ? 3 : 2;
+    const cols = Math.ceil(deck.length / count);
+    const w = small
+      ? Math.max(40, Math.min(W * (compactPhone ? 0.126 : 0.118), H * 0.072))
+      : Math.min(W * 0.086, H * 0.142, 112);
+    const xSpan = small ? 0.82 : 0.78;
+    const topBase = small ? 0.43 : landscapeShort ? 0.41 : 0.47;
+    const rowStep = small ? 0.106 : landscapeShort ? 0.165 : 0.228;
     deck.forEach((d, i) => {
-      let row = Math.floor(i / cols),
-        t = (i % cols) / (cols - 1 || 1) - 0.5;
+      const row = Math.floor(i / cols);
+      const t = (i % cols) / (cols - 1 || 1) - 0.5;
       add(
         d,
-        W * (0.5 + t * 0.8),
-        H *
-          ((small ? 0.422 : 0.48) +
-            row * (small ? 0.111 : 0.235) +
-            t * t * 0.3),
+        W * (0.5 + t * xSpan),
+        H * (topBase + row * rowStep + t * t * (small ? 0.18 : 0.26)),
         w,
-        t * 0.65,
-        0.15,
-        (i % cols) * w * 0.024 + row * w * 0.99,
+        t * (small ? 0.48 : 0.62),
+        0.14,
+        (i % cols) * w * 0.026 + row * w * 0.95,
       );
     });
   } else if (!reading && !flip) {
-    const n = phase === "cut" ? piles : 1,
-      w = Math.min(H * 0.21, W / (n * 1.6 + 1));
+    const n = phase === "cut" ? piles : 1;
+    const w = Math.min(H * (small ? 0.185 : 0.21), W / (n * 1.58 + 0.9), 156);
+    const stackY = small ? H * 0.56 : H * 0.6;
     deck.forEach((d, i) => {
       if (i % 3) return;
-      let j = Math.floor((i * n) / deck.length),
-        l = i % Math.ceil(deck.length / n);
+      const j = Math.floor((i * n) / deck.length);
+      const l = i % Math.ceil(deck.length / n);
       add(
         d,
-        W / 2 + (j - (n - 1) / 2) * w * 1.55,
-        H * 0.612 - l * 0.29,
+        W / 2 + (j - (n - 1) / 2) * w * (small ? 1.38 : 1.54),
+        stackY - l * 0.28,
         w,
         0,
-        0.53,
-        i * w * 0.005,
+        0.5,
+        i * w * 0.0055,
         false,
         true,
       );
     });
   }
+
   if (picked.length) {
-    let n = picked.length,
-      cols = Math.min(n, small ? 3 : 5),
-      rows = Math.ceil(n / cols),
-      w = Math.min(
-        (W * (reading && !small ? 0.52 : 0.85)) / cols / 1.2,
-        (H * (fan ? 0.076 : reading && small ? 0.19 : 0.29)) / rows,
-      );
+    const n = picked.length;
+    const cols = Math.min(n, small ? (n === 4 ? 2 : 3) : 5);
+    const rows = Math.ceil(n / cols);
+    const w = Math.min(
+      (W * (reading && !small ? 0.5 : 0.86)) / cols / 1.22,
+      (H * (fan ? 0.075 : reading && small ? 0.175 : 0.285)) / rows,
+      168,
+    );
     picked.forEach((d, i) => {
-      let row = Math.floor(i / cols),
-        x = ((i % cols) - (Math.min(n - row * cols, cols) - 1) / 2) * w * 1.19;
+      const row = Math.floor(i / cols);
+      const rowCount = Math.min(n - row * cols, cols);
+      const x = ((i % cols) - (rowCount - 1) / 2) * w * 1.2;
+      const isRevealed = p.revealed ? p.revealed.includes(d.id) : i < shown;
+
       if (p.spread === "Celtic Cross" && !small && !fan && n === 10) {
         const [u, v] = [
           [0, 0],
@@ -137,38 +182,41 @@ export function layout(p: Props, W: number, H: number) {
           [2, -0.5],
           [2, -1.5],
         ][i];
-        w = Math.min(H * 0.079, W * 0.062);
+        const cw = Math.min(H * 0.078, W * 0.06);
         add(
           d,
-          W * (reading ? 0.295 : 0.5) + (u - 0.5) * w * 1.9,
-          H * 0.51 + v * w * 2,
-          w,
-          (i === 1 ? Math.PI / 2 : 0) +
-            (d.rev && p.revealed?.includes(d.id) ? Math.PI : 0),
+          W * (reading ? 0.295 : 0.5) + (u - 0.5) * cw * 1.9,
+          H * 0.51 + v * cw * 2,
+          cw,
+          (i === 1 ? Math.PI / 2 : 0) + (d.rev && isRevealed ? Math.PI : 0),
           0,
-          i * 2,
-          p.revealed ? p.revealed.includes(d.id) : i < shown,
+          i * 2.5,
+          isRevealed,
+          true,
+          true,
         );
         return;
       }
+
       add(
         d,
         W * (reading && !small ? 0.304 : 0.5) + x,
-        H * (fan ? 0.3 : reading && small ? 0.27 : 0.515) +
-          (row - (rows - 1) / 2) * w * 1.93,
+        H * (fan ? 0.285 : reading && small ? 0.255 : 0.51) +
+          (row - (rows - 1) / 2) * w * 1.92,
         w,
-        (p.revealed ? p.revealed.includes(d.id) : i < shown) && d.rev
-          ? Math.PI
-          : 0,
+        isRevealed && d.rev ? Math.PI : 0,
         0,
-        2 + i,
-        p.revealed ? p.revealed.includes(d.id) : i < shown,
+        4 + i * 2,
+        isRevealed,
         !fan,
+        true,
       );
     });
   }
+
   return poses;
 }
+
 export function dropAllowed(
   phase: string,
   moved: boolean,
@@ -176,17 +224,42 @@ export function dropAllowed(
   y: number,
   w: number,
   h: number,
-) {
+): boolean {
   if (x < 0 || x > w || y < 0 || y > h) return false;
   if (!moved) return true;
   return (
     phase === "fan" &&
-    Math.abs(x - w / 2) <= w * 0.22 &&
-    Math.abs(y - h * 0.29) <= h * 0.081
+    Math.abs(x - w / 2) <= w * 0.26 &&
+    Math.abs(y - h * 0.285) <= h * 0.11
   );
 }
+
+function buildLayoutSignature(p: Props, W: number, H: number): string {
+  const pickedSig = p.picked.map((d) => `${d.id}:${d.rev ? 1 : 0}`).join(",");
+  const revSig = p.revealed ? p.revealed.join(",") : String(p.shown);
+  return `${p.phase}|${p.spread ?? ""}|${p.piles}|${p.inspect ? 1 : 0}|${p.deck.length}|${p.deck[0]?.id ?? -1}|${pickedSig}|${revSig}|${W}x${H}`;
+}
+
+function triggerHaptic(ms = 10) {
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      navigator.vibrate(ms);
+    }
+  } catch {
+    // ignore unsupported haptic errors
+  }
+}
+
 export function Scene(p: Props) {
-  const flatDrag = useRef<{ x: number; y: number; id: number } | null>(null);
+  const flatDrag = useRef<{ x: number; y: number; id: number; pointerId: number } | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const state = useRef(p);
+  const [fail, setFail] = useState(false);
+  const [contextLost, setContextLost] = useState(false);
+  const [size, setSize] = useState<[number, number]>([0, 0]);
+  const sizeRef = useRef<[number, number]>([0, 0]);
+  state.current = p;
+
   useEffect(() => {
     const cancel = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -197,297 +270,698 @@ export function Scene(p: Props) {
     window.addEventListener("keydown", cancel);
     return () => window.removeEventListener("keydown", cancel);
   }, []);
-  const box = useRef<HTMLDivElement>(null),
-    state = useRef(p),
-    [fail, setFail] = useState(false),
-    [size, setSize] = useState([0, 0]);
-  state.current = p;
+
   useEffect(() => {
-    const el = box.current!,
-      obs = new ResizeObserver(() =>
-        setSize([el.clientWidth, el.clientHeight]),
-      );
+    const el = box.current;
+    if (!el) return;
+    const syncSize = () => {
+      const nextW = el.clientWidth;
+      const nextH = el.clientHeight;
+      if (nextW !== sizeRef.current[0] || nextH !== sizeRef.current[1]) {
+        sizeRef.current = [nextW, nextH];
+        setSize([nextW, nextH]);
+      }
+    };
+    syncSize();
+    const obs = new ResizeObserver(syncSize);
     obs.observe(el);
     return () => obs.disconnect();
   }, []);
+
+  // Update telemetry when explicitly in compatibility / light mode
+  useEffect(() => {
+    if (!p.light && !fail) return;
+    const perfHost = getPerfHost();
+    const status: WebGLStatus = p.light ? "compatibility_user" : "compatibility_no_webgl";
+    perfHost.__ARCANA_PERF__ = {
+      webglActive: false,
+      webglStatus: status,
+      isSoftwareGl: false,
+      roomInitMs: 0,
+      renderedFrames: 0,
+      fps: 60,
+      frameTimeMs: 16.7,
+      p95FrameTimeMs: 16.7,
+      lastDeltaMs: 0,
+      droppedFrames: 0,
+      drawCalls: 0,
+      triangles: 0,
+      textureCount: 0,
+      texturesLoaded: 0,
+      texturesFailed: 0,
+      avgTextureLoadMs: 0,
+      resolution: `${sizeRef.current[0]}x${sizeRef.current[1]}`,
+      dpr: typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1,
+      animationState: mapPhaseToAnimationState(p.phase, p.inspect),
+      qualityMode: p.qualityMode ?? "auto",
+      effectiveQuality: "performance",
+      updatedAt: Date.now(),
+    };
+  }, [p.light, fail, p.phase, p.inspect, p.qualityMode]);
+
   useEffect(() => {
     if (p.light || fail) return;
+    const el = box.current;
+    if (!el) return;
+
     const initStartedAt = performance.now();
-    let r: T.WebGLRenderer;
+    const isMobile = window.innerWidth < 768 || navigator.maxTouchPoints > 0;
+    const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let renderer: T.WebGLRenderer;
     let isSoftwareGl = false;
+    let maxAnisotropy = 4;
+
     try {
-      r = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
-      const gl = r.getContext();
+      renderer = new T.WebGLRenderer({
+        antialias: !isMobile,
+        alpha: true,
+        powerPreference: isMobile ? "default" : "high-performance",
+        stencil: false,
+        depth: true,
+      });
+      const gl = renderer.getContext();
+      if (!gl) throw new Error("NO_WEBGL_CONTEXT");
       const dbg = gl.getExtension("WEBGL_debug_renderer_info");
       if (dbg) {
         const rendererStr = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "");
         isSoftwareGl = /SwiftShader|llvmpipe|Software|Basic Render/i.test(rendererStr);
       }
+      maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
     } catch {
       setFail(true);
       return;
     }
-    const perfTarget = window as unknown as {
-      __ARCANA_PERF__?: {
-        webglActive: boolean;
-        isSoftwareGl: boolean;
-        roomInitMs: number;
-        renderedFrames: number;
-        lastDeltaMs: number;
-        texturesLoaded: number;
-      };
-    };
-    perfTarget.__ARCANA_PERF__ = {
-      webglActive: true,
+
+    renderer.outputColorSpace = T.SRGBColorSpace;
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+
+    const qualityCtrl = new AdaptiveQualityController({
+      mode: state.current.qualityMode ?? "auto",
+      isMobile,
       isSoftwareGl,
-      roomInitMs: Math.round(performance.now() - initStartedAt),
-      renderedFrames: 0,
-      lastDeltaMs: 0,
-      texturesLoaded: 0,
-    };
-    let el = box.current!,
-      W = 0,
-      H = 0,
-      scene = new T.Scene(),
-      cam = new T.PerspectiveCamera(45, 1, 1, 4000),
-      frame = 0,
-      dirty = true,
-      alive = true;
-    el.appendChild(r.domElement);
-    scene.add(new T.HemisphereLight(0xfff6ff, 0xbca4ee, 1.85));
-    let sun = new T.DirectionalLight(0xffefd3, 2.1);
-    sun.position.set(-2, 4, 6);
-    scene.add(sun);
-    let shape = new T.Shape(),
-      x = 0.5,
-      y = 0.91,
-      b = 0.046;
-    shape.moveTo(-x + b, -y);
-    shape.lineTo(x - b, -y);
-    shape.quadraticCurveTo(x, -y, x, -y + b);
-    shape.lineTo(x, y - b);
-    shape.quadraticCurveTo(x, y, x - b, y);
-    shape.lineTo(-x + b, y);
-    shape.quadraticCurveTo(-x, y, -x, y - b);
-    shape.lineTo(-x, -y + b);
-    shape.quadraticCurveTo(-x, -y, -x + b, -y);
-    let g = new T.ShapeGeometry(shape),
-      uv = g.attributes.uv;
-    for (let i = 0; i < uv.count; i++)
-      uv.setXY(i, uv.getX(i) + 0.5, uv.getY(i) / 1.82 + 0.5);
-    let edge = new T.ExtrudeGeometry(shape, {
-        depth: 0.012,
-        bevelEnabled: false,
-      }),
-      paper = new T.MeshStandardMaterial({ color: 0xc69a64, roughness: 0.75 }),
-      loader = new T.TextureLoader();
-    // Fine paper grain generated on the device. The same normals and finish are shared by all faces.
-    const grain = new Uint8Array(128 * 128 * 4);
-    let seed = 1973;
-    for (let i = 0; i < grain.length; i += 4) {
-      seed = (seed * 16807) % 2147483647;
-      grain.set([105 + (seed % 46), 105 + ((seed >> 6) % 46), 252, 255], i);
-    }
-    const normal = new T.DataTexture(grain, 128, 128),
-      finish = new T.DataTexture(grain, 128, 128);
-    for (const texture of [normal, finish]) {
-      texture.needsUpdate = true;
-      texture.wrapS = texture.wrapT = T.RepeatWrapping;
-      texture.repeat.set(2, 4);
-    }
-    function material(url: string) {
-      let map = loader.load(url, () => {
-        if (perfTarget.__ARCANA_PERF__) {
-          perfTarget.__ARCANA_PERF__.texturesLoaded += 1;
-        }
-        dirty = true;
-      });
-      map.colorSpace = T.SRGBColorSpace;
-      map.anisotropy = 4;
-      return new T.MeshStandardMaterial({
-        map,
-        normalMap: normal,
-        normalScale: new T.Vector2(0.18, 0.18),
-        roughnessMap: finish,
-        roughness: 1,
-        metalness: 0.025,
-      });
-    }
-    let back = material("/back.png"),
-      fronts = new Map<number, T.MeshStandardMaterial>();
-    let nodes = cards.map(() => {
-      let o = new T.Group(),
-        body = new T.Mesh(edge, paper),
-        rear = new T.Mesh(g, back),
-        face = new T.Mesh(g, back);
-      body.position.z = -0.006;
-      rear.position.z = 0.007;
-      face.rotation.y = Math.PI;
-      face.position.z = -0.007;
-      o.add(body, rear, face);
-      scene.add(o);
-      return { o, face };
     });
-    let lastFrame = 0,
-      prev: Props | undefined,
-      poses: Pose[] = [],
-      hover = -1,
-      drag = -1,
-      start = 0,
-      dx = 0,
-      dy = 0,
-      yaw = 0,
-      downX = 0,
-      downY = 0;
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let qualityProfile = qualityCtrl.getProfile();
+    let webglStatus: WebGLStatus = isSoftwareGl ? "software_gl" : "active";
+
+    let W = 0;
+    let H = 0;
+    let dpr = 1;
+    let dirty = true;
+    let alive = true;
+    let frame = 0;
+    let renderedFrames = 0;
+    let lostContextFlag = false;
+    let contextLostTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const scene = new T.Scene();
+    const cam = new T.PerspectiveCamera(45, 1, 1, 5000);
+    el.appendChild(renderer.domElement);
+
+    // Refined Mystic Luxury lighting (Obsidian + Champagne Gold)
+    const hemi = new T.HemisphereLight(0xfff5ec, 0x3b2a58, 1.65);
+    scene.add(hemi);
+
+    const keyLight = new T.DirectionalLight(0xffe7bd, 2.05);
+    keyLight.position.set(-2.2, 4.2, 6.5);
+    scene.add(keyLight);
+
+    const rimLight = new T.DirectionalLight(0xd9bd83, 0.72);
+    rimLight.position.set(3.4, -1.8, 3.8);
+    rimLight.visible = qualityProfile.enableRimLight;
+    scene.add(rimLight);
+
+    // Shared rounded card geometry & extruded champagne edge
+    const shape = new T.Shape();
+    const sx = 0.5;
+    const sy = 0.91;
+    const sb = 0.048;
+    shape.moveTo(-sx + sb, -sy);
+    shape.lineTo(sx - sb, -sy);
+    shape.quadraticCurveTo(sx, -sy, sx, -sy + sb);
+    shape.lineTo(sx, sy - sb);
+    shape.quadraticCurveTo(sx, sy, sx - sb, sy);
+    shape.lineTo(-sx + sb, sy);
+    shape.quadraticCurveTo(-sx, sy, -sx, sy - sb);
+    shape.lineTo(-sx, -sy + sb);
+    shape.quadraticCurveTo(-sx, -sy, -sx + sb, -sy);
+
+    const faceGeo = new T.ShapeGeometry(shape, 6);
+    const uvAttr = faceGeo.attributes.uv;
+    for (let i = 0; i < uvAttr.count; i += 1) {
+      uvAttr.setXY(i, uvAttr.getX(i) + 0.5, uvAttr.getY(i) / 1.82 + 0.5);
+    }
+
+    const edgeGeo = new T.ExtrudeGeometry(shape, {
+      depth: 0.012,
+      bevelEnabled: false,
+      curveSegments: 6,
+    });
+
+    const texMgr = new CardTextureManager({
+      isMobile,
+      quality: qualityProfile.effectiveQuality,
+      maxAnisotropy,
+      onDirty: () => {
+        dirty = true;
+      },
+    });
+
+    // Optional ultra-subtle champagne dust motes (ONLY on High/Ultra desktop, zero neon!)
+    const dustCount = 26;
+    const dustPositions = new Float32Array(dustCount * 3);
+    for (let i = 0; i < dustCount; i += 1) {
+      dustPositions[i * 3] = (Math.random() - 0.5) * 900;
+      dustPositions[i * 3 + 1] = (Math.random() - 0.5) * 520;
+      dustPositions[i * 3 + 2] = (Math.random() - 0.5) * 180;
+    }
+    const dustGeo = new T.BufferGeometry();
+    dustGeo.setAttribute("position", new T.BufferAttribute(dustPositions, 3));
+    const dustMat = new T.PointsMaterial({
+      color: 0xe6cb92,
+      size: 2.2,
+      transparent: true,
+      opacity: 0.24,
+      depthWrite: false,
+    });
+    const dustPoints = new T.Points(dustGeo, dustMat);
+    dustPoints.visible = qualityProfile.enableDust && !reduceMotion;
+    scene.add(dustPoints);
+
+    // Pre-allocated 78 card scene nodes (reused across every phase — NEVER rebuilt!)
+    const nodes = cards.map(() => {
+      const o = new T.Group();
+      const body = new T.Mesh(edgeGeo, texMgr.edgeMaterial);
+      const rear = new T.Mesh(faceGeo, texMgr.backMaterial);
+      const face = new T.Mesh(faceGeo, texMgr.backMaterial);
+      body.position.z = -0.006;
+      rear.position.z = 0.0065;
+      face.rotation.y = Math.PI;
+      face.position.z = -0.0065;
+      o.add(body, rear, face);
+      o.visible = false;
+      scene.add(o);
+      return { o, face, initialized: false };
+    });
+
+    // Animation & interaction state (zero allocations per frame!)
+    let lastFrame = 0;
+    let phaseStartedAt = performance.now();
+    let lastPhase = "";
+    let lastLayoutSig = "";
+    let poses: Pose[] = [];
+    let hover = -1;
+    let hoverRelX = 0;
+    let hoverRelY = 0;
+    let drag = -1;
+    let activePointerId = -1;
+    let dx = 0;
+    let dy = 0;
+    let yaw = 0;
+    let downX = 0;
+    let downY = 0;
+    let lastPickAt = 0;
+    const prevRevealedIds = new Set<number>();
+    const prevPickedIds = new Set<number>();
+    const flipStartById = new Map<number, number>();
+    const pickStartById = new Map<number, number>();
+
+    // Reusable scratch objects (ZERO GC churn inside RAF loop!)
+    const scratchEuler = new T.Euler(0, 0, 0, "ZXY");
+    const scratchQuat = new T.Quaternion();
+    const scratchOffset: MotionOffset = {
+      ox: 0,
+      oy: 0,
+      oz: 0,
+      rx: 0,
+      ry: 0,
+      rz: 0,
+      scaleMul: 1,
+      active: false,
+    };
+
+    const roomInitMs = Math.round(performance.now() - initStartedAt);
+    const perfHost = getPerfHost();
+
+    function applyRendererSize(nextW: number, nextH: number) {
+      if (!nextW || !nextH) return;
+      W = nextW;
+      H = nextH;
+      dpr = Math.min(window.devicePixelRatio || 1, qualityProfile.dprCap);
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(W, H, false);
+      renderer.domElement.style.width = "100%";
+      renderer.domElement.style.height = "100%";
+      cam.aspect = W / H;
+      cam.position.z = H / 2 / Math.tan((cam.fov * Math.PI) / 360);
+      cam.far = Math.max(5000, cam.position.z * 2.5);
+      cam.updateProjectionMatrix();
+      lastLayoutSig = "";
+      dirty = true;
+    }
+
+    function applyQualityProfile(nextProfile: typeof qualityProfile) {
+      qualityProfile = nextProfile;
+      texMgr.setQuality(nextProfile.effectiveQuality);
+      rimLight.visible = nextProfile.enableRimLight;
+      dustPoints.visible = nextProfile.enableDust && !reduceMotion;
+      if (W > 0 && H > 0) {
+        applyRendererSize(W, H);
+      }
+      dirty = true;
+    }
+
+    // WebGL Context Loss & Restoration (§3.1)
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      lostContextFlag = true;
+      webglStatus = "context_lost";
+      setContextLost(true);
+      if (contextLostTimer) clearTimeout(contextLostTimer);
+      // If context does not restore within 5s, cleanly fall back to 2D compatibility keeping cards intact
+      contextLostTimer = setTimeout(() => {
+        if (lostContextFlag && alive) {
+          setFail(true);
+        }
+      }, 5000);
+    };
+
+    const onContextRestored = () => {
+      if (contextLostTimer) {
+        clearTimeout(contextLostTimer);
+        contextLostTimer = null;
+      }
+      lostContextFlag = false;
+      webglStatus = "context_restored";
+      setContextLost(false);
+      texMgr.markAllNeedsUpdate();
+      lastFrame = 0;
+      dirty = true;
+    };
+
+    renderer.domElement.addEventListener("webglcontextlost", onContextLost, false);
+    renderer.domElement.addEventListener("webglcontextrestored", onContextRestored, false);
+
+    // Reset animation clock cleanly on tab visibility return (§4.1)
+    const onVisibilityChange = () => {
+      if (!document.hidden) {
+        lastFrame = 0;
+        dirty = true;
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    // ResizeObserver updates W/H without DOM reads inside RAF loop (§4.1)
+    const canvasResizeObs = new ResizeObserver(() => {
+      const nw = el.clientWidth;
+      const nh = el.clientHeight;
+      if (nw > 0 && nh > 0 && (nw !== W || nh !== H)) {
+        applyRendererSize(nw, nh);
+      }
+    });
+    canvasResizeObs.observe(el);
+    if (el.clientWidth > 0 && el.clientHeight > 0) {
+      applyRendererSize(el.clientWidth, el.clientHeight);
+    }
+
+    let lastPerfPublishAt = 0;
+
     function loop(now: number) {
       if (!alive) return;
       frame = requestAnimationFrame(loop);
-      if (document.hidden) return;
-      let p = state.current;
-      if (W !== el.clientWidth || H !== el.clientHeight) {
-        W = el.clientWidth;
-        H = el.clientHeight;
-        if (!W || !H) return;
-        r.setPixelRatio(
-          isSoftwareGl ? 1 : Math.min(devicePixelRatio, W < 700 ? 1.6 : 1.35),
-        );
-        r.setSize(W, H);
-        cam.aspect = W / H;
-        cam.position.z = H / 2 / Math.tan(Math.PI / 8);
-        cam.updateProjectionMatrix();
-        prev = undefined;
+      if (document.hidden || lostContextFlag) return;
+      if (!W || !H) {
+        const nw = sizeRef.current[0];
+        const nh = sizeRef.current[1];
+        if (!nw || !nh) return;
+        applyRendererSize(nw, nh);
       }
-      if (prev !== p) {
-        if (prev?.phase !== p.phase) {
-          start = now;
+
+      const curProps = state.current;
+
+      // Sync manual quality mode changes
+      const requestedMode = curProps.qualityMode ?? "auto";
+      if (requestedMode !== qualityCtrl.getMode()) {
+        applyQualityProfile(qualityCtrl.setMode(requestedMode));
+      }
+
+      // Only recompute layout when layout-affecting props or canvas size actually change (§4.1)
+      const sig = buildLayoutSignature(curProps, W, H);
+      if (sig !== lastLayoutSig) {
+        if (lastPhase !== curProps.phase) {
+          phaseStartedAt = now;
+          lastPhase = curProps.phase;
           hover = -1;
           drag = -1;
+          activePointerId = -1;
           dx = dy = 0;
         }
-        prev = p;
-        poses = layout(p, W, H);
-        nodes.forEach((n) => (n.o.visible = false));
-        for (let pose of poses) {
-          const { o, face } = nodes[pose.id];
-          o.visible = true;
-          if (pose.f && !fronts.has(pose.id)) {
-            face.material = material(cards[pose.id].image);
-            fronts.set(pose.id, face.material);
+        lastLayoutSig = sig;
+        poses = layout(curProps, W, H);
+
+        // Preload picked card fronts BEFORE flip so textures never pop black (§3.2)
+        const pinnedIds = new Set<number>();
+        const pickedIdsToPreload: number[] = [];
+        for (const d of curProps.picked) {
+          pinnedIds.add(d.id);
+          pickedIdsToPreload.push(d.id);
+          if (!prevPickedIds.has(d.id)) {
+            pickStartById.set(d.id, now);
+            lastPickAt = now;
+            prevPickedIds.add(d.id);
+          }
+        }
+        if (curProps.picked.length === 0) {
+          prevPickedIds.clear();
+          prevRevealedIds.clear();
+          pickStartById.clear();
+          flipStartById.clear();
+        }
+        texMgr.setPinnedCards(pinnedIds);
+        if (pickedIdsToPreload.length > 0) {
+          texMgr.preloadFronts(pickedIdsToPreload);
+        }
+
+        for (let i = 0; i < nodes.length; i += 1) {
+          nodes[i].o.visible = false;
+        }
+        for (let i = 0; i < poses.length; i += 1) {
+          const pose = poses[i];
+          const node = nodes[pose.id];
+          node.o.visible = true;
+          if (pose.f) {
+            node.face.material = texMgr.getOrLoadFrontMaterial(pose.id, true);
+            if (!prevRevealedIds.has(pose.id)) {
+              flipStartById.set(pose.id, now);
+              prevRevealedIds.add(pose.id);
+            }
           }
         }
         dirty = true;
       }
-      if (!dirty) return;
-      dirty = false;
-      const delta = Math.min(80, now - lastFrame);
+
+      const animState = mapPhaseToAnimationState(
+        curProps.phase,
+        curProps.inspect,
+        now - lastPickAt < PICK_DURATION_MS,
+      );
+      const hasAmbientMotion =
+        !reduceMotion && (animState === "HOME" || dustPoints.visible);
+
+      if (!dirty && !hasAmbientMotion) {
+        lastFrame = 0;
+        return;
+      }
+
+      // Real delta time with safe reset after idle/tab return (§4.1)
+      const deltaMs =
+        lastFrame === 0 ? 16.67 : Math.max(4, Math.min(50, now - lastFrame));
       lastFrame = now;
-      const mix = (a: number, b: number) => {
-        if (reduce || Math.abs(a - b) < 0.001) return b;
-        dirty = true;
-        return a + (b - a) * (1 - Math.exp(-delta / 82));
-      };
+      const dtSec = deltaMs / 1000;
+      dirty = false;
+
+      // Smooth camera FOV transition decoupled from drag & React AI state (§5.9)
       if (drag === -1) {
         const lens: Record<string, number> = {
-          home: 45,
+          home: 44,
           shuffle: 38,
+          riffle: 38,
+          over: 38,
           cut: 39,
-          fan: 49,
+          gather: 38,
+          fan: W < 700 ? 50 : 47,
           flip: 36,
-          read: 40,
+          read: 39,
           inspect: 30,
         };
-        cam.fov = mix(cam.fov, lens[p.phase] || 38);
+        const targetFov = lens[curProps.phase] ?? 38;
+        const fovStep = dampValue(cam.fov, targetFov, 7.5, dtSec, reduceMotion);
+        if (fovStep.moving) dirty = true;
+        cam.fov = fovStep.value;
         cam.position.z = H / 2 / Math.tan((cam.fov * Math.PI) / 360);
-        cam.far = Math.max(4000, cam.position.z * 2);
+        cam.far = Math.max(5000, cam.position.z * 2.5);
         cam.updateProjectionMatrix();
       }
-      for (let t of poses) {
-        let o = nodes[t.id].o,
-          held = drag === t.id,
-          h = hover === t.id || held,
-          shuffle = ["riffle", "over"].includes(p.phase),
-          u = (now - start) / 1000;
-        let xx = 0,
-          yy = 0,
-          tilt = 0;
-        if (shuffle && u < 1.1 && !reduce) {
-          const v = Math.sin((u * Math.PI) / 1.1);
-          xx =
-            p.phase === "riffle"
-              ? (Math.round(t.z / (t.w * 0.015)) % 2 ? 1 : -1) * v * t.w * 0.75
-              : Math.sin(u * 14 + t.z * 0.26) * v * t.w * 0.42;
-          yy = Math.sin(u * 11 + t.z * 0.3) * v * 32;
-          tilt = (xx / t.w) * 0.25;
-          dirty = true;
-        }
-        let z = t.z + (h && !p.inspect ? Math.min(t.w * 2.2, H * 0.28) : 0),
-          k = 1 - z / cam.position.z;
-        o.position.set(
-          mix(o.position.x, (t.x - W / 2 + xx + (held ? dx : 0)) * k),
-          mix(o.position.y, (H / 2 - t.y + yy + (held ? -dy : h ? 14 : 0)) * k),
-          mix(o.position.z, z),
-        );
-        o.scale.setScalar(mix(o.scale.x, t.w * k * (h ? 1.055 : 1)));
-        o.rotation.set(
-          mix(o.rotation.x, t.b),
-          mix(o.rotation.y, (t.f ? Math.PI : 0) + yaw),
-          mix(o.rotation.z, -t.a + tilt),
-          "ZXY",
-        );
+
+      // Gentle ambient dust drift on High/Ultra
+      if (dustPoints.visible) {
+        dustPoints.rotation.y = now * 0.000035;
+        dustPoints.rotation.x = Math.sin(now * 0.00018) * 0.03;
       }
-      r.render(scene, cam);
-      if (perfTarget.__ARCANA_PERF__) {
-        perfTarget.__ARCANA_PERF__.renderedFrames += 1;
-        perfTarget.__ARCANA_PERF__.lastDeltaMs = Math.round(delta);
+
+      const elapsedSec = (now - phaseStartedAt) / 1000;
+      const totalPoses = poses.length;
+
+      for (let i = 0; i < totalPoses; i += 1) {
+        const t = poses[i];
+        const node = nodes[t.id];
+        const o = node.o;
+        const held = drag === t.id;
+        const isHovered = hover === t.id || held;
+
+        // Flip & Pick progress trackers
+        let flipProg = 1;
+        const flipStart = flipStartById.get(t.id);
+        if (flipStart !== undefined) {
+          const rawF = (now - flipStart) / FLIP_DURATION_MS;
+          if (rawF < 1) {
+            flipProg = easeInOutCubic(rawF);
+            dirty = true;
+          } else {
+            flipStartById.delete(t.id);
+          }
+        }
+
+        let pickProg = 1;
+        const pickStart = pickStartById.get(t.id);
+        if (pickStart !== undefined) {
+          const rawP = (now - pickStart) / PICK_DURATION_MS;
+          if (rawP < 1) {
+            pickProg = easeInOutCubic(rawP);
+            dirty = true;
+          } else {
+            pickStartById.delete(t.id);
+          }
+        }
+
+        computeCardChoreography({
+          animState,
+          elapsedSec,
+          cardIndex: i,
+          totalCards: totalPoses,
+          cardWidth: t.w,
+          isPicked: t.isPicked,
+          isRevealed: t.f,
+          flipProgress: flipProg,
+          pickProgress: pickProg,
+          reduceMotion,
+          out: scratchOffset,
+        });
+        if (scratchOffset.active) dirty = true;
+
+        // Neighbor subtle parting on desktop hover in Fan spread (§5.6)
+        let neighborShiftX = 0;
+        if (hover >= 0 && !isHovered && curProps.phase === "fan" && !t.isPicked && !reduceMotion) {
+          const hoveredPose = poses.find((pItem) => pItem.id === hover);
+          if (hoveredPose && Math.abs(hoveredPose.y - t.y) < t.w * 0.9) {
+            const diffX = t.x - hoveredPose.x;
+            if (Math.abs(diffX) < t.w * 2.1 && Math.abs(diffX) > 1) {
+              neighborShiftX = Math.sign(diffX) * Math.min(12, t.w * 0.16);
+            }
+          }
+        }
+
+        const hoverLiftZ =
+          isHovered && !curProps.inspect ? Math.min(t.w * 1.95, H * 0.24) : 0;
+        const targetZ = t.z + scratchOffset.oz + hoverLiftZ;
+        const k = Math.max(0.2, 1 - targetZ / cam.position.z);
+
+        const targetX =
+          (t.x - W / 2 + scratchOffset.ox + neighborShiftX + (held ? dx : 0)) * k;
+        const targetY =
+          (H / 2 - t.y + scratchOffset.oy + (held ? -dy : isHovered && !curProps.inspect ? 16 : 0)) *
+          k;
+        const targetScale =
+          t.w * k * scratchOffset.scaleMul * (isHovered && !curProps.inspect ? 1.06 : 1);
+
+        // Pointer-directed subtle hover tilt (§5.6)
+        const hoverTiltX =
+          isHovered && !held && !curProps.inspect && !reduceMotion ? hoverRelY * 0.14 : 0;
+        const hoverTiltY =
+          isHovered && !held && !curProps.inspect && !reduceMotion ? hoverRelX * 0.18 : 0;
+
+        // Smooth 180-degree Y-axis flip rotation
+        const targetRotY = (t.f ? Math.PI : 0) + yaw + scratchOffset.ry + hoverTiltY;
+        const targetRotX = t.b + scratchOffset.rx + hoverTiltX;
+        const targetRotZ = -t.a + scratchOffset.rz;
+
+        scratchEuler.set(targetRotX, targetRotY, targetRotZ, "ZXY");
+        scratchQuat.setFromEuler(scratchEuler);
+
+        if (!node.initialized) {
+          o.position.set(targetX, targetY, targetZ);
+          o.scale.setScalar(targetScale);
+          o.quaternion.copy(scratchQuat);
+          node.initialized = true;
+        } else {
+          const lambdaPos = held ? 24 : 11.5;
+          const sxStep = dampValue(o.position.x, targetX, lambdaPos, dtSec, reduceMotion);
+          const syStep = dampValue(o.position.y, targetY, lambdaPos, dtSec, reduceMotion);
+          const szStep = dampValue(o.position.z, targetZ, lambdaPos, dtSec, reduceMotion);
+          const scStep = dampValue(o.scale.x, targetScale, 12.5, dtSec, reduceMotion);
+
+          o.position.set(sxStep.value, syStep.value, szStep.value);
+          o.scale.setScalar(scStep.value);
+
+          if (reduceMotion) {
+            o.quaternion.copy(scratchQuat);
+          } else {
+            const angleGap = o.quaternion.angleTo(scratchQuat);
+            if (angleGap > 0.002) {
+              const slerpAlpha = 1 - Math.exp(-(t.f && flipStart !== undefined ? 10.5 : 12.0) * dtSec);
+              o.quaternion.slerp(scratchQuat, Math.min(1, slerpAlpha));
+              dirty = true;
+            } else {
+              o.quaternion.copy(scratchQuat);
+            }
+          }
+
+          if (sxStep.moving || syStep.moving || szStep.moving || scStep.moving) {
+            dirty = true;
+          }
+        }
+      }
+
+      renderer.render(scene, cam);
+      renderedFrames += 1;
+
+      const updatedProfile = qualityCtrl.recordFrame(deltaMs, now);
+      if (updatedProfile) {
+        applyQualityProfile(updatedProfile);
+      }
+
+      if (now - lastPerfPublishAt >= 200 || renderedFrames <= 5) {
+        lastPerfPublishAt = now;
+        const qMetrics = qualityCtrl.getMetrics();
+        const texStats = texMgr.getStats();
+        perfHost.__ARCANA_PERF__ = {
+          webglActive: true,
+          webglStatus,
+          isSoftwareGl,
+          roomInitMs,
+          renderedFrames,
+          fps: qMetrics.fps,
+          frameTimeMs: qMetrics.frameTimeMs,
+          p95FrameTimeMs: qMetrics.p95FrameTimeMs,
+          lastDeltaMs: Math.round(deltaMs),
+          droppedFrames: qMetrics.droppedFrames,
+          drawCalls: renderer.info.render.calls,
+          triangles: renderer.info.render.triangles,
+          textureCount: renderer.info.memory.textures,
+          texturesLoaded: texStats.loadedCount,
+          texturesFailed: texStats.failedCount,
+          avgTextureLoadMs: texStats.avgLoadMs,
+          resolution: `${Math.round(W * dpr)}x${Math.round(H * dpr)}`,
+          dpr: Number(dpr.toFixed(2)),
+          animationState: animState,
+          qualityMode: qualityCtrl.getMode(),
+          effectiveQuality: qualityProfile.effectiveQuality,
+          updatedAt: Date.now(),
+        };
       }
     }
-    const hit = (e: PointerEvent) => {
-      const rect = el.getBoundingClientRect(),
-        x = e.clientX - rect.left,
-        y = e.clientY - rect.top;
-      return (
-        [...poses]
-          .reverse()
-          .find(
-            (t) =>
-              t.active &&
-              Math.abs(t.x - x) < t.w * 0.51 &&
-              Math.abs(t.y - y) < t.w * 0.91,
-          )?.id ?? -1
-      );
+
+    // Accurate rotated-bounding-box hit test in canvas coordinates (§7)
+    const hitCard = (e: PointerEvent): { id: number; relX: number; relY: number } => {
+      const rect = el.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      for (let i = poses.length - 1; i >= 0; i -= 1) {
+        const t = poses[i];
+        if (!t.active) continue;
+        const vx = px - t.x;
+        const vy = py - t.y;
+        const cosA = Math.cos(-t.a);
+        const sinA = Math.sin(-t.a);
+        const localX = vx * cosA - vy * sinA;
+        const localY = vx * sinA + vy * cosA;
+        const halfW = t.w * 0.52;
+        const halfH = t.w * 0.92;
+        if (Math.abs(localX) <= halfW && Math.abs(localY) <= halfH) {
+          return {
+            id: t.id,
+            relX: Math.max(-1, Math.min(1, localX / halfW)),
+            relY: Math.max(-1, Math.min(1, localY / halfH)),
+          };
+        }
+      }
+      return { id: -1, relX: 0, relY: 0 };
     };
-    const move = (e: PointerEvent) => {
+
+    const onPointerMove = (e: PointerEvent) => {
       if (drag !== -1) {
-        if (p.inspect) yaw = (e.clientX - downX) * 0.018;
-        else {
+        if (e.pointerId !== activePointerId) return;
+        if (state.current.inspect) {
+          yaw = (e.clientX - downX) * 0.018;
+        } else {
           dx = e.clientX - downX;
           dy = e.clientY - downY;
         }
         dirty = true;
-      } else {
-        let n = hit(e);
-        if (hover !== n) {
-          hover = n;
-          dirty = true;
-          el.style.cursor = n >= 0 ? "grab" : "default";
-        }
+        return;
+      }
+
+      // Never trigger sticky hover on touchscreens (§5.6)
+      if (e.pointerType === "touch") return;
+
+      const hit = hitCard(e);
+      if (
+        hover !== hit.id ||
+        (hit.id >= 0 &&
+          (Math.abs(hoverRelX - hit.relX) > 0.08 || Math.abs(hoverRelY - hit.relY) > 0.08))
+      ) {
+        hover = hit.id;
+        hoverRelX = hit.relX;
+        hoverRelY = hit.relY;
+        dirty = true;
+        el.style.cursor = hit.id >= 0 ? "grab" : "default";
       }
     };
-    const down = (e: PointerEvent) => {
-      if (!e.isPrimary || e.button !== 0 || drag >= 0) return;
-      drag = hit(e);
-      if (drag < 0) return;
+
+    const onPointerLeave = () => {
+      if (drag === -1 && hover !== -1) {
+        hover = -1;
+        hoverRelX = 0;
+        hoverRelY = 0;
+        el.style.cursor = "default";
+        dirty = true;
+      }
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0) || drag >= 0) return;
+      const hit = hitCard(e);
+      if (hit.id < 0) return;
+      drag = hit.id;
+      activePointerId = e.pointerId;
       downX = e.clientX;
       downY = e.clientY;
-      el.setPointerCapture(e.pointerId);
+      dx = 0;
+      dy = 0;
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore synthetic events without active pointer capture
+      }
       if (state.current.phase === "fan") el.classList.add("aiming");
       dirty = true;
     };
-    const up = (e: PointerEvent) => {
-      if (!e.isPrimary) return;
+
+    const onPointerUpOrCancel = (e: PointerEvent) => {
+      if (!e.isPrimary || (activePointerId !== -1 && e.pointerId !== activePointerId)) return;
       const rect = el.getBoundingClientRect();
-      const moved = Math.hypot(e.clientX - downX, e.clientY - downY) > 9;
+      const moved = Math.hypot(e.clientX - downX, e.clientY - downY) > DRAG_THRESHOLD_PX;
       const ok = dropAllowed(
         state.current.phase,
         moved,
@@ -497,71 +971,98 @@ export function Scene(p: Props) {
         H,
       );
       el.classList.remove("aiming");
-      let id = drag;
-      drag = hover = -1;
-      dx = dy = 0;
+      const id = drag;
+      drag = -1;
+      activePointerId = -1;
+      if (e.pointerType === "touch") hover = -1;
+      dx = 0;
+      dy = 0;
       dirty = true;
-      if (ok && id >= 0 && !p.inspect && e.type === "pointerup")
+
+      if (ok && id >= 0 && !state.current.inspect && e.type === "pointerup") {
+        if (e.pointerType === "touch") triggerHaptic(10);
         state.current.act(id);
+      }
     };
-    function escape(e: KeyboardEvent) {
+
+    const onEscape = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || drag < 0) return;
-      drag = hover = -1;
+      drag = -1;
+      hover = -1;
+      activePointerId = -1;
       dx = dy = 0;
       dirty = true;
       el.classList.remove("aiming");
-    }
-    window.addEventListener("keydown", escape);
-    el.onpointermove = move;
-    el.onpointerdown = down;
-    el.onpointercancel = up;
-    el.onpointerup = up;
+    };
+
+    window.addEventListener("keydown", onEscape);
+    el.addEventListener("pointermove", onPointerMove);
+    el.addEventListener("pointerleave", onPointerLeave);
+    el.addEventListener("pointerdown", onPointerDown);
+    el.addEventListener("pointerup", onPointerUpOrCancel);
+    el.addEventListener("pointercancel", onPointerUpOrCancel);
+
     frame = requestAnimationFrame(loop);
+
     return () => {
       alive = false;
-      window.removeEventListener("keydown", escape);
+      if (contextLostTimer) clearTimeout(contextLostTimer);
       cancelAnimationFrame(frame);
-      el.onpointermove =
-        el.onpointerdown =
-        el.onpointercancel =
-        el.onpointerup =
-          null;
-      r.domElement.remove();
-      normal.dispose();
-      finish.dispose();
-      g.dispose();
-      edge.dispose();
-      paper.dispose();
-      [back, ...fronts.values()].forEach((m) => {
-        m.map?.dispose();
-        m.dispose();
-      });
-      r.dispose();
+      canvasResizeObs.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("keydown", onEscape);
+      el.removeEventListener("pointermove", onPointerMove);
+      el.removeEventListener("pointerleave", onPointerLeave);
+      el.removeEventListener("pointerdown", onPointerDown);
+      el.removeEventListener("pointerup", onPointerUpOrCancel);
+      el.removeEventListener("pointercancel", onPointerUpOrCancel);
+      renderer.domElement.removeEventListener("webglcontextlost", onContextLost);
+      renderer.domElement.removeEventListener("webglcontextrestored", onContextRestored);
+      renderer.domElement.remove();
+      dustGeo.dispose();
+      dustMat.dispose();
+      faceGeo.dispose();
+      edgeGeo.dispose();
+      texMgr.dispose();
+      renderer.dispose();
     };
   }, [p.light, fail]);
+
+  const isCompatibilityMode = p.light || fail || contextLost;
+
   return (
     <div className="scene" ref={box}>
-      {layout(p, ...(size as [number, number])).map((t, i) => (
+      {layout(p, size[0], size[1]).map((t, i) => (
         <button
           disabled={!t.active}
           key={t.id}
           aria-label={t.f ? cards[t.id].name : "Lá úp " + (i + 1)}
-          className={"hit " + (p.light || fail ? "flat" : "")}
+          className={"hit " + (isCompatibilityMode ? "flat" : "")}
           style={{
             left: t.x,
             top: t.y,
             width: t.w,
             height: t.w * 1.82,
             transform: "translate(-50%,-50%) rotate(" + t.a + "rad)",
-            backgroundImage:
-              p.light || fail
-                ? "url(" + (t.f ? cards[t.id].image : "/back.png") + ")"
-                : "",
+            backgroundImage: isCompatibilityMode
+              ? "url(" + (t.f ? cards[t.id].image : "/back.png") + ")"
+              : "",
           }}
           onPointerDown={(e) => {
-            if (!e.isPrimary || e.button !== 0 || !(fail || p.light)) return;
-            flatDrag.current = { x: e.clientX, y: e.clientY, id: t.id };
-            e.currentTarget.setPointerCapture(e.pointerId);
+            if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0) || !isCompatibilityMode) {
+              return;
+            }
+            flatDrag.current = {
+              x: e.clientX,
+              y: e.clientY,
+              id: t.id,
+              pointerId: e.pointerId,
+            };
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId);
+            } catch {
+              // ignore
+            }
             if (p.phase === "fan") box.current?.classList.add("aiming");
           }}
           onPointerCancel={() => {
@@ -569,24 +1070,31 @@ export function Scene(p: Props) {
             box.current?.classList.remove("aiming");
           }}
           onPointerUp={(e) => {
-            if (!e.isPrimary) return;
+            if (!e.isPrimary || !isCompatibilityMode) return;
             const d = flatDrag.current;
             flatDrag.current = null;
             box.current?.classList.remove("aiming");
+            if (!d || d.id !== t.id || d.pointerId !== e.pointerId) return;
+            // Fixed canvas-relative coordinates for 2D compatibility mode (§7)
+            const rect = box.current?.getBoundingClientRect();
+            const relX = rect ? e.clientX - rect.left : e.clientX;
+            const relY = rect ? e.clientY - rect.top : e.clientY;
             if (
-              d &&
-              d.id === t.id &&
               dropAllowed(
                 p.phase,
-                Math.hypot(e.clientX - d.x, e.clientY - d.y) > 9,
-                e.clientX,
-                e.clientY,
-                ...(size as [number, number]),
+                Math.hypot(e.clientX - d.x, e.clientY - d.y) > DRAG_THRESHOLD_PX,
+                relX,
+                relY,
+                size[0],
+                size[1],
               )
-            )
+            ) {
+              if (e.pointerType === "touch") triggerHaptic(10);
               p.act(t.id);
+            }
           }}
           onClick={(e) => {
+            // Keyboard activation only (prevents double-fire after pointerup §7)
             if (!e.detail) p.act(t.id);
           }}
         />

@@ -3139,3 +3139,178 @@ main.arcana-shell .resume {
     font-size: 13px;
   }
 }
+
+/* ==========================================================================
+   THE ARCANA V6 — PREMIUM 3D INSPECT, SAFE AREA & HIDDEN PERF DEBUG HUD
+   ========================================================================== */
+.arcana-shell {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.arcana-shell .scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+}
+
+.arcana-shell .scene.aiming canvas {
+  touch-action: none;
+}
+
+.arcana-inspect-stage {
+  width: 100%;
+  height: 100%;
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  perspective: 1100px;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.arcana-inspect-stage:active {
+  cursor: grabbing;
+}
+
+.arcana-inspect-card3d {
+  width: min(215px, 56vw);
+  aspect-ratio: 1 / 1.82;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid rgba(217, 189, 131, 0.78);
+  background: linear-gradient(160deg, #1a112b, #0c0816);
+  box-shadow:
+    0 22px 48px rgba(0, 0, 0, 0.65),
+    0 0 28px rgba(217, 189, 131, 0.16),
+    inset 0 0 0 1px rgba(255, 240, 206, 0.28);
+  transition: transform 0.12s ease-out;
+  transform-style: preserve-3d;
+}
+
+.arcana-inspect-card3d img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.arcana-inspect-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  text-align: center;
+  color: #f0dec0;
+}
+
+.arcana-inspect-fallback span {
+  font-size: 30px;
+  color: var(--gold);
+}
+
+.arcana-inspect-hint {
+  font-size: 11px;
+  color: #c7b89e;
+  opacity: 0.85;
+}
+
+.arcana-perf-hud {
+  position: fixed;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 90;
+  width: 288px;
+  max-width: calc(100vw - 24px);
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(11, 8, 20, 0.92);
+  border: 1px solid rgba(217, 189, 131, 0.36);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(12px);
+  color: #f3e8d4;
+  font-size: 11px;
+}
+
+.arcana-perf-hud-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  color: var(--gold);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.arcana-perf-hud-head span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.arcana-shell .arcana-perf-hud-head button {
+  padding: 2px 5px;
+  min-height: 0;
+  border-radius: 6px;
+}
+
+.arcana-perf-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+}
+
+.arcana-perf-grid div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.arcana-perf-grid small {
+  font-size: 9.5px;
+  color: #afa18c;
+  text-transform: uppercase;
+}
+
+.arcana-perf-grid strong {
+  font-size: 11px;
+  color: #faf0dd;
+  font-variant-numeric: tabular-nums;
+}
+
+.arcana-perf-quality-row {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(217, 189, 131, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.arcana-perf-quality-btns {
+  display: flex;
+  gap: 4px;
+}
+
+.arcana-shell .arcana-perf-quality-btns button {
+  flex: 1;
+  padding: 3px 6px;
+  min-height: 0;
+  font-size: 10px;
+  border-radius: 7px;
+  text-transform: capitalize;
+}
+
+.arcana-shell .arcana-perf-quality-btns button.is-active {
+  border-color: var(--gold);
+  background: rgba(217, 189, 131, 0.22);
+  color: var(--gold);
+}

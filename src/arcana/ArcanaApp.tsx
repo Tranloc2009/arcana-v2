@@ -88,7 +88,10 @@ import { PremiumReadingView } from "../components/PremiumReadingView";
 import { UnifiedQuestionComposer } from "../components/UnifiedQuestionComposer";
 import { WelcomePreviewCard } from "../components/WelcomePreviewCard";
 import { OneTapLoginModal } from "../components/OneTapLoginModal";
+import { PerfDebugPanel } from "../components/PerfDebugPanel";
+import { CardInspectViewer } from "../components/CardInspectViewer";
 import { HybridDeveloperLabModal } from "../hybrid/HybridDeveloperLabModal";
+import type { QualityMode } from "./three/types";
 import {
   DEFAULT_HYBRID_ENGINE_SETTINGS,
   executeAdaptedReading,
@@ -127,10 +130,9 @@ const defaults = {
   style: 0,
   depth: 1,
   reverse: true,
-  light:
-    typeof window !== "undefined" &&
-    (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ||
-      ((navigator.hardwareConcurrency || 8) <= 4 && window.innerWidth <= 768)),
+  // §3.1: Never disable 3D by default just because mobile has <=4 cores or small screen.
+  light: false,
+  qualityMode: "auto" as QualityMode,
   vol: [34, 12, 0, 48],
 };
 
@@ -1349,18 +1351,20 @@ export function ArcanaApp() {
     >
       <div className="room" />
       <div className="shade" />
-      <div className="dust">
-        {Array.from({ length: 45 }, (_, i) => (
-          <i
-            key={i}
-            style={{
-              left: ((i * 37) % 100) + "%",
-              top: ((i * 53) % 96) + "%",
-              animationDelay: -i * 0.7 + "s",
-            }}
-          />
-        ))}
-      </div>
+      {!settings.light && settings.qualityMode !== "performance" && (
+        <div className="dust">
+          {Array.from({ length: 18 }, (_, i) => (
+            <i
+              key={i}
+              style={{
+                left: ((i * 37) % 100) + "%",
+                top: ((i * 53) % 96) + "%",
+                animationDelay: -i * 0.9 + "s",
+              }}
+            />
+          ))}
+        </div>
+      )}
       <Scene
         {...{
           phase,
@@ -1372,6 +1376,7 @@ export function ArcanaApp() {
           act,
           spread,
           light: settings.light,
+          qualityMode: settings.qualityMode ?? "auto",
         }}
       />
       {!hide && (
@@ -2013,7 +2018,22 @@ export function ArcanaApp() {
               />
             </label>
             <label>
-              Chế độ nhẹ
+              Chất lượng đồ họa 3D
+              <select
+                value={settings.qualityMode ?? "auto"}
+                disabled={settings.light}
+                onChange={(e) =>
+                  update({ qualityMode: e.target.value as QualityMode })
+                }
+              >
+                <option value="auto">Tự động (Auto · Khuyên dùng)</option>
+                <option value="performance">Hiệu năng (Performance)</option>
+                <option value="high">Cao (High)</option>
+                <option value="ultra">Siêu nét (Ultra · PC mạnh)</option>
+              </select>
+            </label>
+            <label>
+              Chế độ tương thích 2D (tắt 3D)
               <input
                 type="checkbox"
                 checked={settings.light}
@@ -2274,16 +2294,7 @@ export function ArcanaApp() {
               </button>
             </div>
             <div className="viewer">
-              <Scene
-                phase="inspect"
-                deck={[]}
-                picked={[inspect]}
-                shown={1}
-                piles={1}
-                inspect
-                light={settings.light}
-                act={() => {}}
-              />
+              <CardInspectViewer card={inspect} />
             </div>
             {[cards[inspect.id]].map((c) => (
               <div key={c.id}>
@@ -2302,6 +2313,10 @@ export function ArcanaApp() {
         </div>
       )}
       {notice && <div role="status">{notice}</div>}
+      <PerfDebugPanel
+        qualityMode={settings.qualityMode ?? "auto"}
+        onChangeQuality={(mode) => update({ qualityMode: mode })}
+      />
     </main>
     <AdminPortalModal
       open={adminRouteOpen && !isEffectiveAdmin}
