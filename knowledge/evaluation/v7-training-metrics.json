@@ -1,0 +1,163 @@
+{
+  "generatedAt": "2026-12-14T15:57:57.852Z",
+  "randomSeed": 20260707,
+  "licenseAudit": {
+    "valid": true,
+    "totalSources": 17,
+    "commercialApprovedCount": 8,
+    "blockedForTrainingCount": 9,
+    "violations": []
+  },
+  "dataset": {
+    "version": "7.0.0-pilot",
+    "checksumSha256": "ae9083c7bd5d431c9d148d3fe640641f1c85751bd16079dd5f423f5839d7b729",
+    "totalRecords": 124,
+    "contrastivePairsCount": 10,
+    "bySplit": {
+      "train": 94,
+      "validation": 14,
+      "holdout": 16
+    },
+    "scenarioGroupCount": {
+      "train": 26,
+      "validation": 6,
+      "holdout": 8
+    },
+    "zeroGroupLeakage": true,
+    "byBucket": {
+      "love_relationship": 19,
+      "psychology_emotion": 35,
+      "unspoken_need": 19,
+      "inner_ambivalence": 19,
+      "multi_turn_dialogue": 5,
+      "tarot_psychology": 15,
+      "neutral_daily": 12
+    }
+  },
+  "emotionModel": {
+    "hyperparameters": {
+      "epochs": 65,
+      "lr0": 0.72,
+      "l2": 0.0055,
+      "vocabSize": 372
+    },
+    "artifactBytes": 44671,
+    "validationTrained": {
+      "microPrecision": 0.4643,
+      "microRecall": 0.4643,
+      "microF1": 0.4643,
+      "macroF1": 0.4088,
+      "hammingLoss": 0.1429,
+      "neutralAbstentionRate": 1
+    },
+    "holdoutBaselineRule": {
+      "microPrecision": 0.9,
+      "microRecall": 0.2647,
+      "microF1": 0.4091,
+      "macroF1": 0.4265,
+      "hammingLoss": 0.1083,
+      "neutralAbstentionRate": 1
+    },
+    "holdoutTrainedLogReg": {
+      "microPrecision": 0.7241,
+      "microRecall": 0.6176,
+      "microF1": 0.6667,
+      "macroF1": 0.6341,
+      "hammingLoss": 0.0875,
+      "neutralAbstentionRate": 0.5
+    }
+  },
+  "ltrModel": {
+    "selectedFamily": "pointwise_ridge_linear_v7",
+    "selectionRule": "strictly_validation_ndcg3_plus_pairwise_zero_holdout_peeking",
+    "artifactBytes": 4135,
+    "groups": {
+      "train": 94,
+      "validation": 14,
+      "holdout": 16
+    },
+    "validationComparison": {
+      "A_ruleBaseline": {
+        "groupsEvaluated": 14,
+        "ndcgAt3": 0.7874,
+        "mrr": 0.8929,
+        "top1Accuracy": 0.7857,
+        "pairwiseAccuracy": 0.7339,
+        "avgMicrosecPerCandidate": 3.07
+      },
+      "B_linearRidge": {
+        "groupsEvaluated": 14,
+        "ndcgAt3": 0.8626,
+        "mrr": 0.9643,
+        "top1Accuracy": 0.9286,
+        "pairwiseAccuracy": 0.8257,
+        "avgMicrosecPerCandidate": 0.81
+      },
+      "C_pairwiseRankNet": {
+        "groupsEvaluated": 14,
+        "ndcgAt3": 0.8448,
+        "mrr": 0.9286,
+        "top1Accuracy": 0.8571,
+        "pairwiseAccuracy": 0.8073,
+        "avgMicrosecPerCandidate": 0.59
+      },
+      "D_gbdtStumps18": {
+        "groupsEvaluated": 14,
+        "ndcgAt3": 0.797,
+        "mrr": 0.9643,
+        "top1Accuracy": 0.9286,
+        "pairwiseAccuracy": 0.789,
+        "avgMicrosecPerCandidate": 2.24
+      }
+    },
+    "holdoutComparison": {
+      "A_ruleBaseline": {
+        "groupsEvaluated": 16,
+        "ndcgAt3": 0.7788,
+        "mrr": 0.9063,
+        "top1Accuracy": 0.8125,
+        "pairwiseAccuracy": 0.7381,
+        "avgMicrosecPerCandidate": 1.11
+      },
+      "B_linearRidge": {
+        "groupsEvaluated": 16,
+        "ndcgAt3": 0.7844,
+        "mrr": 0.9063,
+        "top1Accuracy": 0.8125,
+        "pairwiseAccuracy": 0.7778,
+        "avgMicrosecPerCandidate": 1.29
+      },
+      "C_pairwiseRankNet": {
+        "groupsEvaluated": 16,
+        "ndcgAt3": 0.7483,
+        "mrr": 0.9375,
+        "top1Accuracy": 0.875,
+        "pairwiseAccuracy": 0.7698,
+        "avgMicrosecPerCandidate": 1.1
+      },
+      "D_gbdtStumps18": {
+        "groupsEvaluated": 16,
+        "ndcgAt3": 0.8782,
+        "mrr": 0.9688,
+        "top1Accuracy": 0.9375,
+        "pairwiseAccuracy": 0.8413,
+        "avgMicrosecPerCandidate": 2.07
+      }
+    },
+    "exportedLinearWeightsByFeature": {
+      "intentCompatibility": 0.2249,
+      "entityCompatibility": 0.2387,
+      "relationshipCompatibility": 0.1041,
+      "emotionalRelevance": 0.8389,
+      "temporalCompatibility": 0.1712,
+      "evidenceCoverage": 0.3106,
+      "counterEvidencePenalty": -0.0231,
+      "explicitConstraintCompliance": 0.4299,
+      "tarotRelevance": 0.4184,
+      "specificity": -0.2066,
+      "redundancyPenalty": 0,
+      "barnumRiskPenalty": 0
+    },
+    "gbdtStumpsCount": 18
+  }
+}
