@@ -81,6 +81,12 @@ import {
 import { telemetryStore } from './server/telemetry';
 import { MEGA_TRAINING_DATASET_1200 } from './server/training/megaDataset1200';
 import { trainingLabStore } from './server/training/trainingStore';
+import { feedbackAndV7LabStore } from './server/training/feedbackStore';
+import { EMOTION_WEIGHTS_V7 } from './src/shared/v7/emotionWeightsV7';
+import { LTR_WEIGHTS_V7 } from './src/shared/v7/ltrWeightsV7';
+import { getPsychologicalPackSummaryV7 } from './src/shared/v7/psychologicalKnowledgePack';
+import { runArcanaIntelligenceV7 } from './src/shared/v7/pipelineV7';
+import { validateCommercialLicenseManifest, type DataProvenanceEntry } from './src/shared/v7/licenseValidator';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -2404,6 +2410,128 @@ export async function createExpressApp(options?: {
     });
     const evaluation = evaluateReadingQuality4({ question, drawnCards, structured, intent });
     res.json({ mode: 'score_text', intent, structured, evaluation });
+  });
+
+  // Voluntary Customer Feedback Learning Endpoint (§18 — anonymized, moderated, never auto-trained)
+  const feedbackIpLimiter = createIpRateLimiter('feedback', 25);
+  app.post('/api/feedback', feedbackIpLimiter, (req, res) => {
+    const readingMode = req.body?.readingMode === 'hybrid' ? 'hybrid' : 'offline';
+    const tags = Array.isArray(req.body?.tags) ? req.body.tags.map(String) : [];
+    const intentCategory =
+      typeof req.body?.intentCategory === 'string' ? req.body.intentCategory.trim() : undefined;
+    const misunderstoodNoteVi =
+      typeof req.body?.misunderstoodNoteVi === 'string'
+        ? sanitizePlainTextField(req.body.misunderstoodNoteVi, 400)
+        : undefined;
+    const saved = feedbackAndV7LabStore.recordVoluntaryFeedback({
+      readingMode,
+      intentCategory,
+      tags,
+      misunderstoodNoteVi,
+    });
+    if (!saved.ok) {
+      res.status(400).json({ error: saved.error });
+      return;
+    }
+    res.status(201).json({
+      ok: true,
+      feedbackId: saved.entry.id,
+      messageVi: 'Cảm ơn phản hồi tự nguyện của bạn — nhóm kỹ thuật sẽ rà soát trước khi cải thiện hệ thống.',
+    });
+  });
+
+  // Admin-gated Training Lab V7 Endpoints (§19 — NEVER exposed to regular users, zero paid API calls)
+  app.get('/api/training/v7/overview', requireAdminAuth, (_req, res) => {
+    let licenseSummary = null;
+    let trainingMetrics = null;
+    try {
+      const mPath = path.resolve(process.cwd(), 'knowledge/manifests/DATA_PROVENANCE_MANIFEST.json');
+      if (fs.existsSync(mPath)) {
+        const parsed = JSON.parse(fs.readFileSync(mPath, 'utf8')) as { sources: DataProvenanceEntry[] };
+        licenseSummary = validateCommercialLicenseManifest(parsed.sources);
+      }
+      const evalPath = path.resolve(process.cwd(), 'knowledge/evaluation/v7-training-metrics.json');
+      if (fs.existsSync(evalPath)) {
+        trainingMetrics = JSON.parse(fs.readFileSync(evalPath, 'utf8'));
+      }
+    } catch {
+      // ignore optional read failures
+    }
+    res.json({
+      version: '7.0',
+      psychologicalPack: getPsychologicalPackSummaryV7(),
+      emotionModel: {
+        modelVersion: EMOTION_WEIGHTS_V7.modelVersion,
+        datasetVersion: EMOTION_WEIGHTS_V7.datasetVersion,
+        datasetChecksumSha256: EMOTION_WEIGHTS_V7.datasetChecksumSha256,
+        vocabSize: EMOTION_WEIGHTS_V7.vocab.length,
+        trainedAt: EMOTION_WEIGHTS_V7.trainedAt,
+      },
+      ltrModel: {
+        modelVersion: LTR_WEIGHTS_V7.modelVersion,
+        selectedFamily: LTR_WEIGHTS_V7.selectedFamily,
+        activeRuntimeFamily: feedbackAndV7LabStore.getActiveLtrFamily(),
+        datasetChecksumSha256: LTR_WEIGHTS_V7.datasetChecksumSha256,
+        gbdtStumpsCount: LTR_WEIGHTS_V7.gbdtStumps.length,
+        trainedAt: LTR_WEIGHTS_V7.trainedAt,
+      },
+      licenseAudit: licenseSummary,
+      trainingMetrics,
+      feedbackSummary: feedbackAndV7LabStore.getFeedbackSummary(),
+    });
+  });
+
+  app.post('/api/training/v7/inspect', requireAdminAuth, (req, res) => {
+    const question = typeof req.body?.question === 'string' ? req.body.question.trim() : '';
+    const followUpMessage =
+      typeof req.body?.followUpMessage === 'string' ? req.body.followUpMessage.trim() : undefined;
+    if (!question) {
+      res.status(400).json({ error: 'Cần cung cấp câu hỏi để kiểm tra pipeline V7.' });
+      return;
+    }
+    const rawCards = Array.isArray(req.body?.cards) ? req.body.cards : ['cups-02', 'swords-02', 'major-17'];
+    const drawnCards: DrawnCard[] = rawCards
+      .map((c: unknown, idx: number) => {
+        const rawId = typeof c === 'string' ? c : String((c as Partial<DrawnCard>)?.cardId ?? 'major-00');
+        const resolved = resolveCardByIdOrSlug(rawId);
+        return {
+          cardId: resolved?.id ?? rawId,
+          orientation:
+            typeof c === 'object' && (c as Partial<DrawnCard>)?.orientation === 'reversed'
+              ? ('reversed' as const)
+              : ('upright' as const),
+          positionIndex: idx,
+          positionLabel: `Vị trí ${idx + 1}`,
+          revealed: true,
+        };
+      })
+      .filter((c: DrawnCard) => Boolean(TAROT_DECK_MAP[c.cardId]));
+
+    const result = runArcanaIntelligenceV7({
+      question,
+      drawnCards,
+      followUpMessage,
+      ltrFamily: feedbackAndV7LabStore.getActiveLtrFamily(),
+    });
+    res.json(result);
+  });
+
+  app.post('/api/training/v7/ltr-model', requireAdminAuth, (req, res) => {
+    const action = req.body?.action === 'rollback' ? 'rollback' : 'switch';
+    if (action === 'rollback') {
+      const active = feedbackAndV7LabStore.rollbackLtrFamily();
+      res.json({ ok: true, activeLtrFamily: active, rolledBack: true });
+      return;
+    }
+    const family = typeof req.body?.family === 'string' ? req.body.family : 'default_validation_selected';
+    const active = feedbackAndV7LabStore.setActiveLtrFamily(
+      family as Parameters<typeof feedbackAndV7LabStore.setActiveLtrFamily>[0]
+    );
+    res.json({ ok: true, activeLtrFamily: active });
+  });
+
+  app.get('/api/training/v7/feedback', requireAdminAuth, (_req, res) => {
+    res.json(feedbackAndV7LabStore.getFeedbackSummary());
   });
 
   // Frontend serving (Vite dev middleware in dev, dist in production)

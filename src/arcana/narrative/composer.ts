@@ -15,6 +15,8 @@ import {
   evaluateEmotionalGranularity,
   getOfflineEmotionalGranularityRecords,
 } from "../../shared/emotionalGranularity";
+import { mapArcanaDrawToDrawnCards } from "../../hybrid/readingEngineAdapter";
+import { runArcanaIntelligenceV7 } from "../../shared/v7/pipelineV7";
 
 export function compose(
   s: Session,
@@ -277,6 +279,108 @@ export function compose(
       segment(arg, "external", hit.text, items, [hit.id]),
     );
   }
+  // ARCANA V7 Psychological Intelligence Engine (100% local / Web Worker safe, 0 API calls)
+  const v7DrawnCards = mapArcanaDrawToDrawnCards(s.picked, s.roles);
+  const v7History = s.messages.map((content, idx) => ({
+    id: `${s.id}-h${idx}`,
+    role: (idx % 2 === 0 ? "reader" : "user") as "reader" | "user",
+    content,
+    timestamp: s.date,
+  }));
+  const v7Result =
+    !recall?.ask &&
+    a.intent !== "ExplainCard" &&
+    a.intent !== "ExplainConnection" &&
+    a.intent !== "AddClarifierCard"
+      ? runArcanaIntelligenceV7({
+          question: s.question,
+          drawnCards: v7DrawnCards,
+          history: v7History,
+          followUpMessage: follow || undefined,
+        })
+      : null;
+
+  const v7UsedTags: string[] = [];
+  if (v7Result && v7Result.barnumCheck.passed) {
+    // 1. Honor explicit user follow-up entity correction (e.g. "Không, ý tôi là người mới...")
+    if (follow && v7Result.deepContext.corrections.length > 0) {
+      const correctionLead = `Mình đã cập nhật theo phần bạn vừa làm rõ: ${v7Result.responsePlan.primaryFocusVi}`;
+      if (!blocks.some((b) => b.text.includes(correctionLead))) {
+        blocks.unshift(segment(arg, "reflection", correctionLead, [], ["v7_correction"]));
+        v7UsedTags.push("v7_correction");
+      }
+    }
+
+    // 2. Inject complex / double-sided psychological reflection when grounded & non-redundant
+    const reflectionLine = v7Result.responsePlan.complexOrDoubleSidedReflectionVi;
+    if (
+      reflectionLine &&
+      !repeated(reflectionLine, p.explained) &&
+      !blocks.some((b) => b.text.includes(reflectionLine))
+    ) {
+      const insertAt = short ? blocks.length : Math.max(1, blocks.length - 1);
+      blocks.splice(
+        insertAt,
+        0,
+        segment(
+          arg,
+          "reflection",
+          reflectionLine,
+          [],
+          [
+            v7Result.hypotheses[0]
+              ? `v7_mech:${v7Result.hypotheses[0].mechanismId}`
+              : "v7_reflection",
+          ],
+        ),
+      );
+      if (v7Result.hypotheses[0]) {
+        v7UsedTags.push(`v7_mech:${v7Result.hypotheses[0].mechanismId}`);
+      }
+    }
+
+    // 3. Inject Counterfactual balance on ambiguous relationship stories (never claim mind-reading!)
+    if (
+      !short &&
+      v7Result.responsePlan.counterfactualAlternativesVi.length >= 2 &&
+      v7Result.responsiveness.applicable
+    ) {
+      const cfText = `Góc nhìn song song cần giữ mở: ${v7Result.responsePlan.counterfactualAlternativesVi[0]} Tuy nhiên, cũng có khả năng ${v7Result.responsePlan.counterfactualAlternativesVi[1].charAt(0).toLowerCase()}${v7Result.responsePlan.counterfactualAlternativesVi[1].slice(1)}`;
+      if (!repeated(cfText, p.explained) && !blocks.some((b) => b.text.includes(cfText))) {
+        blocks.splice(
+          Math.max(1, blocks.length - 1),
+          0,
+          segment(arg, "reflection", cfText, [], ["v7_counterfactual"]),
+        );
+        v7UsedTags.push("v7_counterfactual");
+      }
+    }
+
+    // 4. Inject Golden Insight V7 ONLY when hard-gate & quality threshold pass (never forced!)
+    if (v7Result.goldenInsight.selected && !short) {
+      const giText = `✦ Điểm nhấn tâm lý: ${v7Result.goldenInsight.selected.textVi}`;
+      if (!repeated(giText, p.explained) && !blocks.some((b) => b.text.includes(giText))) {
+        blocks.splice(
+          Math.max(1, blocks.length - 1),
+          0,
+          segment(
+            arg,
+            "reflection",
+            giText,
+            [],
+            [`v7_golden:${v7Result.goldenInsight.selected.mechanismId}`],
+          ),
+        );
+        v7UsedTags.push(`v7_golden:${v7Result.goldenInsight.selected.mechanismId}`);
+      }
+    }
+
+    // 5. Honor explicit no_advice / only_listen constraint by dropping unsolicited action blocks
+    if (!v7Result.responsePlan.practicalGuidanceAllowed) {
+      blocks = blocks.filter((b) => b.kind !== "action");
+    }
+  }
+
   // Context-gated Emotional Granularity for Offline Symbolic Intelligence
   // Strictly secondary to Tarot cards; never auto-assumes emotion from cards or negated/third-party statements.
   const granEval =
@@ -361,6 +465,11 @@ export function compose(
     )
   ) {
     usedIds.push(`emotional_granularity:${offlineGranularity.id}`);
+  }
+  for (const tag of v7UsedTags) {
+    if (approved.some((x) => x.fragments.includes(tag))) {
+      usedIds.push(tag);
+    }
   }
   return finish(approved, usedIds);
 }

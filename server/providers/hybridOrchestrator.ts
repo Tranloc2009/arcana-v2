@@ -64,6 +64,10 @@ import {
 import { selectDynamicFewShotExamples } from '../training/dynamicFewShot';
 import { GOLDEN_DATASET_VERSION } from '../training/goldenDataset300';
 import { trainingLabStore } from '../training/trainingStore';
+import { feedbackAndV7LabStore } from '../training/feedbackStore';
+import { runArcanaIntelligenceV7 } from '../../src/shared/v7/pipelineV7';
+import { evaluateAntiBarnumV7 } from '../../src/shared/v7/antiBarnumValidator';
+import { evaluateComputationalEmpathyV7 } from '../../src/shared/v7/empathyEvaluator';
 import {
   DeepSeekProviderError,
   deepSeekTarotProvider,
@@ -527,6 +531,14 @@ export async function executeReadingPipeline(params: {
     intent: intentAnalysis4,
   });
   const tarotExpert = buildTarotExpertSynthesis(params.drawnCards, intentAnalysis4);
+  const v7Pipeline =
+    experimentArm !== 'A_ai_only'
+      ? runArcanaIntelligenceV7({
+          question: params.question,
+          drawnCards: params.drawnCards,
+          ltrFamily: feedbackAndV7LabStore.getActiveLtrFamily(),
+        })
+      : null;
   const psychFrames =
     experimentArm === 'C_full_hybrid' && !intentAnalysis4.suppressUnsolicitedHealing
       ? selectPsychologicalReasoningFrames(context, graph)
@@ -569,21 +581,28 @@ export async function executeReadingPipeline(params: {
     tokenBudget: budgetProfile.maxFewShotTokens,
   });
 
-  const goldenCandidate: GoldenInsightItem | null = retrieval.wowSelected
+  const goldenCandidate: GoldenInsightItem | null = v7Pipeline?.goldenInsight.selected
     ? {
-        type: 'wow',
-        title: 'Nhận định đắt giá',
-        text: retrieval.wowSelected.patternText,
-        source: 'wow',
+        type: 'signature',
+        title: 'Điểm nhấn tâm lý',
+        text: v7Pipeline.goldenInsight.selected.textVi,
+        source: 'signature',
       }
-    : retrieval.signatureSelected[0]
+    : retrieval.wowSelected
       ? {
-          type: 'signature',
-          title: 'Điểm chạm sâu sắc',
-          text: retrieval.signatureSelected[0].text,
-          source: 'signature',
+          type: 'wow',
+          title: 'Nhận định đắt giá',
+          text: retrieval.wowSelected.patternText,
+          source: 'wow',
         }
-      : null;
+      : retrieval.signatureSelected[0]
+        ? {
+            type: 'signature',
+            title: 'Điểm chạm sâu sắc',
+            text: retrieval.signatureSelected[0].text,
+            source: 'signature',
+          }
+        : null;
 
   let promptOverride: string | undefined;
   let systemInstructionOverride: string | undefined;
@@ -630,7 +649,7 @@ export async function executeReadingPipeline(params: {
         wowExcerpt: retrieval.wowSelected?.patternText ?? null,
         fewShotBlock: budgetPlan.selectedFewShotBlock,
         safetyNote: params.safety.level !== 'safe' ? params.safety.guidanceVi : undefined,
-      })}\n\n${budgetProfile.promptDepthDirectiveVi}`;
+      })}${v7Pipeline ? `\n\n${v7Pipeline.hybridPromptContextBlockVi}` : ''}\n\n${budgetProfile.promptDepthDirectiveVi}`;
     }
   } else if (experimentArm !== 'A_ai_only') {
     const corpusBlock =
@@ -754,8 +773,35 @@ export async function executeReadingPipeline(params: {
       ...retrieval.psychologyRulesSelected.map((r) => r.principle),
       ...retrieval.emotionalGranularitySelected.map((g) => g.vietnameseName),
       ...psychFrames.map((f) => f.principle),
+      ...(v7Pipeline ? v7Pipeline.hypotheses.map((h) => h.mechanismNameVi) : []),
     ])
   );
+
+  // Zero-cost local V7 post-validation (Anti-Barnum PSY-005 + Computational Empathy PSY-003)
+  if (v7Pipeline) {
+    const composedText = [
+      finalStructured.directAnswer,
+      finalStructured.reading,
+      finalStructured.psychologicalInsight,
+      finalStructured.signatureInsight,
+    ]
+      .filter(Boolean)
+      .join('\n');
+    const barnumAudit = evaluateAntiBarnumV7(composedText);
+    const empathyAudit = evaluateComputationalEmpathyV7({
+      responseText: composedText,
+      deepContext: v7Pipeline.deepContext,
+      evidenceSpansUsed: v7Pipeline.hypotheses.flatMap((h) => h.supportingEvidence),
+    });
+    if (!barnumAudit.passed && barnumAudit.flaggedPatterns.length > 0) {
+      grounding.issues.push(
+        `[V7 Anti-Barnum] Phát hiện ${barnumAudit.flaggedPatterns.length} mẫu sáo rỗng/Barnum (${barnumAudit.flaggedPatterns[0].category}).`
+      );
+    }
+    if (empathyAudit.evidenceSpanCoverage < 0.15 && v7Pipeline.deepContext.confirmedFacts.length > 0) {
+      grounding.issues.push('[V7 Empathy] Mức độ bám evidence span còn thấp.');
+    }
+  }
 
   const hybridTelemetry: HybridIntelligenceTelemetry = {
     model: execution.model,
@@ -941,6 +987,16 @@ export async function executeFollowUpPipeline(params: {
     intent: intentAnalysis4,
   });
   const tarotExpert = buildTarotExpertSynthesis(params.drawnCards, intentAnalysis4);
+  const v7Pipeline =
+    experimentArm !== 'A_ai_only'
+      ? runArcanaIntelligenceV7({
+          question: params.originalQuestion,
+          drawnCards: params.drawnCards,
+          history: params.history,
+          followUpMessage: params.followUpMessage,
+          ltrFamily: feedbackAndV7LabStore.getActiveLtrFamily(),
+        })
+      : null;
   const psychFrames =
     experimentArm === 'C_full_hybrid' && !intentAnalysis4.suppressUnsolicitedHealing
       ? selectPsychologicalReasoningFrames(context, graph)
@@ -999,7 +1055,7 @@ export async function executeFollowUpPipeline(params: {
         ),
         emotionalGranularitySelected: retrieval.emotionalGranularitySelected,
         safetyNote: params.safety.level !== 'safe' ? params.safety.guidanceVi : undefined,
-      })}\n\n${budgetProfile.promptDepthDirectiveVi}`;
+      })}${v7Pipeline ? `\n\n${v7Pipeline.hybridPromptContextBlockVi}` : ''}\n\n${budgetProfile.promptDepthDirectiveVi}`;
     } else {
       const corpusBlock =
         retrieval.compressedPassages.length > 0
@@ -1083,8 +1139,35 @@ export async function executeFollowUpPipeline(params: {
       ...retrieval.psychologyRulesSelected.map((r) => r.principle),
       ...retrieval.emotionalGranularitySelected.map((g) => g.vietnameseName),
       ...psychFrames.map((f) => f.principle),
+      ...(v7Pipeline ? v7Pipeline.hypotheses.map((h) => h.mechanismNameVi) : []),
     ])
   );
+
+  // Zero-cost local V7 post-validation (Anti-Barnum PSY-005 + Computational Empathy PSY-003)
+  if (v7Pipeline) {
+    const composedText = [
+      finalStructured.directAnswer,
+      finalStructured.reading,
+      finalStructured.psychologicalInsight,
+      finalStructured.signatureInsight,
+    ]
+      .filter(Boolean)
+      .join('\n');
+    const barnumAudit = evaluateAntiBarnumV7(composedText);
+    const empathyAudit = evaluateComputationalEmpathyV7({
+      responseText: composedText,
+      deepContext: v7Pipeline.deepContext,
+      evidenceSpansUsed: v7Pipeline.hypotheses.flatMap((h) => h.supportingEvidence),
+    });
+    if (!barnumAudit.passed && barnumAudit.flaggedPatterns.length > 0) {
+      grounding.issues.push(
+        `[V7 Anti-Barnum] Phát hiện ${barnumAudit.flaggedPatterns.length} mẫu sáo rỗng/Barnum (${barnumAudit.flaggedPatterns[0].category}).`
+      );
+    }
+    if (empathyAudit.evidenceSpanCoverage < 0.15 && v7Pipeline.deepContext.confirmedFacts.length > 0) {
+      grounding.issues.push('[V7 Empathy] Mức độ bám evidence span còn thấp.');
+    }
+  }
 
   const hybridTelemetry: HybridIntelligenceTelemetry = {
     model: execution.model,
