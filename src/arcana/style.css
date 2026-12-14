@@ -129,7 +129,7 @@ main.arcana-shell:not(.home) .shade {
   touch-action: none;
 }
 .arcana-shell .scene canvas {
-  filter: drop-shadow(0 12px 9px #08020bcc);
+  display: block;
 }
 .arcana-shell .hit {
   position: absolute;
@@ -660,23 +660,68 @@ main.arcana-shell:not(.home) .shade {
   font-weight: 600;
 }
 @media (max-width: 1000px) {
+  .arcana-shell header {
+    gap: 6px;
+    padding: 0 12px;
+  }
   .arcana-shell .brand {
-    font-size: 17px;
-    letter-spacing: 1px;
+    font-size: 15px;
+    letter-spacing: 0.6px;
+    gap: 6px;
+  }
+  .arcana-shell .brand svg {
+    width: 22px;
+    height: 22px;
   }
   .arcana-shell nav {
     gap: 2px;
   }
   .arcana-shell nav button {
-    font-size: 12px;
+    font-size: 11.5px;
     gap: 4px;
-    padding: 0 6px;
+    padding: 0 5px;
+  }
+  .arcana-shell nav button svg {
+    width: 14px;
+    height: 14px;
+  }
+  .arcana-shell .tools {
+    gap: 4px;
+  }
+  .arcana-shell .tools button {
+    padding: 6px;
   }
   .arcana-shell .room {
     background-size: cover;
   }
   .arcana-shell .actions {
     bottom: 11%;
+  }
+}
+@media (max-width: 820px) and (min-width: 701px) {
+  .arcana-shell nav button svg {
+    display: none;
+  }
+  .arcana-shell nav button {
+    padding: 0 6px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .arcana-shell header {
+    height: 46px;
+  }
+  .arcana-shell article {
+    top: 52px;
+    transform: translateX(-50%);
+    width: min(520px, 84vw);
+  }
+  .arcana-shell h1 {
+    font-size: clamp(22px, 5.4vh, 30px);
+    margin: 0 0 8px;
+  }
+  .arcana-shell .orn {
+    display: none;
   }
 }
 @media (max-width: 700px) {

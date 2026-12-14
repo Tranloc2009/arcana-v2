@@ -15,7 +15,7 @@ export function resolveQualityProfile(
   if (isSoftwareGl || effectiveQuality === "performance") {
     return {
       effectiveQuality: "performance",
-      dprCap: isSoftwareGl ? 1 : isMobile ? 1.25 : 1.25,
+      dprCap: isSoftwareGl ? 1 : isMobile ? 1.35 : 1.35,
       enableDust: false,
       enableRimLight: false,
     };
@@ -23,24 +23,24 @@ export function resolveQualityProfile(
   if (effectiveQuality === "high") {
     return {
       effectiveQuality: "high",
-      dprCap: isMobile ? 1.65 : 1.6,
+      dprCap: isMobile ? 1.75 : 1.75,
       enableDust: !isMobile,
       enableRimLight: true,
     };
   }
   return {
     effectiveQuality: "ultra",
-    dprCap: isMobile ? 2.0 : 2.0,
+    dprCap: 2.0,
     enableDust: true,
     enableRimLight: true,
   };
 }
 
 /**
- * Rolling Frame-Time & Adaptive Quality Controller (§4.3):
- * - Measures real FPS, average frame time, P95 frame time, and dropped frames (> 34ms).
- * - In `auto` mode, dynamically steps quality down/up with a 4-second hysteresis cooldown
- *   so visual quality never flickers.
+ * Zero-allocation Rolling Frame-Time & Adaptive Quality Controller (V6.1):
+ * - Records REAL unclamped frame deltas (ignoring only tab-hidden / idle resume gaps > 500ms).
+ * - Never allocates temporary arrays during getMetrics().
+ * - Respects hysteresis (4s cooldown) and avoids switching quality mid-shuffle or mid-flip.
  */
 export class AdaptiveQualityController {
   private mode: QualityMode;
@@ -49,6 +49,7 @@ export class AdaptiveQualityController {
   private readonly isSoftwareGl: boolean;
 
   private readonly samples = new Float32Array(60);
+  private readonly sortScratch = new Float32Array(60);
   private sampleIdx = 0;
   private sampleCount = 0;
   private droppedFrames = 0;
@@ -68,7 +69,7 @@ export class AdaptiveQualityController {
   private pickInitialQuality(): EffectiveQuality {
     if (this.mode !== "auto") return this.mode;
     if (this.isSoftwareGl) return "performance";
-    return this.isMobile ? "high" : "high";
+    return "high";
   }
 
   setMode(mode: QualityMode): QualityProfile {
@@ -87,28 +88,39 @@ export class AdaptiveQualityController {
   }
 
   /**
-   * Records a rendered frame delta (ms). Returns updated QualityProfile if Auto mode changed tier.
+   * Records a REAL unclamped frame interval (ms).
+   * Pass `allowAutoSwitch = false` during active shuffle/flip to prevent mid-motion switches.
    */
-  recordFrame(deltaMs: number, nowMs: number): QualityProfile | null {
-    const clamped = Math.max(4, Math.min(250, deltaMs));
-    this.samples[this.sampleIdx] = clamped;
+  recordFrame(
+    rawFrameMs: number,
+    nowMs: number,
+    allowAutoSwitch = true,
+  ): QualityProfile | null {
+    // Ignore idle/tab-return gaps (> 500ms) or sub-millisecond duplicates
+    if (rawFrameMs <= 1 || rawFrameMs > 500) return null;
+
+    this.samples[this.sampleIdx] = rawFrameMs;
     this.sampleIdx = (this.sampleIdx + 1) % this.samples.length;
     if (this.sampleCount < this.samples.length) this.sampleCount += 1;
-    if (clamped > 34) this.droppedFrames += 1;
+    if (rawFrameMs > 34) this.droppedFrames += 1;
 
-    if (this.mode !== "auto" || this.isSoftwareGl) return null;
+    if (!allowAutoSwitch || this.mode !== "auto" || this.isSoftwareGl) return null;
     if (this.sampleCount < 30 || nowMs - this.lastAdjustAt < 4000) return null;
 
     const { p95FrameTimeMs } = this.getMetrics();
     let next: EffectiveQuality = this.effectiveQuality;
 
-    if (p95FrameTimeMs > 30) {
+    if (p95FrameTimeMs > 32) {
       if (this.effectiveQuality === "ultra") next = "high";
       else if (this.effectiveQuality === "high") next = "performance";
     } else if (p95FrameTimeMs < 18.5 && !this.isMobile) {
       if (this.effectiveQuality === "performance") next = "high";
       else if (this.effectiveQuality === "high") next = "ultra";
-    } else if (p95FrameTimeMs < 20 && this.isMobile && this.effectiveQuality === "performance") {
+    } else if (
+      p95FrameTimeMs < 21 &&
+      this.isMobile &&
+      this.effectiveQuality === "performance"
+    ) {
       next = "high";
     }
 
@@ -121,7 +133,8 @@ export class AdaptiveQualityController {
   }
 
   getMetrics() {
-    if (this.sampleCount === 0) {
+    const n = this.sampleCount;
+    if (n === 0) {
       return {
         fps: 60,
         frameTimeMs: 16.7,
@@ -130,16 +143,24 @@ export class AdaptiveQualityController {
       };
     }
     let sum = 0;
-    const sorted: number[] = [];
-    for (let i = 0; i < this.sampleCount; i += 1) {
+    for (let i = 0; i < n; i += 1) {
       const v = this.samples[i];
       sum += v;
-      sorted.push(v);
+      this.sortScratch[i] = v;
     }
-    sorted.sort((a, b) => a - b);
-    const avg = sum / this.sampleCount;
-    const p95Idx = Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95));
-    const p95 = sorted[p95Idx];
+    // Insertion sort on <= 60 floats: zero allocations, ultra-fast
+    for (let i = 1; i < n; i += 1) {
+      const key = this.sortScratch[i];
+      let j = i - 1;
+      while (j >= 0 && this.sortScratch[j] > key) {
+        this.sortScratch[j + 1] = this.sortScratch[j];
+        j -= 1;
+      }
+      this.sortScratch[j + 1] = key;
+    }
+    const avg = sum / n;
+    const p95Idx = Math.min(n - 1, Math.floor(n * 0.95));
+    const p95 = this.sortScratch[p95Idx];
     const fps = avg > 0 ? Math.min(120, Math.round(1000 / avg)) : 60;
     return {
       fps,

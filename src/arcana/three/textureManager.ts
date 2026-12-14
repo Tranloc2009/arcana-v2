@@ -9,6 +9,7 @@ interface CachedFront {
   loaded: boolean;
   failed: boolean;
   pinned: boolean;
+  inUse: boolean;
   lastUsedAt: number;
 }
 
@@ -22,7 +23,6 @@ function createPlaceholderTexture(
   canvas.height = 466;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    // Rich obsidian gradient
     const grad = ctx.createLinearGradient(0, 0, 256, 466);
     grad.addColorStop(0, "#191129");
     grad.addColorStop(0.5, "#110B1E");
@@ -30,7 +30,6 @@ function createPlaceholderTexture(
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 256, 466);
 
-    // Champagne double filigree border
     ctx.strokeStyle = "rgba(217, 189, 131, 0.72)";
     ctx.lineWidth = 3;
     ctx.strokeRect(12, 12, 232, 442);
@@ -38,7 +37,6 @@ function createPlaceholderTexture(
     ctx.lineWidth = 1.2;
     ctx.strokeRect(20, 20, 216, 426);
 
-    // Subtle mystic circle + diamond motif
     ctx.save();
     ctx.translate(128, 210);
     ctx.strokeStyle = "rgba(217, 189, 131, 0.42)";
@@ -55,7 +53,6 @@ function createPlaceholderTexture(
     ctx.closePath();
     ctx.stroke();
 
-    // Central star/crescent emblem
     ctx.fillStyle = "#E6C98C";
     ctx.font = "28px Georgia, serif";
     ctx.textAlign = "center";
@@ -63,7 +60,6 @@ function createPlaceholderTexture(
     ctx.fillText(kind === "back" ? "✦" : "✧", 0, 2);
     ctx.restore();
 
-    // Elegant title & subtitle
     ctx.fillStyle = "#F0DEC0";
     ctx.textAlign = "center";
     ctx.font = kind === "back" ? "600 15px Georgia, serif" : "600 17px Georgia, serif";
@@ -102,16 +98,37 @@ function createProceduralPaperMaps(): {
 }
 
 /**
- * Shared Texture Recovery & Bounded LRU Cache (§3.2 & §4.2):
- * - Immediately paints bespoke Obsidian+Champagne placeholder so cards NEVER flash black.
- * - Preloads back texture and selected front faces BEFORE flip animation.
- * - Bounds resident front textures (18 on mobile, 36 on desktop) and safely disposes
- *   evicted GPU textures so memory never grows unbounded across 10+ readings.
- * - Retries failed texture loads once before gracefully retaining the labeled placeholder.
+ * Loads and decodes an image off the main thread (`img.decode()`) before creating
+ * a Three.js Texture so GPU upload never causes a frame spike during card flip.
+ */
+function loadDecodedImage(url: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.decoding = "async";
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      if (typeof img.decode === "function") {
+        img
+          .decode()
+          .then(() => resolve(img))
+          .catch(() => resolve(img));
+      } else {
+        resolve(img);
+      }
+    };
+    img.onerror = (err) => reject(err);
+    img.src = url;
+  });
+}
+
+/**
+ * V6.1 Texture Recovery, Async Decode & Safe Bounded LRU Cache:
+ * - Preserves full original WebP art with mipmapped LOD filtering & quality-scaled anisotropy.
+ * - Decodes images asynchronously (`img.decode()`) before GPU upload to eliminate flip stutter.
+ * - Never evicts or disposes textures that are either `pinned` or currently `inUse` by a mesh.
+ * - Retries failed loads once and falls back gracefully to bespoke Obsidian+Champagne placeholders.
  */
 export class CardTextureManager {
-  private readonly loader = new T.TextureLoader();
-  private readonly isMobile: boolean;
   private readonly maxFrontCache: number;
   private readonly onDirty: () => void;
   private quality: EffectiveQuality;
@@ -136,19 +153,25 @@ export class CardTextureManager {
     maxAnisotropy: number;
     onDirty: () => void;
   }) {
-    this.isMobile = options.isMobile;
     this.maxFrontCache = options.isMobile ? 18 : 36;
     this.quality = options.quality;
     this.maxAnisotropy = options.maxAnisotropy;
     this.onDirty = options.onDirty;
 
     this.paperMaps = createProceduralPaperMaps();
-    this.backPlaceholderTex = createPlaceholderTexture("back", "THE ARCANA", "RIDER · WAITE · SMITH");
+    this.backPlaceholderTex = createPlaceholderTexture(
+      "back",
+      "THE ARCANA",
+      "RIDER · WAITE · SMITH",
+    );
 
     this.edgeMaterial = new T.MeshStandardMaterial({
       color: 0xd4b476,
       roughness: 0.42,
       metalness: 0.35,
+      polygonOffset: true,
+      polygonOffsetFactor: 2,
+      polygonOffsetUnits: 2,
     });
 
     this.backMaterial = this.createCardMaterial(this.backPlaceholderTex);
@@ -179,13 +202,11 @@ export class CardTextureManager {
     const useDetail = nextQuality !== "performance";
     const aniso = this.getEffectiveAnisotropy();
 
-    const applyToMat = (mat: T.MeshStandardMaterial | T.MeshLambertMaterial) => {
-      if (mat instanceof T.MeshStandardMaterial) {
-        mat.normalMap = useDetail ? this.paperMaps.normalMap : null;
-        mat.roughnessMap = useDetail ? this.paperMaps.roughnessMap : null;
-        mat.roughness = useDetail ? 0.92 : 0.78;
-        mat.needsUpdate = true;
-      }
+    const applyToMat = (mat: T.MeshStandardMaterial) => {
+      mat.normalMap = useDetail ? this.paperMaps.normalMap : null;
+      mat.roughnessMap = useDetail ? this.paperMaps.roughnessMap : null;
+      mat.roughness = useDetail ? 0.92 : 0.78;
+      mat.needsUpdate = true;
       if (mat.map) {
         mat.map.anisotropy = aniso;
         mat.map.needsUpdate = true;
@@ -202,41 +223,41 @@ export class CardTextureManager {
   private loadBackTexture(attempt = 0) {
     if (this.disposed) return;
     const t0 = performance.now();
-    this.loader.load(
-      "/back.png",
-      (tex) => {
-        if (this.disposed) {
-          tex.dispose();
-          return;
-        }
+    loadDecodedImage("/back.png")
+      .then((img) => {
+        if (this.disposed) return;
+        const tex = new T.Texture(img);
         tex.colorSpace = T.SRGBColorSpace;
         tex.anisotropy = this.getEffectiveAnisotropy();
         tex.generateMipmaps = true;
         tex.minFilter = T.LinearMipmapLinearFilter;
         tex.magFilter = T.LinearFilter;
+        tex.needsUpdate = true;
+
+        const prev = this.backMaterial.map;
         this.backMaterial.map = tex;
         this.backMaterial.needsUpdate = true;
+        if (prev && prev !== this.backPlaceholderTex) {
+          prev.dispose();
+        }
         this.backTextureLoaded = true;
         this.loadedCount += 1;
         this.totalLoadMs += performance.now() - t0;
         this.onDirty();
-      },
-      undefined,
-      () => {
+      })
+      .catch(() => {
         if (attempt < 1 && !this.disposed) {
           setTimeout(() => this.loadBackTexture(attempt + 1), 600);
         } else {
           this.failedCount += 1;
         }
-      },
-    );
+      });
   }
 
-  /**
-   * Returns a ready-to-render front material immediately (with styled Obsidian+Champagne
-   * placeholder while loading — NEVER black), and asynchronously upgrades it to the real
-   * card WebP texture with 1 automatic retry on transient failure.
-   */
+  isFrontLoaded(cardId: number): boolean {
+    return this.fronts.get(cardId)?.loaded === true;
+  }
+
   getOrLoadFrontMaterial(
     cardId: number,
     pinned = false,
@@ -264,6 +285,7 @@ export class CardTextureManager {
       loaded: false,
       failed: false,
       pinned,
+      inUse: pinned,
       lastUsedAt: performance.now(),
     };
     this.fronts.set(cardId, entry);
@@ -271,11 +293,9 @@ export class CardTextureManager {
     return mat;
   }
 
-  /**
-   * Preloads front textures for picked cards BEFORE the flip animation begins (§3.2).
-   */
   preloadFronts(cardIds: number[]) {
-    for (const id of cardIds) {
+    for (let i = 0; i < cardIds.length; i += 1) {
+      const id = cardIds[i];
       if (id >= 0 && id < cards.length) {
         this.getOrLoadFrontMaterial(id, true);
       }
@@ -288,6 +308,12 @@ export class CardTextureManager {
     }
   }
 
+  setInUseCards(activeIds: Set<number>) {
+    for (const entry of this.fronts.values()) {
+      entry.inUse = activeIds.has(entry.cardId);
+    }
+  }
+
   private fetchFrontTexture(cardId: number, attempt: number) {
     if (this.disposed || this.inFlight.has(cardId)) return;
     const card = cards[cardId];
@@ -295,24 +321,20 @@ export class CardTextureManager {
 
     this.inFlight.add(cardId);
     const t0 = performance.now();
-    this.loader.load(
-      card.image,
-      (tex) => {
+    loadDecodedImage(card.image)
+      .then((img) => {
         this.inFlight.delete(cardId);
-        if (this.disposed) {
-          tex.dispose();
-          return;
-        }
+        if (this.disposed) return;
         const entry = this.fronts.get(cardId);
-        if (!entry) {
-          tex.dispose();
-          return;
-        }
+        if (!entry) return;
+
+        const tex = new T.Texture(img);
         tex.colorSpace = T.SRGBColorSpace;
         tex.anisotropy = this.getEffectiveAnisotropy();
         tex.generateMipmaps = true;
         tex.minFilter = T.LinearMipmapLinearFilter;
         tex.magFilter = T.LinearFilter;
+        tex.needsUpdate = true;
 
         const oldTex = entry.texture;
         entry.texture = tex;
@@ -325,9 +347,8 @@ export class CardTextureManager {
         this.loadedCount += 1;
         this.totalLoadMs += performance.now() - t0;
         this.onDirty();
-      },
-      undefined,
-      () => {
+      })
+      .catch(() => {
         this.inFlight.delete(cardId);
         if (attempt < 1 && !this.disposed) {
           setTimeout(() => this.fetchFrontTexture(cardId, attempt + 1), 650);
@@ -336,8 +357,7 @@ export class CardTextureManager {
         const entry = this.fronts.get(cardId);
         if (entry) entry.failed = true;
         this.failedCount += 1;
-      },
-    );
+      });
   }
 
   private evictIfOverCap() {
@@ -345,7 +365,7 @@ export class CardTextureManager {
       let oldestKey = -1;
       let oldestTime = Infinity;
       for (const [id, entry] of this.fronts.entries()) {
-        if (!entry.pinned && entry.lastUsedAt < oldestTime) {
+        if (!entry.pinned && !entry.inUse && entry.lastUsedAt < oldestTime) {
           oldestTime = entry.lastUsedAt;
           oldestKey = id;
         }
@@ -360,9 +380,6 @@ export class CardTextureManager {
     }
   }
 
-  /**
-   * Re-marks all active GPU textures & materials as needing upload after `webglcontextrestored`.
-   */
   markAllNeedsUpdate() {
     this.paperMaps.normalMap.needsUpdate = true;
     this.paperMaps.roughnessMap.needsUpdate = true;

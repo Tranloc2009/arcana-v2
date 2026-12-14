@@ -93,8 +93,18 @@ export function PerfDebugPanel({
           <strong>{perf?.drawCalls ?? "—"}</strong>
         </div>
         <div>
+          <small>Instanced / Pool</small>
+          <strong>
+            {perf ? `${perf.instancedCards} / ${perf.pooledCards}` : "—"}
+          </strong>
+        </div>
+        <div>
           <small>Triangles</small>
           <strong>{perf ? perf.triangles.toLocaleString() : "—"}</strong>
+        </div>
+        <div>
+          <small>Long Tasks</small>
+          <strong>{perf?.longTasks ?? 0}</strong>
         </div>
         <div>
           <small>Textures</small>

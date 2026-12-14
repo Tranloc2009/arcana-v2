@@ -35,6 +35,9 @@ export interface ArcanaPerfTelemetry {
   droppedFrames: number;
   drawCalls: number;
   triangles: number;
+  instancedCards: number;
+  pooledCards: number;
+  longTasks: number;
   textureCount: number;
   texturesLoaded: number;
   texturesFailed: number;
