@@ -41,6 +41,7 @@ export interface ArcanaPerfTelemetry {
   textureCount: number;
   texturesLoaded: number;
   texturesFailed: number;
+  placeholdersActive: number;
   avgTextureLoadMs: number;
   resolution: string;
   dpr: number;

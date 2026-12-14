@@ -8,6 +8,7 @@ interface CachedFront {
   texture: T.Texture;
   loaded: boolean;
   failed: boolean;
+  lastAttemptAt: number;
   pinned: boolean;
   inUse: boolean;
   lastUsedAt: number;
@@ -97,16 +98,35 @@ function createProceduralPaperMaps(): {
   return { normalMap, roughnessMap };
 }
 
+function isCrossOriginUrl(url: string): boolean {
+  if (!/^https?:\/\//i.test(url)) return false;
+  if (typeof window === "undefined") return false;
+  try {
+    return new URL(url, window.location.href).origin !== window.location.origin;
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Loads and decodes an image off the main thread (`img.decode()`) before creating
- * a Three.js Texture so GPU upload never causes a frame spike during card flip.
+ * Loads an image cleanly for WebGL texture upload:
+ * - Does NOT set `crossOrigin = "anonymous"` for same-origin relative URLs (`/cards/{id}.webp`, `/back.png`)
+ *   to avoid Chrome's non-CORS cached response rejection!
+ * - Decodes off the main thread via `img.decode()` when available.
+ * - Strictly verifies `naturalWidth > 0 && naturalHeight > 0`.
  */
-function loadDecodedImage(url: string): Promise<HTMLImageElement> {
+function loadImageDirect(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.decoding = "async";
-    img.crossOrigin = "anonymous";
+    if (isCrossOriginUrl(url)) {
+      img.crossOrigin = "anonymous";
+    }
     img.onload = () => {
+      if (img.naturalWidth <= 0 || img.naturalHeight <= 0) {
+        reject(new Error(`EMPTY_IMAGE_DIMENSIONS:${url}`));
+        return;
+      }
       if (typeof img.decode === "function") {
         img
           .decode()
@@ -116,17 +136,57 @@ function loadDecodedImage(url: string): Promise<HTMLImageElement> {
         resolve(img);
       }
     };
-    img.onerror = (err) => reject(err);
+    img.onerror = () => reject(new Error(`IMAGE_LOAD_FAILED:${url}`));
     img.src = url;
   });
 }
 
 /**
- * V6.1 Texture Recovery, Async Decode & Safe Bounded LRU Cache:
- * - Preserves full original WebP art with mipmapped LOD filtering & quality-scaled anisotropy.
- * - Decodes images asynchronously (`img.decode()`) before GPU upload to eliminate flip stutter.
- * - Never evicts or disposes textures that are either `pinned` or currently `inUse` by a mesh.
- * - Retries failed loads once and falls back gracefully to bespoke Obsidian+Champagne placeholders.
+ * Fallback loader via `fetch()` + `Blob` + `ObjectURL` so corrupted HTTP cache entries
+ * or transient decoder quirks still resolve cleanly to a valid `HTMLImageElement`.
+ */
+async function loadImageViaFetchBlob(url: string, bypassCache = false): Promise<HTMLImageElement> {
+  const res = await fetch(url, {
+    credentials: "same-origin",
+    cache: bypassCache ? "reload" : "default",
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP_${res.status}:${url}`);
+  }
+  const ct = (res.headers.get("content-type") || "").toLowerCase();
+  if (ct && !ct.includes("image/") && !ct.includes("octet-stream")) {
+    throw new Error(`INVALID_IMAGE_MIME:${ct}:${url}`);
+  }
+  const blob = await res.blob();
+  if (blob.size < 256) {
+    throw new Error(`TRUNCATED_IMAGE_BLOB:${blob.size}:${url}`);
+  }
+  const objectUrl = URL.createObjectURL(blob);
+  try {
+    const img = await loadImageDirect(objectUrl);
+    return img;
+  } finally {
+    // Defer revoke slightly so WebGL texImage2D has completed reading decoded pixels
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 15000);
+  }
+}
+
+async function loadDecodedCardImage(url: string, attempt: number): Promise<HTMLImageElement> {
+  const effectiveUrl = attempt > 0 ? `${url}${url.includes("?") ? "&" : "?"}r=${attempt}` : url;
+  try {
+    return await loadImageDirect(effectiveUrl);
+  } catch {
+    return await loadImageViaFetchBlob(effectiveUrl, attempt > 0);
+  }
+}
+
+/**
+ * V6.2 Hardened Texture Recovery, Same-Origin Safe Decode & Bounded LRU Cache:
+ * - Fixes Chrome same-origin CORS cache rejection by omitting `crossOrigin` on relative `/cards/*` paths.
+ * - Falls back automatically to `fetch() -> Blob -> Image` if direct `<img>` load fails.
+ * - NEVER permanently locks a card on the placeholder: automatically retries failed cards when requested/flipped.
+ * - Decodes off-main-thread (`img.decode()`), preserves full original WebP art with mipmaps + anisotropy.
+ * - Never evicts or disposes textures that are `pinned` or currently `inUse` by a mesh.
  */
 export class CardTextureManager {
   private readonly maxFrontCache: number;
@@ -153,7 +213,7 @@ export class CardTextureManager {
     maxAnisotropy: number;
     onDirty: () => void;
   }) {
-    this.maxFrontCache = options.isMobile ? 18 : 36;
+    this.maxFrontCache = options.isMobile ? 20 : 36;
     this.quality = options.quality;
     this.maxAnisotropy = options.maxAnisotropy;
     this.onDirty = options.onDirty;
@@ -196,6 +256,18 @@ export class CardTextureManager {
     });
   }
 
+  private createUploadedTexture(img: HTMLImageElement): T.Texture {
+    const tex = new T.Texture(img);
+    tex.colorSpace = T.SRGBColorSpace;
+    tex.flipY = true;
+    tex.anisotropy = this.getEffectiveAnisotropy();
+    tex.generateMipmaps = true;
+    tex.minFilter = T.LinearMipmapLinearFilter;
+    tex.magFilter = T.LinearFilter;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
   setQuality(nextQuality: EffectiveQuality) {
     if (this.quality === nextQuality || this.disposed) return;
     this.quality = nextQuality;
@@ -223,17 +295,10 @@ export class CardTextureManager {
   private loadBackTexture(attempt = 0) {
     if (this.disposed) return;
     const t0 = performance.now();
-    loadDecodedImage("/back.png")
+    loadDecodedCardImage("/back.png", attempt)
       .then((img) => {
         if (this.disposed) return;
-        const tex = new T.Texture(img);
-        tex.colorSpace = T.SRGBColorSpace;
-        tex.anisotropy = this.getEffectiveAnisotropy();
-        tex.generateMipmaps = true;
-        tex.minFilter = T.LinearMipmapLinearFilter;
-        tex.magFilter = T.LinearFilter;
-        tex.needsUpdate = true;
-
+        const tex = this.createUploadedTexture(img);
         const prev = this.backMaterial.map;
         this.backMaterial.map = tex;
         this.backMaterial.needsUpdate = true;
@@ -246,8 +311,8 @@ export class CardTextureManager {
         this.onDirty();
       })
       .catch(() => {
-        if (attempt < 1 && !this.disposed) {
-          setTimeout(() => this.loadBackTexture(attempt + 1), 600);
+        if (attempt < 2 && !this.disposed) {
+          setTimeout(() => this.loadBackTexture(attempt + 1), 450 * (attempt + 1));
         } else {
           this.failedCount += 1;
         }
@@ -262,10 +327,23 @@ export class CardTextureManager {
     cardId: number,
     pinned = false,
   ): T.MeshStandardMaterial {
+    const now = performance.now();
     const existing = this.fronts.get(cardId);
     if (existing) {
-      existing.lastUsedAt = performance.now();
-      if (pinned) existing.pinned = true;
+      existing.lastUsedAt = now;
+      if (pinned) {
+        existing.pinned = true;
+        existing.inUse = true;
+      }
+      // Never permanently lock a card on placeholder: retry failed loads cleanly after cooldown!
+      if (
+        !existing.loaded &&
+        !this.inFlight.has(cardId) &&
+        now - existing.lastAttemptAt > 1200
+      ) {
+        existing.failed = false;
+        this.fetchFrontTexture(cardId, 1);
+      }
       return existing.material;
     }
 
@@ -284,9 +362,10 @@ export class CardTextureManager {
       texture: placeholder,
       loaded: false,
       failed: false,
+      lastAttemptAt: now,
       pinned,
       inUse: pinned,
-      lastUsedAt: performance.now(),
+      lastUsedAt: now,
     };
     this.fronts.set(cardId, entry);
     this.fetchFrontTexture(cardId, 0);
@@ -319,30 +398,30 @@ export class CardTextureManager {
     const card = cards[cardId];
     if (!card?.image) return;
 
+    const existingEntry = this.fronts.get(cardId);
+    if (existingEntry) {
+      existingEntry.lastAttemptAt = performance.now();
+    }
+
     this.inFlight.add(cardId);
     const t0 = performance.now();
-    loadDecodedImage(card.image)
+    loadDecodedCardImage(card.image, attempt)
       .then((img) => {
         this.inFlight.delete(cardId);
         if (this.disposed) return;
         const entry = this.fronts.get(cardId);
         if (!entry) return;
 
-        const tex = new T.Texture(img);
-        tex.colorSpace = T.SRGBColorSpace;
-        tex.anisotropy = this.getEffectiveAnisotropy();
-        tex.generateMipmaps = true;
-        tex.minFilter = T.LinearMipmapLinearFilter;
-        tex.magFilter = T.LinearFilter;
-        tex.needsUpdate = true;
-
+        const tex = this.createUploadedTexture(img);
         const oldTex = entry.texture;
         entry.texture = tex;
         entry.material.map = tex;
         entry.material.needsUpdate = true;
         entry.loaded = true;
         entry.failed = false;
-        oldTex.dispose();
+        if (oldTex && oldTex !== tex) {
+          oldTex.dispose();
+        }
 
         this.loadedCount += 1;
         this.totalLoadMs += performance.now() - t0;
@@ -350,13 +429,17 @@ export class CardTextureManager {
       })
       .catch(() => {
         this.inFlight.delete(cardId);
-        if (attempt < 1 && !this.disposed) {
-          setTimeout(() => this.fetchFrontTexture(cardId, attempt + 1), 650);
+        if (attempt < 2 && !this.disposed) {
+          setTimeout(() => this.fetchFrontTexture(cardId, attempt + 1), 450 * (attempt + 1));
           return;
         }
         const entry = this.fronts.get(cardId);
-        if (entry) entry.failed = true;
+        if (entry) {
+          entry.failed = true;
+          entry.lastAttemptAt = performance.now();
+        }
         this.failedCount += 1;
+        this.onDirty();
       });
   }
 
@@ -365,7 +448,7 @@ export class CardTextureManager {
       let oldestKey = -1;
       let oldestTime = Infinity;
       for (const [id, entry] of this.fronts.entries()) {
-        if (!entry.pinned && !entry.inUse && entry.lastUsedAt < oldestTime) {
+        if (!entry.pinned && !entry.inUse && !this.inFlight.has(id) && entry.lastUsedAt < oldestTime) {
           oldestTime = entry.lastUsedAt;
           oldestKey = id;
         }
@@ -390,6 +473,9 @@ export class CardTextureManager {
     for (const entry of this.fronts.values()) {
       entry.texture.needsUpdate = true;
       entry.material.needsUpdate = true;
+      if (!entry.loaded && !this.inFlight.has(entry.cardId)) {
+        this.fetchFrontTexture(entry.cardId, 1);
+      }
     }
     if (!this.backTextureLoaded) {
       this.loadBackTexture(0);
@@ -398,10 +484,15 @@ export class CardTextureManager {
   }
 
   getStats() {
+    let activePlaceholders = 0;
+    for (const entry of this.fronts.values()) {
+      if (entry.inUse && !entry.loaded) activePlaceholders += 1;
+    }
     return {
       residentFronts: this.fronts.size,
       loadedCount: this.loadedCount,
       failedCount: this.failedCount,
+      activePlaceholders,
       avgLoadMs:
         this.loadedCount > 0 ? Math.round(this.totalLoadMs / this.loadedCount) : 0,
     };

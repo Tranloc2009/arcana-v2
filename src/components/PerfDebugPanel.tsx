@@ -109,7 +109,9 @@ export function PerfDebugPanel({
         <div>
           <small>Textures</small>
           <strong>
-            {perf ? `${perf.textureCount} (ok ${perf.texturesLoaded} / err ${perf.texturesFailed})` : "—"}
+            {perf
+              ? `${perf.textureCount} (ok ${perf.texturesLoaded} / err ${perf.texturesFailed} / ph ${perf.placeholdersActive})`
+              : "—"}
           </strong>
         </div>
         <div>

@@ -480,6 +480,7 @@ export function Scene(p: Props) {
       textureCount: 0,
       texturesLoaded: 0,
       texturesFailed: 0,
+      placeholdersActive: 0,
       avgTextureLoadMs: 0,
       resolution: `${sizeRef.current[0]}x${sizeRef.current[1]}`,
       dpr: typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1,
@@ -611,9 +612,15 @@ export function Scene(p: Props) {
     });
     edgeGeo.translate(0, 0, -0.006);
 
+    let forceRenderFrames = 0;
     const wakeLoop = () => {
       if (!alive || rafId !== 0 || document.hidden || lostContextFlag) return;
       rafId = requestAnimationFrame(loop);
+    };
+    const wakeForTextureUpdate = () => {
+      // Guarantee at least 3 frames after any async texture upload so WebGL presents real artwork cleanly
+      forceRenderFrames = Math.max(forceRenderFrames, 3);
+      wakeLoop();
     };
     wakeRef.current = wakeLoop;
 
@@ -621,7 +628,7 @@ export function Scene(p: Props) {
       isMobile,
       quality: qualityProfile.effectiveQuality,
       maxAnisotropy,
-      onDirty: wakeLoop,
+      onDirty: wakeForTextureUpdate,
     });
 
     // GPU Instancing for all face-down deck cards (78 cards = 2 draw calls instead of 234!) (§3)
@@ -1084,6 +1091,10 @@ export function Scene(p: Props) {
       const simDtSec = Math.max(0.004, Math.min(0.05, rawFrameMs / 1000));
 
       let needsNextFrame = false;
+      if (forceRenderFrames > 0) {
+        forceRenderFrames -= 1;
+        if (forceRenderFrames > 0) needsNextFrame = true;
+      }
 
       // Camera FOV transition — ONLY call updateProjectionMatrix() when FOV actually changes (§4)
       if (drag === -1) {
@@ -1331,10 +1342,17 @@ export function Scene(p: Props) {
             slot.group.scale.setScalar(st.curScale);
             slot.group.quaternion.copy(scratchQuat);
 
-            if (t.f) {
-              slot.face.material = texMgr.getOrLoadFrontMaterial(t.id, true);
+            if (t.f || st.tlKind === "flip") {
+              const frontMat = texMgr.getOrLoadFrontMaterial(t.id, true);
+              if (slot.face.material !== frontMat) {
+                slot.face.material = frontMat;
+              }
               inUseFrontSet.add(t.id);
-            } else {
+              if (!texMgr.isFrontLoaded(t.id)) {
+                // Keep texture upload responsive until the real WebP finishes loading
+                inUseFrontSet.add(t.id);
+              }
+            } else if (slot.face.material !== texMgr.backMaterial) {
               slot.face.material = texMgr.backMaterial;
             }
             pooledCount += 1;
@@ -1403,6 +1421,7 @@ export function Scene(p: Props) {
           textureCount: renderer.info.memory.textures,
           texturesLoaded: texStats.loadedCount,
           texturesFailed: texStats.failedCount,
+          placeholdersActive: texStats.activePlaceholders,
           avgTextureLoadMs: texStats.avgLoadMs,
           resolution: `${Math.round(W * dpr)}x${Math.round(H * dpr)}`,
           dpr: Number(dpr.toFixed(2)),
