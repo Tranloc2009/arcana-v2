@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "tsx server.ts",
     "start": "node --import tsx server.ts",
+    "prebuild": "node scripts/prepareRender.mjs",
     "build": "npm run corpus:verify && npm run lint && npm run test:guest-trial && vite build",
     "test:guest-trial": "node --import tsx --test server/economy/guestTrial.test.ts",
     "preview": "vite preview",
