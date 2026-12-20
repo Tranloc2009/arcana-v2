@@ -48,7 +48,7 @@ export interface ConsumerUser {
   id: string;
   email: string;
   displayName: string;
-  authProvider?: 'google' | 'admin_local';
+  authProvider?: 'google' | 'admin_local' | 'email';
   avatarUrl?: string | null;
   role: 'user' | 'admin';
   memoryOptIn: boolean;
@@ -223,6 +223,29 @@ export async function verifyGoogleIdToken(
   }>('/api/auth/google/verify', {
     method: 'POST',
     body: JSON.stringify({ credential }),
+  });
+  return {
+    authenticated: true,
+    isNewUser: Boolean(data.isNewUser),
+    user: data.user,
+    csrfToken: data.csrfToken,
+    quota: data.quota,
+    isAdmin: data.user.role === 'admin',
+  };
+}
+
+export async function authenticateEmail(
+  mode: 'register' | 'login', email: string, password: string
+): Promise<ConsumerAuthState & { isNewUser: boolean }> {
+  const data = await fetchJson<{
+    ok: boolean;
+    isNewUser: boolean;
+    user: ConsumerUser;
+    csrfToken: string;
+    quota: UsageQuotaSnapshot;
+  }>(`/api/auth/${mode}`, {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
   });
   return {
     authenticated: true,

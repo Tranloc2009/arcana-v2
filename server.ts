@@ -239,7 +239,7 @@ export async function createExpressApp(options?: {
   const resolveGoogleClientId = () =>
     (options?.googleClientId ?? process.env.GOOGLE_CLIENT_ID ?? '').trim();
   const isGoogleStagingMockEnabled = () =>
-    !resolveGoogleClientId() && process.env.ARCANA_GOOGLE_MOCK_STAGING === 'true';
+    process.env.NODE_ENV !== 'production' && !resolveGoogleClientId() && process.env.ARCANA_GOOGLE_MOCK_STAGING === 'true';
 
   // OWASP Security headers, strict CSP & CORS allowlist
   app.use(applySecurityHeaders);
@@ -813,46 +813,42 @@ export async function createExpressApp(options?: {
     });
   });
 
-  // Public unverified email/password registration is permanently disabled (§1 & §7)
-  // to eliminate onboarding friction and prevent unverified-email Free quota farming.
-  app.post('/api/auth/register', authRateLimit, (_req, res) => {
-    res.status(403).json({
-      ok: false,
-      errorCode: 'PUBLIC_EMAIL_REGISTRATION_DISABLED',
-      error:
-        'THE ARCANA không dùng biểu mẫu đăng ký mật khẩu hoặc xác minh email. Vui lòng chọn "Tiếp tục với Google" để đăng nhập một chạm.',
+  // Keep the local password identity independent from Google subjects.
+  for (const mode of ['register', 'login'] as const) {
+    app.post('/api/auth/' + mode, authRateLimit, async (req: RequestWithAuth, res) => {
+      res.set('Cache-Control', 'no-store');
+      const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+      const password = typeof req.body?.password === 'string' ? req.body.password : '';
+      if (!req.is('application/json') || !email || email.length > 120 || !password || password.length > 128) {
+        res.status(400).json({ ok: false, error: 'Kiểm tra lại email và mật khẩu (tối đa 128 ký tự).' });
+        return;
+      }
+      const isNewUser = mode === 'register';
+      try {
+        const result = isNewUser
+          ? await authService.register({ email, password, displayName: 'Người đọc' })
+          : await authService.login({ email, password, previousTokenHash: req.auth?.tokenHash });
+        if (!result.ok) {
+          res.status(isNewUser ? 400 : 401).json({ ok: false, error: result.error });
+          return;
+        }
+        if (isNewUser && req.auth) await authService.logout(req.auth.tokenHash);
+        const [entitlement, quota] = await Promise.all([
+          commercialDb.getEntitlement(result.user.id),
+          usageEconomyStore.getQuotaSnapshot(result.user.id),
+        ]);
+        setSessionCookie(res, result.rawToken);
+        res.json({ ok: true, isNewUser, user: result.user, csrfToken: result.csrfToken, entitlement, quota });
+      } catch (err) {
+        if (isNewUser && err instanceof Error &&
+            (err.message === 'EMAIL_EXISTS' || ('code' in err && err.code === '23505'))) {
+          res.status(409).json({ ok: false, error: 'Email đã được đăng ký. Hãy đăng nhập.' });
+          return;
+        }
+        res.status(503).json({ ok: false, error: 'Chưa thể kết nối tài khoản. Vui lòng thử lại sau.' });
+      }
     });
-  });
-
-  // Password login restricted strictly to server-bootstrapped Admin accounts (§7)
-  app.post('/api/auth/login', authRateLimit, async (req: RequestWithAuth, res) => {
-    const email = typeof req.body?.email === 'string' ? req.body.email : '';
-    const password = typeof req.body?.password === 'string' ? req.body.password : '';
-    const result = await authService.login({
-      email,
-      password,
-      previousTokenHash: req.auth?.tokenHash ?? null,
-      adminOnly: true,
-    });
-    if (!result.ok) {
-      const status = result.errorCode === 'CONSUMER_GOOGLE_ONLY' ? 403 : 401;
-      res.status(status).json({ ok: false, errorCode: result.errorCode, error: result.error });
-      return;
-    }
-
-    setSessionCookie(res, result.rawToken);
-    const [entitlement, quota] = await Promise.all([
-      commercialDb.getEntitlement(result.user.id),
-      usageEconomyStore.getQuotaSnapshot(result.user.id),
-    ]);
-    res.json({
-      ok: true,
-      user: result.user,
-      csrfToken: result.csrfToken,
-      entitlement,
-      quota,
-    });
-  });
+  }
 
   app.post('/api/auth/logout', async (req: RequestWithAuth, res) => {
     if (req.auth) {

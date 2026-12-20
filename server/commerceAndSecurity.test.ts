@@ -303,17 +303,17 @@ test('OWASP Security Hardening E2E (§28, 32G): Admin RBAC, disabled prod claim,
     assert.equal(claimRes.status, 403);
     process.env.NODE_ENV = prevNodeEnv;
 
-    // 4. Public email registration is disabled (403); authenticate User A & User B via Google One-Tap RS256 JWT!
+    // 4. Reject weak passwords before signing in via Google.
     const blockedReg = await fetch(`${baseUrl}/api/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         email: `blocked_${Date.now()}@arcana.vn`,
-        password: 'PasswordA123!',
+        password: 'short',
         displayName: 'Blocked',
       }),
     });
-    assert.equal(blockedReg.status, 403);
+    assert.equal(blockedReg.status, 400);
 
     const regA = await fetch(`${baseUrl}/api/auth/google/verify`, {
       method: 'POST',

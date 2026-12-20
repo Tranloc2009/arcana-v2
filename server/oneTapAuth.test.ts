@@ -84,19 +84,33 @@ test('§9 One-Tap Auth Acceptance: RS256 verification, google_sub identity, zero
     assert.equal(cfg.googleAuth.oneTapEnabled, true);
     assert.equal(cfg.googleAuth.stagingMockEnabled, false, 'Staging mock MUST be disabled when GOOGLE_CLIENT_ID is set');
 
-    // 2. Public email/password registration is permanently disabled (§1 & §7)
-    const blockedReg = await fetch(`${baseUrl}/api/auth/register`, {
+    // Email sessions must remain separate from Google and ignore client-supplied roles.
+    const email = 'alice.shared@gmail.com';
+    const password = 'TestPassword123!';
+    const local = (mode: string, pass: string, cookie = '') => fetch(`${baseUrl}/api/auth/${mode}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        email: 'spam@example.com',
-        password: 'Password123!',
-        displayName: 'Spammer',
-      }),
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({ email, password: pass, role: 'admin' }),
     });
-    assert.equal(blockedReg.status, 403);
-    const blockedRegBody = (await blockedReg.json()) as { errorCode: string };
-    assert.equal(blockedRegBody.errorCode, 'PUBLIC_EMAIL_REGISTRATION_DISABLED');
+    assert.equal((await local('register', 'short')).status, 400);
+    const registered = await local('register', password);
+    assert.equal(registered.status, 200);
+    const account = await registered.json() as { user: { role: string; id: string } };
+    assert.equal(account.user.role, 'user');
+    assert.ok(!('passwordHash' in account.user));
+    const firstCookie = extractCookiePair(registered, 'arcana_sid');
+    assert.equal((await local('register', password)).status, 400);
+    assert.equal((await local('login', 'incorrect')).status, 401);
+    const returning = await local('login', password, firstCookie);
+    assert.equal(returning.status, 200);
+    assert.equal((await returning.json() as typeof account).user.id, account.user.id);
+    const nextCookie = extractCookiePair(returning, 'arcana_sid');
+    assert.notEqual(nextCookie, firstCookie);
+    await fetch(`${baseUrl}/api/auth/logout`, { method: 'POST', headers: { Cookie: nextCookie } });
+    for (const Cookie of [firstCookie, nextCookie]) {
+      const me = await fetch(`${baseUrl}/api/auth/me`, { headers: { Cookie } });
+      assert.equal((await me.json() as { authenticated: boolean }).authenticated, false);
+    }
 
     // Staging mock endpoint MUST be blocked when real GOOGLE_CLIENT_ID is configured!
     const blockedMock = await fetch(`${baseUrl}/api/auth/google/staging-mock`, {
@@ -173,6 +187,7 @@ test('§9 One-Tap Auth Acceptance: RS256 verification, google_sub identity, zero
       quota: { planId: string; fiveHour: { limit: number; used: number }; weekly: { limit: number; used: number } };
     };
     assert.equal(login1.ok, true);
+    assert.notEqual(login1.user.id, account.user.id);
     assert.equal(login1.isNewUser, true);
     assert.equal(login1.user.authProvider, 'google');
     assert.equal(login1.user.avatarUrl, 'https://lh3.googleusercontent.com/a/alice-avatar');

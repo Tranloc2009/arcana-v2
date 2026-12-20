@@ -19,7 +19,7 @@ export interface PublicUserProfile {
   id: string;
   email: string;
   displayName: string;
-  authProvider: UserAuthProvider;
+  authProvider: UserAuthProvider | 'email';
   avatarUrl: string | null;
   role: 'user' | 'admin';
   memoryOptIn: boolean;
@@ -59,7 +59,8 @@ export function toPublicUser(u: CommercialUserRecord): PublicUserProfile {
     id: u.id,
     email: u.email,
     displayName: u.displayName,
-    authProvider: u.authProvider,
+    // The historical local credential index is named admin_local. Only role grants privileges.
+    authProvider: u.authProvider === 'admin_local' && u.role === 'user' ? 'email' : u.authProvider,
     avatarUrl: u.avatarUrl,
     role: u.role,
     memoryOptIn: u.memoryOptIn,
@@ -160,7 +161,7 @@ export class AuthService {
     }
 
     const existing = await this.db.findUserByEmail(email);
-    if (existing) {
+    if (existing || email === process.env.ARCANA_ADMIN_EMAIL?.trim().toLowerCase()) {
       return { ok: false, error: 'Email này đã được đăng ký tài khoản.' };
     }
 
