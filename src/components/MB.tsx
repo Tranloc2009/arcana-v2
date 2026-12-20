@@ -36,7 +36,9 @@ export function useMB(auth:ConsumerAuthState,enabled:boolean,notify:Props['notif
   }
   useEffect(()=>{set(undefined);fail('');if(enabled&&id)void refresh();},[enabled,id]);
   useEffect(()=>{
-    if(!active||!enabled||!id)return;
+    if(!enabled||!id)return;
+    const focus=()=>{if(!document.hidden)void refresh();};
+    if(!active){window.addEventListener('focus',focus);return ()=>window.removeEventListener('focus',focus);}
     const t=setInterval(()=>{if(!document.hidden)void refresh();},12000);
     return ()=>clearInterval(t);
   },[active?.code,id,enabled,auth.quota?.planId]);
@@ -85,7 +87,7 @@ function Review({o,run,busy}:{o:Order;run:(body:object)=>void;busy:boolean}){
     <button disabled={busy} onClick={()=>{if(confirm('Từ chối đơn '+o.code+' vì không khớp giao dịch?'))run({action:'reject',code:o.code});}}>Từ chối</button>
   </>:<small>{labels[o.state]} · {o.reference}</small>}</div>;
 }
-function DeskPanel({auth,notify,m}:Props&{m:Model}){
+export function DeskPanel({auth,notify,m}:Props&{m:Model}){
   const [d,set]=useState<Desk>(),[busy,wait]=useState(false),[verified,check]=useState(false);
   async function load(path='admin',body?:object){
     wait(true);
@@ -94,7 +96,7 @@ function DeskPanel({auth,notify,m}:Props&{m:Model}){
       set(await api<Desk>('admin',auth));await m.refresh();
     }catch(e){notify(err(e));}finally{wait(false);}
   }
-  return <div className="mbentry"><button className="mbgold" onClick={()=>load()} disabled={busy}>Duyệt đơn MB Bank {d?'· Tải lại':''}</button>
+  return <div className="mbentry"><button className="mbgold" onClick={()=>load()} disabled={busy}>{d?'Duyệt đơn MB Bank · Tải lại':m.data?.live?'Duyệt đơn MB Bank':'Xem QR thử và mở nhận đơn MB'}</button>
     {d&&<><h3>{d.live?'Đang nhận đơn':'Chưa nhận đơn'}</h3>
     {!d.live&&<><p>Quét thử QR 19.000 đ, nội dung ARCANAPREVIEW. Dừng ở bước xem thông tin, không chuyển tiền.</p>
     <div className="mbqr"><QRCodeSVG value={d.preview} size={198} marginSize={4}/></div>

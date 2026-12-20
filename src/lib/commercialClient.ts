@@ -160,7 +160,7 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export async function fetchConsumerPublicConfig(): Promise<ConsumerPublicConfig> {
-  return fetchJson<ConsumerPublicConfig>('/api/public/config', { method: 'GET' });
+  return fetchJson<ConsumerPublicConfig>('/api/public/config', { method: 'GET', cache: 'no-store' });
 }
 
 export async function initGuestSession(): Promise<{

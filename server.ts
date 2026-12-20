@@ -268,7 +268,7 @@ export async function createExpressApp(options?: {
   });
   if(mbMode) console.log('MB checkout backend ready:',mbReady);
   const paymentStatus=()=>mbMode?{...paymentService.getPublicStatus(),provider:'mb_manual',manualMB:mbReady,livePaymentEnabled:false,statusTag:'MB_MANUAL',noticeVi:mbReady?'MB Bank · Đối soát thủ công':'Tạm ngừng nhận đơn.'}:paymentService.getPublicStatus();
-  if(mbMode) app.post(['/api/payments/orders','/api/payments/staging/simulate-webhook','/api/payments/webhook/payos'],(_req,res)=>{res.status(409).json({error:'Chỉ hỗ trợ đơn MB Bank.'});});
+  if(mbMode) app.post(['/api/payments/orders','/api/payments/staging/simulate-webhook','/api/payments/webhook/payos'],(_req,res)=>{res.status(409).json({error:'Giao diện thanh toán đã thay đổi. Hãy tải lại trang rồi mở Gói dịch vụ để xem trạng thái MB Bank. Chưa tạo đơn mới.'});});
   const publicRateLimit = createIpRateLimiter('public', 120);
 
   // =========================================================================
@@ -309,6 +309,7 @@ export async function createExpressApp(options?: {
     !usageEconomyStore.getRuntimeConfig().welcomeReadingPaused &&
     !costProtectionGuard.getSnapshot().killSwitchActive;
   app.get('/api/public/config', publicRateLimit, (req: RequestWithAuth, res) => {
+    res.set('Cache-Control','private, no-store');
     const isProd = process.env.NODE_ENV === 'production';
     const isAdmin = isRequestAdminAuthorized(req);
     const corpusReport = corpusManager.getReport();
@@ -2578,9 +2579,9 @@ export async function createExpressApp(options?: {
     });
     app.use(vite.middlewares);
   } else if (fs.existsSync(distDir)) {
-    app.use(express.static(distDir));
+    app.use(express.static(distDir,{setHeaders(res,file){if(file.endsWith('.html'))res.setHeader('Cache-Control','no-cache');}}));
     app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+      res.set('Cache-Control','no-cache').sendFile(path.join(distDir, 'index.html'));
     });
   }
 

@@ -1,4 +1,4 @@
-import {MBCheckout, MBHistory, useMB} from './MB';
+import {DeskPanel, MBCheckout, MBHistory, useMB} from './MB';
 import React, { useEffect, useState } from 'react';
 import {
   Check,
@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import {
   createCheckoutOrder,
+  fetchConsumerPublicConfig,
   deleteAllCloudReadings,
   exportConsumerAccountData,
   fetchOrderStatus,
@@ -189,8 +190,11 @@ export function PricingPanel({
   } | null>(null);
   const [verifying, setVerifying] = useState(false);
 
-  const manual = publicConfig?.payment?.provider === 'mb_manual';
-  const mb = useMB(auth,manual && !!publicConfig?.payment.manualMB,onNotify,onQuotaUpdated);
+  const [freshPayment,setPayment]=useState<ConsumerPublicConfig['payment']>();
+  useEffect(()=>{let mounted=true;fetchConsumerPublicConfig().then(c=>{if(mounted)setPayment(c.payment);}).catch(()=>{});return ()=>{mounted=false;};},[]);
+  const payment=freshPayment ?? publicConfig?.payment;
+  const manual = payment?.provider === 'mb_manual' || !!payment?.manualMB;
+  const mb = useMB(auth,manual && !!payment?.manualMB,onNotify,onQuotaUpdated);
   const currentPlanId = auth.quota?.planId ?? 'arcana_free';
   const currentPlanSpec = catalog.find((p) => p.id === currentPlanId);
   const currentRank = auth.quota?.isPaidActive && currentPlanSpec ? currentPlanSpec.tierRank : 0;
@@ -207,7 +211,8 @@ export function PricingPanel({
       onRequireAuth();
       return;
     }
-    if(manual){await mb.act('orders',{plan:pkg.id});return;}
+    if(manual){if(!mb.data?.live){await mb.refresh();return;}await mb.act('orders',{plan:pkg.id});return;}
+    if(!freshPayment){onNotify('Hãy tải lại trang để kiểm tra phương thức thanh toán.');return;}
     setBusyPkg(pkg.id);
     try {
       const res = await createCheckoutOrder(pkg.id, auth.csrfToken);
@@ -276,7 +281,9 @@ export function PricingPanel({
         </div>
       </div>
 
-      {manual && <div className="arcana-staging-notice">{mb.error || (!publicConfig?.payment.manualMB ? 'Tạm ngừng nhận đơn.' : !auth.authenticated ? 'Đăng nhập để xem trạng thái thanh toán MB Bank.' : !mb.data ? 'Đang tải đơn…' : !mb.data.live ? 'Chưa mở nhận đơn MB Bank.' : mb.data.orders[0]?.state==='paid' ? 'Đã duyệt đơn '+mb.data.orders[0].code+' · Gói đã kích hoạt.' : 'MB Bank · Duyệt thủ công sau khi nhận tiền.')}</div>}
+      {manual && <div className="arcana-staging-notice">{mb.error || (!payment?.manualMB ? 'Tạm ngừng nhận đơn.' : !auth.authenticated ? 'Đăng nhập để xem trạng thái thanh toán MB Bank.' : !mb.data ? 'Đang tải đơn…' : !mb.data.live ? 'Chưa mở nhận đơn MB Bank.' : mb.data.orders[0]?.state==='paid' ? 'Đã duyệt đơn '+mb.data.orders[0].code+' · Gói đã kích hoạt.' : 'MB Bank · Duyệt thủ công sau khi nhận tiền.')}</div>}
+      {manual && mb.data?.admin && auth.authenticated && <section className="mbbox"><DeskPanel key={auth.user?.id} auth={auth} notify={onNotify} m={mb}/></section>}
+      {manual && mb.error && <button type="button" onClick={()=>mb.refresh()}>Tải lại trạng thái MB</button>}
       {!manual && publicConfig?.payment && !publicConfig.payment.livePaymentEnabled && (
         <div className="arcana-staging-notice" role="note">
           <ShieldCheck size={16} />
@@ -439,7 +446,9 @@ export function PricingPanel({
                   disabled={!publicConfig || (manual && (mb.busy || (auth.authenticated && !mb.data?.live))) || busyPkg === pkg.id || isCurrent || isBlockedByHigher}
                   onClick={() => handleSelectPackage(pkg)}
                 >
-                  {isCurrent
+                  {manual && auth.authenticated && pkg.purchasable && !isCurrent && !mb.data?.live
+                    ? mb.error ? 'Chưa tải được trạng thái' : !payment?.manualMB ? 'Tạm ngừng nhận đơn' : !mb.data ? 'Đang kiểm tra…' : 'Chưa mở nhận đơn'
+                    : isCurrent
                     ? 'Đang sử dụng'
                     : isBlockedByHigher
                       ? 'Đã ở gói cao hơn'
