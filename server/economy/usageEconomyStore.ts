@@ -639,6 +639,7 @@ export class UsageEconomyStore {
    * - NEVER resets usage to zero on purchase/upgrade (prevents infinite quota reset abuse).
    */
   async activatePaidPlanAtomic(params: {
+    claimPayment?: (client: import('./pgEconomyRepository').PgClientLike) => Promise<void>;
     userId: string;
     packageId: ProductPackageId;
     durationDays?: number;
@@ -671,10 +672,11 @@ export class UsageEconomyStore {
         expiresAt: new Date(nowMs + durationDays * 24 * 60 * 60 * 1000).toISOString(),
         updatedAt: new Date(nowMs).toISOString(),
       };
-      this.subscriptions.set(params.userId, updatedSub);
+      if (params.claimPayment && !this.pgRepo) throw Error('Persistent payment storage required');
       if (this.pgRepo) {
-        await this.pgRepo.saveSubscriptionAndWindow(updatedSub, win);
+        await this.pgRepo.saveSubscriptionAndWindow(updatedSub, win, params.claimPayment);
       }
+      this.subscriptions.set(params.userId, updatedSub);
 
       // Usage window `win` is intentionally untouched so already-consumed points remain counted!
       return this.buildSnapshotLocked(updatedSub, win, nowMs);

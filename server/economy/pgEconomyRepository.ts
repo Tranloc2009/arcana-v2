@@ -477,9 +477,11 @@ export class PgEconomyRepository {
 
   async saveSubscriptionAndWindow(
     sub: UserSubscriptionRecord,
-    win: UserUsageWindowRecord
+    win: UserUsageWindowRecord,
+    claimPayment?: (client: PgClientLike) => Promise<void>
   ): Promise<void> {
     await this.withTx(async (client) => {
+      if (claimPayment) await claimPayment(client);
       await this.upsertSubscriptionClient(client, sub);
       await this.upsertWindowClient(client, win);
     });

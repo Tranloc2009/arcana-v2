@@ -33,7 +33,8 @@ export interface ConsumerPublicConfig {
   corpusReady: boolean;
   catalog: ProductPackageSpec[];
   payment: {
-    provider: 'payos_live' | 'payos_mock_staging';
+    manualMB?: boolean;
+    provider: 'payos_live' | 'payos_mock_staging' | 'mb_manual';
     livePaymentEnabled: boolean;
     statusTag: string;
     noticeVi: string;

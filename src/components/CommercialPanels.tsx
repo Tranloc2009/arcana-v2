@@ -1,3 +1,4 @@
+import {MBCheckout, MBHistory, useMB} from './MB';
 import React, { useEffect, useState } from 'react';
 import {
   Check,
@@ -79,7 +80,7 @@ const LEGAL_SECTIONS: Record<
     updatedVi: 'Đơn vị tiền tệ: VND · Thời hạn 30 ngày · Không tự động gia hạn',
     paragraphs: [
       'Các gói mở rộng quota AI (ARCANA MINI 19.000đ, ARCANA PLUS 39.000đ, ARCANA PREMIUM 69.000đ) có hiệu lực 30 ngày kể từ lúc kích hoạt, thanh toán một lần và KHÔNG tự động gia hạn. Khi hết hạn 30 ngày, tài khoản tự động trở về ARCANA FREE (150 điểm/5 giờ · 200 điểm/tuần).',
-      'Thanh toán thực hiện qua mã VietQR thông qua cổng thanh toán payOS. Gói chỉ được kích hoạt sau khi máy chủ xác minh thành công chữ ký webhook từ cổng thanh toán, không dựa vào đường dẫn quay lại (returnUrl) hay ảnh chụp màn hình chuyển khoản.',
+      'Với VietQR MB Bank, hãy chuyển đúng số tiền và nội dung trước khi mã hết hạn. Quản trị viên kích hoạt gói sau khi đối chiếu giao dịch thực nhận. Ảnh chụp và nút báo đã chuyển không tự kích hoạt gói.',
       'Khi nâng cấp lên gói cao hơn trong lúc gói hiện tại còn hiệu lực, giới hạn 5 giờ và giới hạn tuần tăng ngay theo gói mới, còn phần quota đã sử dụng trong chu kỳ hiện tại vẫn được giữ nguyên (không reset vô hạn quota). Hệ thống không bán chồng cùng một gói khi chưa hết hạn.',
       'Lưu ý trạng thái hiện tại: Khi hệ thống hiển thị nhãn Mock Staging (PAYMENT NOT VERIFIED), thanh toán tiền thật chưa được kích hoạt.',
     ],
@@ -188,6 +189,8 @@ export function PricingPanel({
   } | null>(null);
   const [verifying, setVerifying] = useState(false);
 
+  const manual = publicConfig?.payment?.provider === 'mb_manual';
+  const mb = useMB(auth,manual && !!publicConfig?.payment.manualMB,onNotify,onQuotaUpdated);
   const currentPlanId = auth.quota?.planId ?? 'arcana_free';
   const currentPlanSpec = catalog.find((p) => p.id === currentPlanId);
   const currentRank = auth.quota?.isPaidActive && currentPlanSpec ? currentPlanSpec.tierRank : 0;
@@ -204,6 +207,7 @@ export function PricingPanel({
       onRequireAuth();
       return;
     }
+    if(manual){await mb.act('orders',{plan:pkg.id});return;}
     setBusyPkg(pkg.id);
     try {
       const res = await createCheckoutOrder(pkg.id, auth.csrfToken);
@@ -272,7 +276,8 @@ export function PricingPanel({
         </div>
       </div>
 
-      {publicConfig?.payment && !publicConfig.payment.livePaymentEnabled && (
+      {manual && <div className="arcana-staging-notice">{mb.error || (!publicConfig?.payment.manualMB ? 'Tạm ngừng nhận đơn.' : !auth.authenticated ? 'Đăng nhập để xem trạng thái thanh toán MB Bank.' : !mb.data ? 'Đang tải đơn…' : !mb.data.live ? 'Chưa mở nhận đơn MB Bank.' : mb.data.orders[0]?.state==='paid' ? 'Đã duyệt đơn '+mb.data.orders[0].code+' · Gói đã kích hoạt.' : 'MB Bank · Duyệt thủ công sau khi nhận tiền.')}</div>}
+      {!manual && publicConfig?.payment && !publicConfig.payment.livePaymentEnabled && (
         <div className="arcana-staging-notice" role="note">
           <ShieldCheck size={16} />
           <span>{publicConfig.payment.noticeVi}</span>
@@ -283,7 +288,7 @@ export function PricingPanel({
         <UsageDashboard quota={auth.quota} compact />
       )}
 
-      {activeOrder ? (
+      {manual && mb.active ? <MBCheckout m={mb}/> : activeOrder ? (
         <div className="arcana-checkout-card" data-testid="checkout-order-card">
           <div className="arcana-checkout-head">
             <div>
@@ -431,7 +436,7 @@ export function PricingPanel({
                 <button
                   type="button"
                   className={pkg.recommended ? 'gold' : ''}
-                  disabled={busyPkg === pkg.id || isCurrent || isBlockedByHigher}
+                  disabled={!publicConfig || (manual && (mb.busy || (auth.authenticated && !mb.data?.live))) || busyPkg === pkg.id || isCurrent || isBlockedByHigher}
                   onClick={() => handleSelectPackage(pkg)}
                 >
                   {isCurrent
@@ -698,6 +703,7 @@ export function AccountPanel({
         </button>
       </div>
 
+      {publicConfig?.payment?.manualMB && auth.authenticated && <MBHistory key={auth.user?.id} auth={auth} notify={onNotify}/>}
       {orders.length > 0 && (
         <div className="arcana-history-block">
           <h4>Lịch sử đơn hàng</h4>

@@ -1,3 +1,4 @@
+import { mountMB } from './server/commerce/mb';
 import 'dotenv/config';
 import crypto from 'node:crypto';
 import express from 'express';
@@ -260,6 +261,14 @@ export async function createExpressApp(options?: {
   await authService.bootstrapAdminFromEnv();
 
   const authRateLimit = createIpRateLimiter('auth', 20);
+  const mbMode = !!process.env.MB_ACCOUNT;
+  if(mbMode) app.use('/api/mb',createIpRateLimiter('mb',90));
+  const mbReady = mbMode && await mountMB(app,commercialDb.getPool()).catch(()=>{
+    console.error('MB orders unavailable. Checkout disabled.'); return false;
+  });
+  if(mbMode) console.log('MB checkout backend ready:',mbReady);
+  const paymentStatus=()=>mbMode?{...paymentService.getPublicStatus(),provider:'mb_manual',manualMB:mbReady,livePaymentEnabled:false,statusTag:'MB_MANUAL',noticeVi:mbReady?'MB Bank · Đối soát thủ công':'Tạm ngừng nhận đơn.'}:paymentService.getPublicStatus();
+  if(mbMode) app.post(['/api/payments/orders','/api/payments/staging/simulate-webhook','/api/payments/webhook/payos'],(_req,res)=>{res.status(409).json({error:'Chỉ hỗ trợ đơn MB Bank.'});});
   const publicRateLimit = createIpRateLimiter('public', 120);
 
   // =========================================================================
@@ -333,7 +342,7 @@ export async function createExpressApp(options?: {
       formulaVersion: econCfg.formula.version,
       corpusReady: corpusReport.status === 'CORPUS_READY',
       catalog: usageEconomyStore.getActiveCatalog(),
-      payment: paymentService.getPublicStatus(),
+      payment: paymentStatus(),
       adminAuthorized: isAdmin,
       devLabAccessible: !isProd || isAdmin,
       welcomeNoticeVi: guestTrialEnabled()
@@ -353,7 +362,7 @@ export async function createExpressApp(options?: {
       formulaVersion: econCfg.formula.version,
       packages: usageEconomyStore.getActiveCatalog(),
       budgetModes: Object.values(INTELLIGENCE_BUDGET_PROFILES),
-      payment: paymentService.getPublicStatus(),
+      payment: paymentStatus(),
     });
   });
 
@@ -1052,7 +1061,7 @@ export async function createExpressApp(options?: {
       usageEconomyStore.getQuotaSnapshot(req.auth!.user.id),
     ]);
     res.json({
-      payment: paymentService.getPublicStatus(),
+      payment: paymentStatus(),
       orders: reconciliation.orders,
       entitlement: reconciliation.entitlement,
       quota,
@@ -1087,7 +1096,7 @@ export async function createExpressApp(options?: {
       ok: true,
       order: result.order,
       package: result.pkg,
-      payment: paymentService.getPublicStatus(),
+      payment: paymentStatus(),
       stagingNoticeVi: result.stagingNoticeVi,
     });
   });
@@ -1108,7 +1117,7 @@ export async function createExpressApp(options?: {
       commercialDb.getEntitlement(order.userId),
       usageEconomyStore.getQuotaSnapshot(order.userId),
     ]);
-    res.json({ order, entitlement, quota, payment: paymentService.getPublicStatus() });
+    res.json({ order, entitlement, quota, payment: paymentStatus() });
   });
 
   // Authoritative PayOS Webhook Receiver (strict signature verification + idempotent atomic 30-day plan activation)
@@ -1863,7 +1872,7 @@ export async function createExpressApp(options?: {
         ok: true,
         corpusReady: corpusReport.status === 'CORPUS_READY',
         offlineAvailable: true,
-        payment: paymentService.getPublicStatus(),
+        payment: paymentStatus(),
       });
       return;
     }
@@ -1946,7 +1955,7 @@ export async function createExpressApp(options?: {
   app.get('/api/admin/cost-protection', requireAdminAuth, (_req, res) => {
     res.json({
       costProtection: costProtectionGuard.getSnapshot(),
-      payment: paymentService.getPublicStatus(),
+      payment: paymentStatus(),
     });
   });
 

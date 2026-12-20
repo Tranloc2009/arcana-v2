@@ -12,7 +12,7 @@ if (process.env.RENDER === 'true' && process.env.RENDER_GIT_COMMIT) {
   const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
   console.log('Google Web client configured:', Boolean(clientId?.endsWith('.apps.googleusercontent.com')));
   // Local HTTP tests use test identities and never inherit database/provider credentials.
-  execFileSync(process.execPath, ['--import', 'tsx', '--test', 'server/oneTapAuth.test.ts'], {
+  execFileSync(process.execPath, ['--import', 'tsx', '--test', 'server/oneTapAuth.test.ts', 'server/commerce/mb.test.ts'], {
     stdio: 'inherit',
     env: { PATH: process.env.PATH, NODE_ENV: 'test' },
   });

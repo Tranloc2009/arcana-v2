@@ -1,0 +1,12 @@
+.mbbox{padding:18px;margin:14px 0;border:1px solid #a88a534d;background:#14111f;color:#f7f1ea;border-radius:18px;text-align:left;line-height:1.55;overflow-wrap:anywhere;font-size:14px}
+.mbbox small,.mbbox strong,.mbbox h3{color:#f5d89a}
+.mbbox h3{font-size:19px;margin:8px 0}
+.mbbox p{color:#d6cedc;margin:9px 0}
+.mbbox .mbqr{text-align:center;margin:12px auto}
+.mbqr svg{max-width:100%;height:auto;border-radius:10px;background:white}
+.mbbox button,.mbbox input:not([type=checkbox]){box-sizing:border-box;background:#2c2539;border:1px solid #ffffff30;color:#fff;font:inherit;padding:10px 13px;border-radius:10px;margin:5px 5px 5px 0;max-width:100%}
+.mbbox button{cursor:pointer}.mbbox button.mbgold{background:#eed19c;color:#201727;font-weight:700}
+.mbbox button:disabled{opacity:.5;cursor:default}
+.mbentry,.mbrow{border-top:1px solid #ffffff22;margin-top:10px;padding-top:10px}
+.mbrow{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.mbbox label{display:block;margin:10px 0}.mbbox input[type=checkbox]{width:17px;height:17px;vertical-align:middle}
