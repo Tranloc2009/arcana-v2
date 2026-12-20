@@ -3,7 +3,7 @@
 .mbbox h3{font-size:19px;margin:8px 0}
 .mbbox p{color:#d6cedc;margin:9px 0}
 /* Nested MB cards are not dialogs. Keep one scroll container on the outer veil. */
-.arcana-shell section.mbbox {
+.arcana-shell .mbbox {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
@@ -17,15 +17,14 @@
   container-type: inline-size;
 }
 .arcana-shell .mbbox .mbqr {
-  display: grid;
-  place-items: center;
+  display: block;
   width: min(100%, 265px);
   aspect-ratio: 1;
   margin: 16px auto;
   background: white;
   border-radius: 12px;
 }
-.arcana-shell .mbbox .mbqr > svg {
+.arcana-shell .mbbox .mbqr > canvas {
   display: block;
   width: 100%;
   height: auto;
@@ -52,3 +51,21 @@
 .mbentry,.mbrow{border-top:1px solid #ffffff22;margin-top:10px;padding-top:10px}
 .mbrow{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
 .mbbox label{display:block;margin:10px 0}.mbbox input[type=checkbox]{width:17px;height:17px;vertical-align:middle}
+.arcana-shell .mbbox,.arcana-shell .mbbox * {box-sizing:border-box;min-width:0}
+.arcana-shell .mbbox .mbscan{text-align:center}
+.arcana-shell .mbbox .mbscan button{color:#efce93;background:transparent;margin:0 0 8px;padding:5px 12px;font-size:13px}
+.arcana-shell .mbbox .mbtitle{text-align:center;margin:18px 0 0}
+.arcana-shell .mbbox .mbtitle h3{font:600 28px/1.25 "Be Vietnam Pro",sans-serif;color:#fff;margin:4px auto}
+.mbtitle span{font-variant-numeric:tabular-nums;color:#c9c1d5;font-size:13px}
+.mbsteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;font-size:12px;text-align:center;color:#aaa1b9}
+.mbsteps b{border-top:3px solid #43384e;padding:8px 0 0}
+.mbsteps b:first-child,.mbsteps b.on{color:#f0ce94;border-color:currentColor}
+.arcana-shell .mbbox button.mbgold{width:100%;margin:7px 0;background:#eed19c;color:#201727;font-weight:700}
+.arcana-shell .mbbox input:not([type=checkbox]),.arcana-shell .mbbox select{width:100%;margin:5px 0;padding:10px;border:1px solid #71607f;border-radius:10px;background:#231d30;color:white;font-size:16px}
+.arcana-shell .mbbox button[aria-pressed=true]{border-color:#efce93;color:#efce93}
+.arcana-shell .mbbox [role=alert]{color:#ffbdaf}
+.arcana-shell .mbpay>button:last-child{display:flex;margin:6px auto 0;font-size:13px}
+.arcana-shell .mbbox .mbrow{gap:6px;flex-wrap:wrap}
+.arcana-shell .mbbox .mbrow button{overflow-wrap:anywhere;max-width:100%;white-space:normal}
+.arcana-shell .mbbox .mbqr canvas{border-radius:10px}
+@media(max-height:780px){.arcana-shell .mbbox .mbqr{width:min(100%,212px)}}

@@ -267,8 +267,19 @@ export function PricingPanel({
     }
   }
 
+  if(manual && auth.authenticated && mb.active){
+    return <div className="arcana-commercial-panel" data-testid="pricing-panel">
+      <MBCheckout key={mb.active.code} m={mb}/>
+      {mb.data?.admin&&<div className="mbbox"><DeskPanel auth={auth} notify={onNotify} m={mb}/></div>}
+    </div>;
+  }
+  const lastMB=mb.data?.orders[0];
   return (
     <div className="arcana-commercial-panel" data-testid="pricing-panel">
+      {manual&&lastMB&&['expired','rejected'].includes(lastMB.state)&&<div className="mbbox" role="status">
+        <strong>{lastMB.state==='expired'?'Đơn đã hết hạn':'Chưa thể kích hoạt gói'} · {lastMB.code}</strong>
+        <p>{lastMB.reason} Nếu đã chuyển, không chuyển lại. Xem đơn trong Tài khoản để đối soát.</p>
+      </div>}
       <div className="arcana-commercial-banner">
         <Sparkles size={16} />
         <div>
@@ -282,7 +293,7 @@ export function PricingPanel({
       </div>
 
       {manual && <div className="arcana-staging-notice">{mb.error || (!payment?.manualMB ? 'Tạm ngừng nhận đơn.' : !auth.authenticated ? 'Đăng nhập để xem trạng thái thanh toán MB Bank.' : !mb.data ? 'Đang tải đơn…' : !mb.data.live ? 'Chưa mở nhận đơn MB Bank.' : mb.data.orders[0]?.state==='paid' ? 'Đã duyệt đơn '+mb.data.orders[0].code+' · Gói đã kích hoạt.' : 'MB Bank · Duyệt thủ công sau khi nhận tiền.')}</div>}
-      {manual && mb.data?.admin && auth.authenticated && <section className="mbbox"><DeskPanel key={auth.user?.id} auth={auth} notify={onNotify} m={mb}/></section>}
+      {manual && mb.data?.admin && auth.authenticated && <div className="mbbox"><DeskPanel key={auth.user?.id} auth={auth} notify={onNotify} m={mb}/></div>}
       {manual && mb.error && <button type="button" onClick={()=>mb.refresh()}>Tải lại trạng thái MB</button>}
       {!manual && publicConfig?.payment && !publicConfig.payment.livePaymentEnabled && (
         <div className="arcana-staging-notice" role="note">
@@ -295,7 +306,7 @@ export function PricingPanel({
         <UsageDashboard quota={auth.quota} compact />
       )}
 
-      {manual && mb.active ? <MBCheckout m={mb}/> : activeOrder ? (
+      {activeOrder ? (
         <div className="arcana-checkout-card" data-testid="checkout-order-card">
           <div className="arcana-checkout-head">
             <div>

@@ -24,6 +24,12 @@ export function vietQR(account:string,amount:number,code:string){
 export function canReview(user:{email:string;authProvider?:string},email:string){
   return user.authProvider==='google' && /^[^@\s]+@gmail\.com$/.test(email) && user.email.toLowerCase()===email;
 }
+export function matchesTransfer(code:string,expected:number,amount:unknown,memo:unknown,ref:string){
+  if(typeof memo!=='string'||memo.length>256||amount!==expected)return false;
+  const tokens=memo.toUpperCase().match(/[A-Z0-9]+/g)??[];
+  return tokens.some(t=>t===code)&&tokens.filter(t=>t.startsWith('ARCANA')).length===1
+    && /^(?=.*[0-9])[A-Z0-9.-]{6,64}$/.test(ref)&&!ref.includes('ARCANA');
+}
 export async function mountMB(app:Express,pool:Pool|null){
   const account=process.env.MB_ACCOUNT?.trim()||'';
   const name=process.env.MB_BENEFICIARY?.trim()||'';
@@ -36,6 +42,7 @@ export async function mountMB(app:Express,pool:Pool|null){
     state text not null default 'open' check(state in ('open','review','paid','expired','rejected')),
     created timestamptz not null default now(), expires timestamptz not null default now()+interval '15 minutes',
     reported timestamptz, reviewed timestamptz, reviewer text, reference text unique, beneficiary text not null);
+    ALTER TABLE arcana_mb_orders ADD COLUMN IF NOT EXISTS reason text;
     CREATE UNIQUE INDEX IF NOT EXISTS arcana_mb_active ON arcana_mb_orders(uid) WHERE state IN ('open','review');
     CREATE TABLE IF NOT EXISTS arcana_mb_settings(beneficiary text primary key,enabled boolean not null,actor text not null,changed timestamptz default now());`);
   const key=account+'|'+name+'|'+reviewer;
@@ -60,7 +67,7 @@ export async function mountMB(app:Express,pool:Pool|null){
   route('get','orders',async(req,res,uid,admin)=>{
     await expire(uid);
     const live=await enabled();
-    const {rows}=await pool.query('SELECT code,plan,amount,state,created,expires,beneficiary FROM arcana_mb_orders WHERE uid=$1 ORDER BY created DESC LIMIT 20',[uid]);
+    const {rows}=await pool.query('SELECT code,plan,amount,state,created,expires,reported,reviewed,reason,beneficiary FROM arcana_mb_orders WHERE uid=$1 ORDER BY (state IN (\'open\',\'review\')) DESC,created DESC LIMIT 20',[uid]);
     const orders=rows.map(({beneficiary,...o})=>({...o,...(live&&beneficiary===key&&o.state==='open'?{account,name,qr:vietQR(account,o.amount,o.code)}:{})}));
     res.json({orders,admin,live,now:Date.now(),quota:await economy.getQuotaSnapshot(uid)});
   });
@@ -78,12 +85,17 @@ export async function mountMB(app:Express,pool:Pool|null){
     res.status(201).json({code});
   });
   route('post','report',async(req,res,uid)=>{
-    const result=await pool.query("UPDATE arcana_mb_orders SET state='review',reported=now() WHERE code=$1 AND uid=$2 AND state='open' AND expires>now()",[req.body?.code,uid]);
+    const code=req.body?.code;
+    if(typeof code!=='string'||!/^ARCANA[A-F0-9]{10}$/.test(code)){res.sendStatus(400);return;}
+    await expire(uid);
+    const result=await pool.query(`UPDATE arcana_mb_orders SET state='review',reported=now()
+      WHERE code=$1 AND uid=$2 AND state IN ('open','expired') AND expires > now()-interval '24 hours'
+      AND NOT EXISTS (SELECT 1 FROM arcana_mb_orders other WHERE other.uid=$2 AND other.code<>$1 AND other.state IN ('review','open'))`,[code,uid]);
     if(!result.rowCount){res.status(409).json({error:'Đơn đã đổi trạng thái hoặc hết hạn. Nếu đã chuyển tiền, hãy giữ mã đơn và liên hệ hỗ trợ, không chuyển lại.'});return;}
     res.json({ok:true});
   });
   route('get','admin',async(_req,res)=>{
-    const {rows}=await pool.query(`SELECT code,plan,amount,state,created,reported,reviewed,reference FROM arcana_mb_orders WHERE state IN ('review','paid','rejected') ORDER BY (state='review') DESC,coalesce(reviewed,reported) DESC LIMIT 100`);
+    const {rows}=await pool.query(`SELECT code,plan,amount,state,created,reported,reviewed,reference,reason FROM arcana_mb_orders WHERE state IN ('review','paid','rejected') ORDER BY (state='review') DESC,coalesce(reviewed,reported) DESC LIMIT 100`);
     res.json({rows,account,name,preview,live:await enabled()});
   });
   route('post','admin/settings',async(req,res,uid)=>{
@@ -93,13 +105,17 @@ export async function mountMB(app:Express,pool:Pool|null){
   });
   route('post','admin/review',async(req,res,uid)=>{
     const {code,action,amount,reference}=req.body;
+    if(typeof code!=='string'||!/^ARCANA[A-F0-9]{10}$/.test(code)){res.sendStatus(400);return;}
     if(action==='reject'){
-      const r=await pool.query("UPDATE arcana_mb_orders SET state='rejected',reviewed=now(),reviewer=$2 WHERE code=$1 AND state='review'",[code,uid]);
+      const reason=req.body.reason;
+      if(!['Chưa thấy tiền vào MB','Sai số tiền','Sai nội dung chuyển khoản','Giao dịch đã được sử dụng'].includes(reason)){res.status(400).json({error:'Chọn lý do từ chối.'});return;}
+      const r=await pool.query("UPDATE arcana_mb_orders SET state='rejected',reviewed=now(),reviewer=$2,reason=$3 WHERE code=$1 AND state='review'",[code,uid,reason]);
       res.status(r.rowCount?200:409).json({ok:!!r.rowCount});return;
     }
     const ref=typeof reference==='string'?reference.trim().toUpperCase():'';
     const o=(await pool.query("SELECT * FROM arcana_mb_orders WHERE code=$1 AND state='review'",[code])).rows[0];
-    if(!o||action!=='approve'||amount!==o.amount||!(/^[A-Z0-9.-]{6,64}$/).test(ref)||ref===code){res.status(409).json({error:'Kiểm tra mã giao dịch MB, số tiền và trạng thái đơn.'});return;}
+    if(!o||action!=='approve'||!matchesTransfer(code,o.amount,amount,req.body.memo,ref)){res.status(409).json({error:'Kiểm tra nội dung chuyển khoản, mã giao dịch MB, số tiền và trạng thái đơn.'});return;}
+    if((await pool.query("SELECT 1 FROM arcana_mb_orders WHERE reference=$1",[ref])).rowCount){res.status(409).json({error:'Mã giao dịch MB đã được dùng cho đơn khác.'});return;}
     const eligible=await economy.checkPurchaseEligibility(o.uid,o.plan);
     if(!eligible.ok){res.status(409).json({error:eligible.errorVi});return;}
     await economy.activatePaidPlanAtomic({userId:o.uid,packageId:o.plan,durationDays:o.days,fiveHourLimitSnapshot:o.five,weeklyLimitSnapshot:o.weekly,

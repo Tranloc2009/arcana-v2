@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {canReview,vietQR} from './mb';
+import {canReview,vietQR,matchesTransfer} from './mb';
 import {UsageEconomyStore} from '../economy/usageEconomyStore';
 
 test('MB VietQR encodes bank, amount, transfer content and CRC',()=>{
@@ -28,4 +28,15 @@ test('MB approval and quota commit once; rejected claims roll back without reset
   assert.equal(sql.at(-1),'COMMIT');
   await assert.rejects(store.activatePaidPlanAtomic({...params,claimPayment:reject}),/duplicate/);
   assert.equal(sql.filter(s=>s==='COMMIT').length,1);
+});
+test('MB approval requires exact amount, one matching memo and an independent bank reference',()=>{
+  const code='ARCANA0123456789';
+  const match=(memo:unknown,amount=39000,ref='FT123456')=>matchesTransfer(code,39000,amount,memo,ref);
+  assert.ok(match('MB '+code.toLowerCase()+' thanh toan'));
+  assert.ok(!match(code,19000));
+  assert.ok(!match(code+'0'));
+  assert.ok(!match(code+' ARCANA9876543210'));
+  assert.ok(!match(undefined));
+  assert.ok(!match(code,39000,code));
+  assert.ok(!match(code,39000,'......'));
 });
