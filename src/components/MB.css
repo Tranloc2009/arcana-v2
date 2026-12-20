@@ -2,8 +2,50 @@
 .mbbox small,.mbbox strong,.mbbox h3{color:#f5d89a}
 .mbbox h3{font-size:19px;margin:8px 0}
 .mbbox p{color:#d6cedc;margin:9px 0}
-.mbbox .mbqr{text-align:center;margin:12px auto}
-.mbqr svg{max-width:100%;height:auto;border-radius:10px;background:white}
+/* Nested MB cards are not dialogs. Keep one scroll container on the outer veil. */
+.arcana-shell section.mbbox {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  max-height: none;
+  overflow: visible;
+  box-shadow: none;
+  margin: 0;
+  padding: clamp(12px, 3vw, 18px);
+  border-radius: 16px;
+  container-type: inline-size;
+}
+.arcana-shell .mbbox .mbqr {
+  display: grid;
+  place-items: center;
+  width: min(100%, 265px);
+  aspect-ratio: 1;
+  margin: 16px auto;
+  background: white;
+  border-radius: 12px;
+}
+.arcana-shell .mbbox .mbqr > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  max-width: none;
+  stroke: none;
+  shape-rendering: crispEdges;
+}
+.arcana-shell .mbbox button {
+  min-width: 0;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.arcana-shell .mbbox .mbrow > * { min-width: 0; max-width: 100%; }
+.arcana-shell .mbbox .mbrow button { margin-inline: 0; user-select: text; }
+@container (max-width: 360px) {
+  .arcana-shell .mbbox .mbrow { align-items: stretch; flex-direction: column; gap: 4px; }
+  .arcana-shell .mbbox button { width: 100%; margin-inline: 0; }
+}
 .mbbox button,.mbbox input:not([type=checkbox]){box-sizing:border-box;background:#2c2539;border:1px solid #ffffff30;color:#fff;font:inherit;padding:10px 13px;border-radius:10px;margin:5px 5px 5px 0;max-width:100%}
 .mbbox button{cursor:pointer}.mbbox button.mbgold{background:#eed19c;color:#201727;font-weight:700}
 .mbbox button:disabled{opacity:.5;cursor:default}
