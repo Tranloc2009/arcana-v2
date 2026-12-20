@@ -33,6 +33,7 @@ interface UnifiedQuestionComposerProps {
   privateMode: boolean;
   authenticated: boolean;
   welcomeAvailable: boolean;
+  guestTrialEnabled?: boolean;
   quota: UsageQuotaSnapshot | null;
   onOpenAccount?: () => void;
 }
@@ -59,6 +60,7 @@ export function UnifiedQuestionComposer({
   privateMode,
   authenticated,
   welcomeAvailable,
+  guestTrialEnabled,
   quota,
   onOpenAccount,
 }: UnifiedQuestionComposerProps) {
@@ -280,8 +282,12 @@ export function UnifiedQuestionComposer({
                       {!authenticated ? (
                         <p>
                           {welcomeAvailable
-                            ? 'Xem trước lời giải AI miễn phí. Đăng nhập miễn phí để đọc toàn bộ.'
-                            : 'Đăng nhập miễn phí để dùng gói Free (150đ/5 giờ · 200đ/tuần).'}
+                            ? guestTrialEnabled
+                              ? 'Dùng thử một lượt Hybrid AI Chuyên sâu miễn phí, đọc toàn bộ không cần đăng nhập.'
+                              : 'Xem trước lời giải AI miễn phí. Đăng nhập miễn phí để đọc toàn bộ.'
+                            : guestTrialEnabled
+                              ? 'Đã dùng lượt thử Hybrid. Tiếp tục Offline miễn phí hoặc đăng nhập để hỏi thêm.'
+                              : 'Đăng nhập miễn phí để dùng gói Free (150đ/5 giờ · 200đ/tuần).'}
                         </p>
                       ) : quota ? (
                         <div className="arcana-popover-quota-line">

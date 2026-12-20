@@ -242,7 +242,7 @@ function loadSavedHybridSettings(): HybridEngineSettings {
       return {
         ...DEFAULT_HYBRID_ENGINE_SETTINGS,
         engineMode: "hybrid_ai",
-        budgetMode: "standard",
+        budgetMode: "deep",
       };
     }
     const parsed = JSON.parse(raw) as Partial<HybridEngineSettings>;
@@ -267,15 +267,11 @@ function loadSavedHybridSettings(): HybridEngineSettings {
         parsed.hybridDepth === "deep" || parsed.hybridDepth === "fast"
           ? parsed.hybridDepth
           : DEFAULT_HYBRID_ENGINE_SETTINGS.hybridDepth,
-      budgetMode:
-        parsed.budgetMode === "fast" ||
-        parsed.budgetMode === "standard" ||
-        parsed.budgetMode === "deep"
-          ? parsed.budgetMode
-          : "standard",
+      // Default to deep on entry; users may change effort during the visit.
+      budgetMode: "deep",
     };
   } catch {
-    return { ...DEFAULT_HYBRID_ENGINE_SETTINGS, engineMode: "hybrid_ai", budgetMode: "standard" };
+    return { ...DEFAULT_HYBRID_ENGINE_SETTINGS, engineMode: "hybrid_ai", budgetMode: "deep" };
   }
 }
 
@@ -935,6 +931,28 @@ export function ArcanaApp() {
           Y(false);
           return;
         }
+        if (wRes.trialReading?.structured && wRes.trialReading.meta.apiVerified === true) {
+          const structured = wRes.trialReading.structured;
+          setWelcomePreview(null);
+          setGuestState((prev) => ({ ...prev, welcomeUsed: true, welcomeAvailable: false }));
+          const meta: AdaptedTurnMetadata = {
+            effectiveMode: "hybrid_ai",
+            requestedMode: "hybrid_ai",
+            forcedByPrivacy: false,
+            providerLabel: "Hybrid AI · Chuyên sâu · Dùng thử miễn phí",
+            isOffline: false,
+            isMock: false,
+            apiVerified: true,
+            model: effectiveEngineSettings.model,
+            responseTimeMs: wRes.trialReading.meta.responseTimeMs,
+            structured,
+          };
+          const next: Session = { ...data, messages: [formatStructuredReadingForArcana(structured, false)] };
+          setTurnMetaMap({ 0: meta });
+          T(next);
+          Y(false);
+          return;
+        }
         if (wRes.preview) {
           setWelcomePreview(wRes.preview);
           setGuestState((prev) => ({ ...prev, welcomeUsed: true, welcomeAvailable: false }));
@@ -1478,13 +1496,14 @@ export function ArcanaApp() {
                     ...(nextMode === "hybrid_ai" ? { provider: "deepseek_ckey" } : {}),
                   });
                 }}
-                budgetMode={hybridSettings.budgetMode ?? "standard"}
+                budgetMode={hybridSettings.budgetMode ?? "deep"}
                 onSelectBudgetMode={(nextBudget) =>
                   updateHybridSettings({ budgetMode: nextBudget })
                 }
                 privateMode={privateMode}
                 authenticated={auth.authenticated}
                 welcomeAvailable={guestState.welcomeAvailable}
+                guestTrialEnabled={publicConfig?.guestTrialEnabled === true}
                 quota={auth.quota}
                 onOpenAccount={() => open("Tài khoản")}
               />

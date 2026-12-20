@@ -18,6 +18,7 @@ export interface ConsumerPublicConfig {
   offlineFreeAvailable: boolean;
   hybridAiAvailable: boolean;
   welcomeReadingAvailable: boolean;
+  guestTrialEnabled?: boolean;
   welcomeReadingProviderMode: 'deepseek_ckey_live' | 'staging_symbolic_preview';
   googleOAuthConfigured: boolean;
   googleAuth?: {
@@ -101,6 +102,10 @@ export interface WelcomeReadingApiResponse {
   blockedBySafety: boolean;
   safety?: SafetyAssessment;
   preview?: WelcomePreviewPayload;
+  trialReading?: {
+    structured: TarotReadingStructured;
+    meta: { provider: 'deepseek_ckey'; isMock: false; apiVerified: true; responseTimeMs: number };
+  };
   error?: string;
   errorCode?: string;
   allowOfflineFallback?: boolean;

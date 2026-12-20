@@ -46,6 +46,7 @@ import {
 import { corpusManager } from './server/corpus/corpusLoader';
 import { commercialDb } from './server/db/commercialStore';
 import { usageEconomyStore } from './server/economy/usageEconomyStore';
+import { getGuestTrialReading, isGuestTrialOpen, matchesGuestTrialReplay } from './server/economy/guestTrial';
 import {
   buildServerTrimmedWelcomePreview,
   buildStagingSymbolicWelcomeReading,
@@ -292,6 +293,12 @@ export async function createExpressApp(options?: {
   // =========================================================================
   // 1. PUBLIC CONSUMER CONFIG, PRODUCT CATALOG V2 & FREE SAFETY CHECK
   // =========================================================================
+  const guestTrialEnabled = () =>
+    isGuestTrialOpen(process.env) &&
+    usageEconomyStore.backendKind === 'postgres' &&
+    ckeyConfigStore.getSnapshot().apiKeyConfigured &&
+    !usageEconomyStore.getRuntimeConfig().welcomeReadingPaused &&
+    !costProtectionGuard.getSnapshot().killSwitchActive;
   app.get('/api/public/config', publicRateLimit, (req: RequestWithAuth, res) => {
     const isProd = process.env.NODE_ENV === 'production';
     const isAdmin = isRequestAdminAuthorized(req);
@@ -321,14 +328,17 @@ export async function createExpressApp(options?: {
         stagingMockEnabled: googleStagingMock,
       },
       budgetModes: Object.values(INTELLIGENCE_BUDGET_PROFILES),
-      defaultBudgetMode: 'standard',
+      defaultBudgetMode: 'deep',
+      guestTrialEnabled: guestTrialEnabled(),
       formulaVersion: econCfg.formula.version,
       corpusReady: corpusReport.status === 'CORPUS_READY',
       catalog: usageEconomyStore.getActiveCatalog(),
       payment: paymentService.getPublicStatus(),
       adminAuthorized: isAdmin,
       devLabAccessible: !isProd || isAdmin,
-      welcomeNoticeVi: 'Xem trước lời giải AI miễn phí. Đăng nhập miễn phí để đọc toàn bộ.',
+      welcomeNoticeVi: guestTrialEnabled()
+        ? 'Dùng thử một lượt Hybrid AI Chuyên sâu miễn phí, đọc toàn bộ không cần đăng nhập.'
+        : 'Xem trước lời giải AI miễn phí. Đăng nhập miễn phí để đọc toàn bộ.',
       privacyDisclosureVi:
         'Chế độ Offline và Phiên riêng tư chạy hoàn toàn trên thiết bị (0 kết nối API). Khi bạn chọn luận giải AI trực tuyến, chỉ câu hỏi và lá bài của phiên hiện tại được gửi tới nhà cung cấp AI đám mây; hệ thống không mặc định dùng nhật ký riêng để huấn luyện AI.',
     });
@@ -445,13 +455,27 @@ export async function createExpressApp(options?: {
       return;
     }
 
-    // Idempotent replay: returns ONLY stored preview with ZERO extra AI calls!
+    // Trial results remain bound to the signed guest and exact original request.
+    const trialEnabled = guestTrialEnabled();
     if (slot.replayReading) {
+      if (trialEnabled && !matchesGuestTrialReplay(slot.replayReading, {
+        idempotencyKey, question, spreadType, cards: cardsValidation.cards,
+      })) {
+        res.status(409).json({
+          ok: false,
+          error: 'Bạn đã dùng lượt Hybrid miễn phí của phiên này. Có thể tiếp tục Offline miễn phí hoặc đăng nhập.',
+          errorCode: 'WELCOME_SESSION_LIMIT',
+          allowOfflineFallback: true,
+        });
+        return;
+      }
+      const trialReading = getGuestTrialReading(slot.replayReading, trialEnabled);
       res.json({
         ok: true,
         idempotentReplay: true,
         blockedBySafety: false,
         preview: slot.replayReading.preview,
+        ...(trialReading ? { trialReading } : {}),
       });
       return;
     }
@@ -517,11 +541,13 @@ export async function createExpressApp(options?: {
           usageSource: result.meta.inputTokens > 0 && result.meta.outputTokens > 0 ? 'provider' : 'estimated',
         });
 
-        // SECURITY INVARIANT (§8): Return ONLY `preview`, NEVER `fullResponse`!
+        // Outside the expiring trial, the preview-only invariant remains.
+        const trialReading = getGuestTrialReading(stored, trialEnabled);
         res.json({
           ok: true,
           blockedBySafety: false,
           preview: stored.preview,
+          ...(trialReading ? { trialReading } : {}),
         });
         return;
       }
